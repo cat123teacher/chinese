@@ -2,75 +2,137 @@
 <html lang="zh-HK">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>3D 森林大冒險：Chloe & 蘋果人</title>
   <style>
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-    body { margin: 0; overflow: hidden; background: #87CEEB; font-family: "Microsoft JhengHei", sans-serif; touch-action: none; }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #87CEEB;
+      font-family: "Microsoft JhengHei", "PingFang HK", sans-serif;
+      touch-action: none;
+    }
 
-    /* 頂部選角與計分列 */
+    /* 頂部工具列 (適配手機瀏海與 iPad) */
     #top-bar {
-      position: absolute; top: 14px; left: 14px; right: 14px;
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
       display: flex; justify-content: space-between; align-items: flex-start;
-      pointer-events: none; z-index: 10;
+      pointer-events: none; z-index: 10; gap: 8px;
     }
     .panel {
-      background: rgba(255, 255, 255, 0.9); padding: 8px 14px; border-radius: 20px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15); pointer-events: auto;
-      display: flex; gap: 8px; align-items: center;
+      background: rgba(255, 255, 255, 0.92); padding: 6px 10px; border-radius: 22px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.16); pointer-events: auto;
+      display: flex; gap: 6px; align-items: center; backdrop-filter: blur(6px);
     }
     .char-btn {
-      border: 2px solid #ddd; background: #fff; border-radius: 14px;
-      padding: 6px 14px; font-size: 15px; font-weight: bold; cursor: pointer;
-      transition: all 0.2s; color: #333;
+      border: 2px solid #e0e0e0; background: #fff; border-radius: 16px;
+      padding: 6px 12px; font-size: 15px; font-weight: bold; cursor: pointer;
+      transition: transform 0.15s, background 0.2s; color: #333; white-space: nowrap;
     }
     .char-btn.active {
-      background: #ff6b6b; color: white; border-color: #ee5253;
-      transform: scale(1.05);
+      background: linear-gradient(135deg, #ff7675, #ff4757);
+      color: white; border-color: #ff4757; transform: scale(1.06);
+      box-shadow: 0 3px 8px rgba(255, 71, 87, 0.35);
     }
     #score-box {
-      font-size: 18px; font-weight: bold; color: #e67e22;
+      font-size: 17px; font-weight: 900; color: #e67e22; padding: 0 6px; white-space: nowrap;
     }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 50%; border: none;
+      background: #f1f2f6; font-size: 18px; font-weight: bold; color: #2f3542;
+      display: flex; justify-content: center; align-items: center;
+      cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.12);
+      transition: transform 0.1s, background 0.15s;
+    }
+    .icon-btn:active { transform: scale(0.88); background: #dfe4ea; }
+    .icon-btn.bgm-on { background: #ffeaa7; color: #d35400; }
+
+    /* 中央狀態提示條 */
     #status-badge {
-      position: absolute; top: 70px; left: 50%; transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.65); color: #fff; padding: 6px 16px;
-      border-radius: 20px; font-size: 14px; pointer-events: none;
-      transition: opacity 0.3s;
+      position: absolute; top: max(66px, calc(env(safe-area-inset-top) + 56px));
+      left: 50%; transform: translateX(-50%);
+      background: rgba(30, 39, 46, 0.72); color: #fff; padding: 6px 16px;
+      border-radius: 20px; font-size: 13px; font-weight: bold;
+      pointer-events: none; white-space: nowrap; max-width: 92vw;
+      overflow: hidden; text-overflow: ellipsis; backdrop-filter: blur(4px);
     }
 
-    /* 底部小朋友專用虛擬方向鍵 */
-    #dpad {
-      position: absolute; bottom: 24px; left: 24px;
-      width: 156px; height: 156px; z-index: 10;
+    /* 誇張彈出特效字 */
+    #fx-pop {
+      position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%) scale(0);
+      font-size: 38px; font-weight: 900; color: #fff;
+      text-shadow: 0 4px 0 #ff4757, 0 8px 18px rgba(0,0,0,0.35);
+      pointer-events: none; z-index: 15; opacity: 0; white-space: nowrap;
     }
-    .dir-btn {
-      position: absolute; width: 52px; height: 52px;
-      background: rgba(255, 255, 255, 0.85); border: 2px solid rgba(0,0,0,0.15);
-      border-radius: 16px; font-size: 22px; font-weight: bold; color: #2c3e50;
+    .pop-anim {
+      animation: popBounce 0.9s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    @keyframes popBounce {
+      0%   { transform: translate(-50%, -30%) scale(0.2); opacity: 0; }
+      35%  { transform: translate(-50%, -60%) scale(1.25); opacity: 1; }
+      70%  { transform: translate(-50%, -75%) scale(1.0); opacity: 1; }
+      100% { transform: translate(-50%, -110%) scale(0.9); opacity: 0; }
+    }
+
+    /* 左下角：360度虛擬方向桿 (Joystick) */
+    #joystick-zone {
+      position: absolute;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      left: max(22px, env(safe-area-inset-left));
+      width: 144px; height: 144px; z-index: 10;
       display: flex; justify-content: center; align-items: center;
-      box-shadow: 0 4px 8px rgba(0,0,0,0.2); cursor: pointer;
     }
-    .dir-btn:active, .dir-btn.pressed { background: #ffeaa7; transform: scale(0.92); }
-    #btn-up    { top: 0; left: 52px; }
-    #btn-down  { bottom: 0; left: 52px; }
-    #btn-left  { top: 52px; left: 0; }
-    #btn-right { top: 52px; right: 0; }
+    #joystick-base {
+      width: 136px; height: 136px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.32);
+      border: 3px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.18), inset 0 0 15px rgba(255,255,255,0.3);
+      position: relative; backdrop-filter: blur(4px);
+    }
+    #joystick-knob {
+      width: 62px; height: 62px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff, #ffeaa7);
+      border: 3px solid #fdcb6e;
+      box-shadow: 0 5px 12px rgba(0,0,0,0.28);
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
 
-    /* 跳躍大按鈕 */
+    /* 右下角：超大跳躍按鈕 */
     #btn-jump {
-      position: absolute; bottom: 36px; right: 28px; z-index: 10;
-      width: 92px; height: 92px; border-radius: 50%;
-      background: linear-gradient(135deg, #ff9f43, #ee5253);
-      border: 4px solid #fff; color: white; font-size: 20px; font-weight: bold;
-      box-shadow: 0 6px 16px rgba(238, 82, 83, 0.45); cursor: pointer;
-      display: flex; justify-content: center; align-items: center;
+      position: absolute;
+      bottom: max(28px, env(safe-area-inset-bottom));
+      right: max(24px, env(safe-area-inset-right));
+      z-index: 10;
+      width: 102px; height: 102px; border-radius: 50%;
+      background: linear-gradient(145deg, #ffa502, #ff4757);
+      border: 5px solid #fff; color: white; font-size: 22px; font-weight: 900;
+      box-shadow: 0 8px 20px rgba(255, 71, 87, 0.45);
+      cursor: pointer; display: flex; flex-direction: column;
+      justify-content: center; align-items: center; line-height: 1.1;
+      transition: transform 0.08s;
     }
-    #btn-jump:active { transform: scale(0.9); }
+    #btn-jump:active, #btn-jump.pressed { transform: scale(0.88); }
+
+    /* 手機窄螢幕微調 */
+    @media (max-width: 480px) {
+      .char-btn { padding: 5px 9px; font-size: 13px; }
+      #score-box { font-size: 14px; }
+      .icon-btn { width: 34px; height: 34px; font-size: 16px; }
+      #joystick-zone { width: 126px; height: 126px; }
+      #joystick-base { width: 120px; height: 120px; }
+      #joystick-knob { width: 54px; height: 54px; }
+      #btn-jump { width: 88px; height: 88px; font-size: 19px; }
+    }
 
     #error-msg {
       display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
       background: rgba(220, 53, 69, 0.95); color: white; padding: 20px 28px;
-      border-radius: 14px; text-align: center; max-width: 85%; z-index: 20; line-height: 1.6;
+      border-radius: 16px; text-align: center; max-width: 85%; z-index: 20; line-height: 1.6;
     }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -81,58 +143,219 @@
 <body>
 
   <div id="top-bar">
+    <!-- 角色切換 -->
     <div class="panel">
       <button class="char-btn active" onclick="switchCharacter('chloe', this)">👧 Chloe</button>
       <button class="char-btn" onclick="switchCharacter('apple', this)">🍎 蘋果人</button>
     </div>
-    <div class="panel" id="score-box">⭐ 0 / 8</div>
+
+    <!-- 分數、音樂、縮放 -->
+    <div class="panel">
+      <span id="score-box">⭐ 0/8</span>
+      <button class="icon-btn" id="btn-bgm" onclick="toggleBGM()" title="背景音樂">🔇</button>
+      <button class="icon-btn" onclick="zoomCamera(-3.5)" title="放大">➕</button>
+      <button class="icon-btn" onclick="zoomCamera(3.5)" title="縮小">➖</button>
+    </div>
   </div>
 
-  <div id="status-badge">🌲 用方向鍵探索森林！踩紅色蘑菇可以跳上大樹，走進藍色湖可以游水！</div>
+  <div id="status-badge">🕹️ 推動左下角方向桿去探索！踩紅蘑菇飛上樹，走進藍湖游水！</div>
+  <div id="fx-pop">BOING!</div>
 
-  <!-- 虛擬方向鍵 -->
-  <div id="dpad">
-    <div class="dir-btn" id="btn-up">▲</div>
-    <div class="dir-btn" id="btn-down">▼</div>
-    <div class="dir-btn" id="btn-left">◀</div>
-    <div class="dir-btn" id="btn-right">▶</div>
+  <!-- 360度虛擬方向桿 -->
+  <div id="joystick-zone">
+    <div id="joystick-base">
+      <div id="joystick-knob"></div>
+    </div>
   </div>
-  <button id="btn-jump">跳躍!</button>
+
+  <!-- 跳躍大按鈕 -->
+  <button id="btn-jump"><span>🚀</span><span>跳躍</span></button>
 
   <div id="error-msg"></div>
 
   <script>
     // ==========================================
-    // 1. 簡易音效合成器 (Web Audio API，免外部音檔)
+    // 1. 誇張卡通音效 & 歡樂背景音樂 (Web Audio API)
     // ==========================================
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
-    function playTone(freq, endFreq, duration, type = 'sine', vol = 0.15) {
+    let bgmPlaying = false;
+    let bgmTimer = null;
+    let bgmStep = 0;
+
+    function initAudio() {
       if (!audioCtx) audioCtx = new AudioCtx();
       if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    // 歡樂森林馬林巴琴 BGM 旋律 (C大調五聲音階)
+    const melodyNotes = [
+      523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33,
+      523.25, 587.33, 659.25, 783.99, 1046.5, 880.00, 783.99, 0
+    ];
+    const bassNotes = [261.63, 0, 196.00, 0, 220.00, 0, 196.00, 0];
+
+    function playBgmNote(freq, dur, vol, type = 'triangle') {
+      if (!audioCtx || freq <= 0) return;
+      const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
-      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
+      osc.start(now);
+      osc.stop(now + dur);
     }
-    const sfxJump   = () => playTone(260, 580, 0.18, 'sine', 0.15);
-    const sfxBoing  = () => playTone(200, 880, 0.35, 'triangle', 0.2);
-    const sfxSplash = () => playTone(380, 120, 0.25, 'sawtooth', 0.08);
-    const sfxStar   = () => { playTone(523, 784, 0.12, 'sine', 0.15); setTimeout(() => playTone(784, 1046, 0.2, 'sine', 0.15), 100); };
+
+    function startBGM() {
+      initAudio();
+      if (bgmPlaying) return;
+      bgmPlaying = true;
+      const btn = document.getElementById('btn-bgm');
+      btn.textContent = '🎵';
+      btn.classList.add('bgm-on');
+      bgmTimer = setInterval(() => {
+        if (!bgmPlaying) return;
+        const mFreq = melodyNotes[bgmStep % melodyNotes.length];
+        const bFreq = bassNotes[bgmStep % bassNotes.length];
+        playBgmNote(mFreq, 0.22, 0.055, 'triangle');
+        playBgmNote(bFreq, 0.35, 0.045, 'sine');
+        bgmStep++;
+      }, 240);
+    }
+
+    function stopBGM() {
+      bgmPlaying = false;
+      clearInterval(bgmTimer);
+      const btn = document.getElementById('btn-bgm');
+      btn.textContent = '🔇';
+      btn.classList.remove('bgm-on');
+    }
+
+    window.toggleBGM = function() {
+      if (bgmPlaying) stopBGM();
+      else startBGM();
+    };
+
+    // 第一次觸碰螢幕自動開啟背景音樂
+    let audioUnlocked = false;
+    window.addEventListener('pointerdown', () => {
+      if (!audioUnlocked) {
+        audioUnlocked = true;
+        startBGM();
+      }
+    }, { once: true });
+
+    // --- 誇張卡通音效 ---
+    // 1. 滑音哨子跳躍 (Whooop!)
+    function sfxJump() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(780, now + 0.22);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.25);
+    }
+
+    // 2. 誇張彈簧蘑菇 (BOING-oing-oing!)
+    function sfxBoing() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const lfo = audioCtx.createOscillator();
+      const lfoGain = audioCtx.createGain();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.exponentialRampToValueAtTime(620, now + 0.55);
+
+      lfo.frequency.setValueAtTime(24, now);
+      lfoGain.gain.setValueAtTime(90, now);
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); lfo.start(now);
+      osc.stop(now + 0.6); lfo.stop(now + 0.6);
+    }
+
+    // 3. 撲通落水聲 (SPLASH + 泡泡音)
+    function sfxSplash() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      // 白噪音水花
+      const bufferSize = audioCtx.sampleRate * 0.35;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(900, now);
+      filter.frequency.exponentialRampToValueAtTime(250, now + 0.35);
+      const nGain = audioCtx.createGain();
+      nGain.gain.setValueAtTime(0.28, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      noise.connect(filter); filter.connect(nGain); nGain.connect(audioCtx.destination);
+      noise.start(now);
+
+      // 可愛泡泡 Bloop
+      const osc = audioCtx.createOscillator();
+      const oGain = audioCtx.createGain();
+      osc.frequency.setValueAtTime(280, now + 0.05);
+      osc.frequency.exponentialRampToValueAtTime(720, now + 0.2);
+      oGain.gain.setValueAtTime(0.18, now + 0.05);
+      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(oGain); oGain.connect(audioCtx.destination);
+      osc.start(now + 0.05); osc.stop(now + 0.23);
+    }
+
+    // 4. 收集星星閃亮琶音
+    function sfxStar() {
+      initAudio();
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+        setTimeout(() => playBgmNote(f, 0.22, 0.16, 'sine'), idx * 55);
+      });
+    }
+
+    // 5. 全破勝利號角
+    function sfxWin() {
+      initAudio();
+      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+      const delays = [0, 120, 240, 360, 520, 660];
+      notes.forEach((f, i) => setTimeout(() => playBgmNote(f, 0.35, 0.2, 'triangle'), delays[i]));
+    }
+
+    // 畫面中央彈出誇張文字
+    const fxPopEl = document.getElementById('fx-pop');
+    function showPopText(text, color = '#ff4757') {
+      fxPopEl.textContent = text;
+      fxPopEl.style.textShadow = `0 4px 0 ${color}, 0 8px 18px rgba(0,0,0,0.35)`;
+      fxPopEl.classList.remove('pop-anim');
+      void fxPopEl.offsetWidth; // 觸發重繪
+      fxPopEl.classList.add('pop-anim');
+    }
 
     // ==========================================
     // 2. 場景、相機與燈光
     // ==========================================
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x9be2ff);
-    scene.fog = new THREE.FogExp2(0x9be2ff, 0.016);
+    scene.fog = new THREE.FogExp2(0x9be2ff, 0.015);
 
     const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 180);
     camera.position.set(0, 8, 14);
@@ -148,8 +371,16 @@
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.maxPolarAngle = Math.PI / 2 - 0.08;
-    controls.minDistance = 5;
-    controls.maxDistance = 26;
+    controls.minDistance = 4.5;
+    controls.maxDistance = 28;
+
+    // Zoom In / Zoom Out 按鈕功能
+    let targetZoomDelta = 0;
+    window.zoomCamera = function(delta) {
+      initAudio();
+      playBgmNote(delta < 0 ? 660 : 440, 0.08, 0.08, 'sine');
+      targetZoomDelta += delta;
+    };
 
     scene.add(new THREE.HemisphereLight(0xffffff, 0x448833, 0.95));
     const sun = new THREE.DirectionalLight(0xfff9e6, 1.3);
@@ -162,7 +393,31 @@
     scene.add(sun);
 
     // ==========================================
-    // 3. 建立趣味地圖：草地、游水湖泊、可跳上的大樹與蘑菇
+    // 3. 3D 誇張粒子噴發系統 (水花 / 星星 / 彈跳特效)
+    // ==========================================
+    const particles = [];
+    const particleGeo = new THREE.SphereGeometry(0.16, 8, 8);
+
+    function spawnBurst(x, y, z, color, count = 14, speed = 6) {
+      const mat = new THREE.MeshBasicMaterial({ color });
+      for (let i = 0; i < count; i++) {
+        const mesh = new THREE.Mesh(particleGeo, mat);
+        mesh.position.set(x, y, z);
+        const angle = Math.random() * Math.PI * 2;
+        const spd = (0.4 + Math.random() * 0.8) * speed;
+        scene.add(mesh);
+        particles.push({
+          mesh,
+          vx: Math.cos(angle) * spd,
+          vy: (0.6 + Math.random() * 0.9) * speed,
+          vz: Math.sin(angle) * spd,
+          life: 0.65 + Math.random() * 0.35
+        });
+      }
+    }
+
+    // ==========================================
+    // 4. 建立趣味地圖：草地、游水湖泊、可跳上的大樹與蘑菇
     // ==========================================
     const ground = new THREE.Mesh(
       new THREE.CircleGeometry(70, 64),
@@ -172,20 +427,16 @@
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // --- 湖泊 (可游水區域) ---
+    // --- 湖泊 ---
     const LAKE = { x: 11, z: 5, radius: 7.2 };
     const lakeMesh = new THREE.Mesh(
       new THREE.CircleGeometry(LAKE.radius, 40),
-      new THREE.MeshStandardMaterial({
-        color: 0x1e90ff, roughness: 0.15, metalness: 0.1,
-        transparent: true, opacity: 0.85
-      })
+      new THREE.MeshStandardMaterial({ color: 0x1e90ff, roughness: 0.15, transparent: true, opacity: 0.86 })
     );
     lakeMesh.rotation.x = -Math.PI / 2;
     lakeMesh.position.set(LAKE.x, 0.04, LAKE.z);
     scene.add(lakeMesh);
 
-    // 湖邊沙灘外圈
     const beachMesh = new THREE.Mesh(
       new THREE.RingGeometry(LAKE.radius - 0.2, LAKE.radius + 1.3, 40),
       new THREE.MeshStandardMaterial({ color: 0xf6e58d, roughness: 0.95 })
@@ -194,7 +445,7 @@
     beachMesh.position.set(LAKE.x, 0.02, LAKE.z);
     scene.add(beachMesh);
 
-    // 湖面漂浮小鴨子裝飾
+    // 湖面漂浮小鴨子
     const duck = new THREE.Group();
     const duckMat = new THREE.MeshStandardMaterial({ color: 0xffdd59 });
     const duckBody = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), duckMat);
@@ -205,14 +456,12 @@
     duckBeak.rotation.x = Math.PI / 2;
     duckBeak.position.set(0, 0.35, 0.65);
     duck.add(duckBody, duckHead, duckBeak);
-    duck.position.set(LAKE.x + 2, 0.2, LAKE.z - 2);
     scene.add(duck);
 
-    // --- 可站立的平台清單 (樹頂、樹樁、彈跳蘑菇) ---
-    const platforms = []; // { x, z, radius, topY, isBouncy }
+    // --- 平台與機關 ---
+    const platforms = [];
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x795548, roughness: 0.9 });
 
-    // 建立「可跳上去的平頂大樹」
     function createClimbableTree(x, z, height, canopyRadius) {
       const group = new THREE.Group();
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, height, 10), trunkMat);
@@ -231,12 +480,10 @@
 
       group.position.set(x, 0, z);
       scene.add(group);
-
-      platforms.push({ x, z, radius: canopyRadius + 0.2, topY: height + 1.0, isBouncy: false });
+      platforms.push({ x, z, radius: canopyRadius + 0.25, topY: height + 1.0, isBouncy: false });
     }
 
-    // 建立「樹樁台階」
-    function createStump(x, z, height, radius = 1.1) {
+    function createStump(x, z, height, radius = 1.15) {
       const stump = new THREE.Mesh(
         new THREE.CylinderGeometry(radius, radius * 1.1, height, 12),
         new THREE.MeshStandardMaterial({ color: 0xa1887f, roughness: 0.9 })
@@ -245,44 +492,35 @@
       stump.castShadow = true;
       stump.receiveShadow = true;
       scene.add(stump);
-      platforms.push({ x, z, radius: radius + 0.15, topY: height, isBouncy: false });
+      platforms.push({ x, z, radius: radius + 0.2, topY: height, isBouncy: false });
     }
 
-    // 建立「紅色彈跳蘑菇」(踩上去會飛高高！)
     function createBouncyMushroom(x, z) {
       const group = new THREE.Group();
-      const stem = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.35, 0.45, 0.7, 10),
-        new THREE.MeshStandardMaterial({ color: 0xfff5e6 })
-      );
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.7, 10), new THREE.MeshStandardMaterial({ color: 0xfff5e6 }));
       stem.position.y = 0.35;
-      const cap = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.1, 1.2, 0.45, 14),
-        new THREE.MeshStandardMaterial({ color: 0xff4757, roughness: 0.4 })
-      );
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.45, 14), new THREE.MeshStandardMaterial({ color: 0xff4757, roughness: 0.35 }));
       cap.position.y = 0.85;
       cap.castShadow = true;
       group.add(stem, cap);
       group.position.set(x, 0, z);
       scene.add(group);
-      platforms.push({ x, z, radius: 1.25, topY: 1.08, isBouncy: true });
+      platforms.push({ x, z, radius: 1.35, topY: 1.08, isBouncy: true, mesh: group });
     }
 
-    // 擺放有趣的跳躍路線（台階 -> 大樹，蘑菇 -> 超高大樹）
     createStump(-5, -2, 1.0);
     createStump(-6.8, -4, 2.0);
-    createClimbableTree(-9, -6, 2.4, 2.4); // 跳上這棵樹！
+    createClimbableTree(-9, -6, 2.4, 2.5);
 
     createBouncyMushroom(3, -5);
-    createClimbableTree(3, -9.5, 4.2, 2.8); // 踩蘑菇飛上這棵高樹！
+    createClimbableTree(3, -9.5, 4.2, 2.9);
 
     createBouncyMushroom(-8, 6);
-    createClimbableTree(-12, 8, 3.8, 2.6);
+    createClimbableTree(-12, 8, 3.8, 2.7);
 
-    // 湖邊跳水台
-    createStump(LAKE.x - LAKE.radius - 0.3, LAKE.z, 1.3, 1.2);
+    createStump(LAKE.x - LAKE.radius - 0.3, LAKE.z, 1.3, 1.25);
 
-    // 周圍裝飾普通樹林 (避開湖泊與中央)
+    // 背景樹林
     const leafColors = [0x2d6a4f, 0x40916c, 0x52b788];
     for (let i = 0; i < 40; i++) {
       const angle = Math.random() * Math.PI * 2;
@@ -293,48 +531,37 @@
 
       const tree = new THREE.Group();
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 2, 8), trunkMat);
-      trunk.position.y = 1;
-      trunk.castShadow = true;
-      const cone = new THREE.Mesh(
-        new THREE.ConeGeometry(1.6, 3.4, 8),
-        new THREE.MeshStandardMaterial({ color: leafColors[i % leafColors.length] })
-      );
-      cone.position.y = 3.2;
-      cone.castShadow = true;
+      trunk.position.y = 1; trunk.castShadow = true;
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.4, 8), new THREE.MeshStandardMaterial({ color: leafColors[i % leafColors.length] }));
+      cone.position.y = 3.2; cone.castShadow = true;
       tree.add(trunk, cone);
       tree.position.set(x, 0, z);
       tree.scale.setScalar(0.85 + Math.random() * 0.7);
       scene.add(tree);
     }
 
-    // --- 收集星星 (放在樹頂與湖中增加探索動力) ---
+    // 收集星星
     const stars = [];
     const starPositions = [
-      [-9, 4.4, -6],          // 樹頂 1
-      [3, 6.2, -9.5],         // 高樹頂 2
-      [-12, 5.8, 8],          // 高樹頂 3
-      [LAKE.x, 1.0, LAKE.z],  // 湖中央
-      [LAKE.x - 3, 1.0, LAKE.z + 3], // 湖中 2
-      [LAKE.x + 3, 1.0, LAKE.z - 1], // 湖中 3
-      [-5, 2.0, -2],          // 樹樁上
-      [0, 1.0, -4]            // 草地上
+      [-9, 4.4, -6], [3, 6.2, -9.5], [-12, 5.8, 8],
+      [LAKE.x, 1.0, LAKE.z], [LAKE.x - 3, 1.0, LAKE.z + 3], [LAKE.x + 3, 1.0, LAKE.z - 1],
+      [-5, 2.0, -2], [0, 1.0, -4]
     ];
     let collectedCount = 0;
-    const starMat = new THREE.MeshStandardMaterial({ color: 0xffd32a, emissive: 0xffa801, emissiveIntensity: 0.4 });
-
+    const starMat = new THREE.MeshStandardMaterial({ color: 0xffd32a, emissive: 0xffa801, emissiveIntensity: 0.45 });
     starPositions.forEach(([x, y, z]) => {
-      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), starMat);
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.48, 0), starMat);
       star.position.set(x, y, z);
       scene.add(star);
       stars.push({ mesh: star, collected: false, baseY: y });
     });
 
-    // 水波紋特效池
+    // 水波紋
     const ripples = [];
     function spawnRipple(x, z) {
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.2, 0.35, 24),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, side: THREE.DoubleSide })
+        new THREE.RingGeometry(0.2, 0.38, 24),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
       );
       ring.rotation.x = -Math.PI / 2;
       ring.position.set(x, 0.08, z);
@@ -343,7 +570,7 @@
     }
 
     // ==========================================
-    // 4. 載入雙角色 (chloe.glb & apple.glb)
+    // 5. 載入雙角色 (chloe.glb & apple.glb)
     // ==========================================
     const playerContainer = new THREE.Group();
     scene.add(playerContainer);
@@ -377,11 +604,9 @@
           playerContainer.add(pivot);
           characters[key] = pivot;
 
-          // 如果模型內建 Mixamo 動畫，自動啟用 AnimationMixer
           if (gltf.animations && gltf.animations.length > 0) {
             const mixer = new THREE.AnimationMixer(model);
-            const action = mixer.clipAction(gltf.animations[0]);
-            action.play();
+            mixer.clipAction(gltf.animations[0]).play();
             mixers[key] = mixer;
           }
         },
@@ -391,75 +616,118 @@
           if (key === currentCharKey) {
             const box = document.getElementById('error-msg');
             box.style.display = 'block';
-            box.innerHTML = `找不到 <b>${filename}</b><br>請確認檔案與 index.html 在同一資料夾，並使用 Live Server 或 GitHub Pages 開啟。`;
+            box.innerHTML = `找不到 <b>${filename}</b><br>請確認檔案與 index.html 在同一資料夾，並透過 GitHub Pages 或 Live Server 開啟。`;
           }
         }
       );
     }
-
     loadCharacter('chloe', 'chloe.glb');
     loadCharacter('apple', 'apple.glb');
 
     window.switchCharacter = function(key, btnEl) {
+      initAudio();
       currentCharKey = key;
       document.querySelectorAll('.char-btn').forEach(b => b.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
-      Object.keys(characters).forEach(k => {
-        if (characters[k]) characters[k].visible = (k === key);
-      });
+      Object.keys(characters).forEach(k => { if (characters[k]) characters[k].visible = (k === key); });
       document.getElementById('error-msg').style.display = 'none';
-      playTone(440, 660, 0.12, 'sine', 0.1);
+      playBgmNote(523, 0.1, 0.14, 'sine');
+      setTimeout(() => playBgmNote(784, 0.14, 0.14, 'sine'), 80);
+      spawnBurst(playerContainer.position.x, playerContainer.position.y + 1, playerContainer.position.z, 0xffdd59, 12, 5);
     };
 
     // ==========================================
-    // 5. 控制系統 (鍵盤 + 觸控虛擬方向鍵)
+    // 6. 360度虛擬方向桿 (支援多點觸控) + 鍵盤控制
     // ==========================================
-    const input = { up: false, down: false, left: false, right: false };
+    const joyVector = { x: 0, y: 0 };
+    const keyInput = { up: false, down: false, left: false, right: false };
 
+    const joyZone = document.getElementById('joystick-zone');
+    const joyBase = document.getElementById('joystick-base');
+    const joyKnob = document.getElementById('joystick-knob');
+    let joyPointerId = null;
+    const maxRadius = 42;
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joyBase.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+      joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      joyVector.x = dx / maxRadius;
+      joyVector.y = dy / maxRadius;
+    }
+
+    joyZone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      joyZone.setPointerCapture(e.pointerId);
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      e.preventDefault();
+      updateJoystick(e.clientX, e.clientY);
+    });
+    const resetJoy = (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      joyPointerId = null;
+      joyKnob.style.transform = 'translate(-50%, -50%)';
+      joyVector.x = 0; joyVector.y = 0;
+    };
+    joyZone.addEventListener('pointerup', resetJoy);
+    joyZone.addEventListener('pointercancel', resetJoy);
+
+    // 跳躍按鈕 (支援多點觸控)
+    const jumpBtn = document.getElementById('btn-jump');
+    jumpBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      jumpBtn.classList.add('pressed');
+      triggerJump();
+    });
+    jumpBtn.addEventListener('pointerup', () => jumpBtn.classList.remove('pressed'));
+    jumpBtn.addEventListener('pointercancel', () => jumpBtn.classList.remove('pressed'));
+
+    // 電腦鍵盤支援
     window.addEventListener('keydown', (e) => {
-      if (['ArrowUp', 'KeyW'].includes(e.code)) input.up = true;
-      if (['ArrowDown', 'KeyS'].includes(e.code)) input.down = true;
-      if (['ArrowLeft', 'KeyA'].includes(e.code)) input.left = true;
-      if (['ArrowRight', 'KeyD'].includes(e.code)) input.right = true;
+      if (['ArrowUp', 'KeyW'].includes(e.code)) keyInput.up = true;
+      if (['ArrowDown', 'KeyS'].includes(e.code)) keyInput.down = true;
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) keyInput.left = true;
+      if (['ArrowRight', 'KeyD'].includes(e.code)) keyInput.right = true;
       if (e.code === 'Space') triggerJump();
     });
     window.addEventListener('keyup', (e) => {
-      if (['ArrowUp', 'KeyW'].includes(e.code)) input.up = false;
-      if (['ArrowDown', 'KeyS'].includes(e.code)) input.down = false;
-      if (['ArrowLeft', 'KeyA'].includes(e.code)) input.left = false;
-      if (['ArrowRight', 'KeyD'].includes(e.code)) input.right = false;
+      if (['ArrowUp', 'KeyW'].includes(e.code)) keyInput.up = false;
+      if (['ArrowDown', 'KeyS'].includes(e.code)) keyInput.down = false;
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) keyInput.left = false;
+      if (['ArrowRight', 'KeyD'].includes(e.code)) keyInput.right = false;
     });
 
-    function bindTouchBtn(id, dirKey) {
-      const el = document.getElementById(id);
-      const start = (e) => { e.preventDefault(); input[dirKey] = true; el.classList.add('pressed'); };
-      const end   = (e) => { e.preventDefault(); input[dirKey] = false; el.classList.remove('pressed'); };
-      el.addEventListener('pointerdown', start);
-      el.addEventListener('pointerup', end);
-      el.addEventListener('pointerleave', end);
-      el.addEventListener('pointercancel', end);
-    }
-    bindTouchBtn('btn-up', 'up');
-    bindTouchBtn('btn-down', 'down');
-    bindTouchBtn('btn-left', 'left');
-    bindTouchBtn('btn-right', 'right');
-    document.getElementById('btn-jump').addEventListener('pointerdown', (e) => { e.preventDefault(); triggerJump(); });
-
     // ==========================================
-    // 6. 物理移動、跳躍上樹、湖中游水邏輯
+    // 7. 物理移動、誇張卡通變形 (Squash & Stretch) 與主迴圈
     // ==========================================
     let velY = 0;
     let isGrounded = true;
     let isSwimming = false;
     let walkTime = 0;
     let rippleTimer = 0;
+    let squashY = 1.0; // 卡通彈性變形係數
     const statusBadge = document.getElementById('status-badge');
 
     function triggerJump() {
       if (isGrounded || isSwimming) {
-        velY = isSwimming ? 8.5 : 10.5;
+        velY = isSwimming ? 9.0 : 11.2;
         isGrounded = false;
+        squashY = 1.38; // 起跳瞬間誇張拉長！
         sfxJump();
+        spawnBurst(playerContainer.position.x, playerContainer.position.y + 0.1, playerContainer.position.z, isSwimming ? 0x70a1ff : 0xffffff, 8, 3.5);
       }
     }
 
@@ -470,71 +738,78 @@
       const delta = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
 
-      // 小鴨子游水與星星旋轉
+      // 處理平滑縮放按鈕
+      if (Math.abs(targetZoomDelta) > 0.05) {
+        const step = targetZoomDelta * 0.18;
+        targetZoomDelta -= step;
+        const dir = camera.position.clone().sub(controls.target);
+        const newLen = THREE.MathUtils.clamp(dir.length() + step, controls.minDistance, controls.maxDistance);
+        dir.setLength(newLen);
+        camera.position.copy(controls.target).add(dir);
+      }
+
+      // 小鴨子與星星動畫
       duck.position.x = LAKE.x + Math.cos(elapsed * 0.6) * 2.5;
       duck.position.z = LAKE.z + Math.sin(elapsed * 0.6) * 2.5;
       duck.rotation.y = -elapsed * 0.6;
       stars.forEach(s => {
         if (!s.collected) {
-          s.mesh.rotation.y += delta * 2.5;
-          s.mesh.position.y = s.baseY + Math.sin(elapsed * 3) * 0.18;
+          s.mesh.rotation.y += delta * 2.8;
+          s.mesh.position.y = s.baseY + Math.sin(elapsed * 3.5) * 0.2;
         }
       });
 
-      // 計算移動方向 (相對於相機視角)
-      let moveX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-      let moveZ = (input.down ? 1 : 0) - (input.up ? 1 : 0);
-      const isMoving = (moveX !== 0 || moveZ !== 0);
+      // 合併方向桿與鍵盤輸入
+      let moveX = joyVector.x + (keyInput.right ? 1 : 0) - (keyInput.left ? 1 : 0);
+      let moveZ = joyVector.y + (keyInput.down ? 1 : 0) - (keyInput.up ? 1 : 0);
+      const mag = Math.hypot(moveX, moveZ);
+      const isMoving = mag > 0.12;
 
       if (isMoving) {
+        const clampedMag = Math.min(1, mag);
         const camAngle = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
         const inputAngle = Math.atan2(moveX, moveZ);
         const targetAngle = camAngle + inputAngle;
 
-        // 平滑轉向
         let diff = targetAngle - playerContainer.rotation.y;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        playerContainer.rotation.y += diff * Math.min(1, delta * 12);
+        playerContainer.rotation.y += diff * Math.min(1, delta * 14);
 
-        const speed = isSwimming ? 3.8 : 6.2;
+        const speed = (isSwimming ? 4.2 : 6.8) * clampedMag;
         playerContainer.position.x += Math.sin(targetAngle) * speed * delta;
         playerContainer.position.z += Math.cos(targetAngle) * speed * delta;
       }
 
-      // 檢查是否在湖泊中
+      // 檢查湖泊游水
       const distToLake = Math.hypot(playerContainer.position.x - LAKE.x, playerContainer.position.z - LAKE.z);
       const wasSwimming = isSwimming;
       isSwimming = (distToLake < LAKE.radius - 0.3) && (playerContainer.position.y <= 0.15);
 
       if (isSwimming && !wasSwimming) {
         sfxSplash();
+        showPopText('💦 撲通游水!', '#1e90ff');
         spawnRipple(playerContainer.position.x, playerContainer.position.z);
-        statusBadge.textContent = '🏊 正在藍色湖泊中游水！';
+        spawnBurst(playerContainer.position.x, 0.2, playerContainer.position.z, 0x70a1ff, 18, 6.5);
+        statusBadge.textContent = '🏊 正在藍色湖泊中快樂游水！';
       }
 
-      // 檢查腳下平台高度 (樹頂 / 樹樁 / 蘑菇)
+      // 檢查平台高度
       let floorY = 0;
       let landedPlatform = null;
       for (const p of platforms) {
-        const d = Math.hypot(playerContainer.position.x - p.x, playerContainer.position.z - p.z);
-        if (d < p.radius && playerContainer.position.y >= p.topY - 0.55) {
-          if (p.topY > floorY) {
-            floorY = p.topY;
-            landedPlatform = p;
-          }
+        const distP = Math.hypot(playerContainer.position.x - p.x, playerContainer.position.z - p.z);
+        if (distP < p.radius && playerContainer.position.y >= p.topY - 0.6) {
+          if (p.topY > floorY) { floorY = p.topY; landedPlatform = p; }
         }
       }
 
-      // 重力與落地判定
+      // 重力與落地
+      const wasGrounded = isGrounded;
       if (isSwimming) {
-        // 游水浮力
         velY = Math.max(velY - 12 * delta, -2);
         playerContainer.position.y += velY * delta;
-        if (playerContainer.position.y < -0.55) {
-          playerContainer.position.y = -0.55;
-          velY = 0;
-        }
+        if (playerContainer.position.y < -0.55) { playerContainer.position.y = -0.55; velY = 0; }
         isGrounded = false;
       } else {
         velY -= 26 * delta;
@@ -543,12 +818,15 @@
         if (playerContainer.position.y <= floorY) {
           playerContainer.position.y = floorY;
           if (landedPlatform && landedPlatform.isBouncy) {
-            // 踩到彈跳蘑菇！
-            velY = 16.5;
+            velY = 17.5;
             isGrounded = false;
+            squashY = 1.55; // 超級彈跳拉長！
             sfxBoing();
-            statusBadge.textContent = '🍄 彈跳蘑菇發射！飛上大樹啦！';
+            showPopText('🍄 BOING!!', '#ff4757');
+            spawnBurst(playerContainer.position.x, floorY, playerContainer.position.z, 0xff4757, 20, 7.5);
+            statusBadge.textContent = '🚀 彈跳蘑菇發射！飛上大樹啦！';
           } else {
+            if (!wasGrounded && velY < -6) squashY = 0.68; // 落地瞬間壓扁回彈！
             velY = 0;
             isGrounded = true;
             if (floorY >= 2.2) statusBadge.textContent = '🌳 好厲害！你跳上大樹頂了！';
@@ -559,29 +837,31 @@
         }
       }
 
-      // 角色動作表現 (Mixamo 動畫 或 程式可愛搖擺)
+      // 角色動作與彈性回正
+      squashY += (1.0 - squashY) * Math.min(1, delta * 12);
+      const squashXZ = 1 / Math.sqrt(squashY);
       const activeChar = characters[currentCharKey];
       const activeMixer = mixers[currentCharKey];
+
       if (activeChar) {
-        if (activeMixer) {
-          activeMixer.update(isMoving ? delta * 1.2 : delta * 0.15);
-        }
+        activeChar.scale.set(squashXZ, squashY, squashXZ);
+        if (activeMixer) activeMixer.update(isMoving ? delta * 1.25 : delta * 0.15);
+
         if (isSwimming) {
-          // 游水姿勢：身體微傾並上下漂浮
           activeChar.rotation.x += (0.55 - activeChar.rotation.x) * 0.15;
-          activeChar.position.y = Math.sin(elapsed * 5) * 0.08;
-          activeChar.rotation.z = Math.sin(elapsed * 6) * 0.12;
+          activeChar.position.y = Math.sin(elapsed * 5.5) * 0.1;
+          activeChar.rotation.z = Math.sin(elapsed * 6.5) * 0.14;
           rippleTimer += delta;
-          if (rippleTimer > (isMoving ? 0.25 : 0.7)) {
+          if (rippleTimer > (isMoving ? 0.22 : 0.65)) {
             spawnRipple(playerContainer.position.x, playerContainer.position.z);
             rippleTimer = 0;
           }
         } else {
           activeChar.rotation.x += (0 - activeChar.rotation.x) * 0.2;
           if (isMoving && isGrounded && !activeMixer) {
-            walkTime += delta * 12;
-            activeChar.position.y = Math.abs(Math.sin(walkTime)) * 0.18;
-            activeChar.rotation.z = Math.sin(walkTime) * 0.1;
+            walkTime += delta * 13;
+            activeChar.position.y = Math.abs(Math.sin(walkTime)) * 0.22;
+            activeChar.rotation.z = Math.sin(walkTime) * 0.13;
           } else {
             activeChar.position.y += (0 - activeChar.position.y) * 0.2;
             activeChar.rotation.z += (0 - activeChar.rotation.z) * 0.2;
@@ -589,19 +869,28 @@
         }
       }
 
-      // 更新水波紋動畫
+      // 更新粒子特效
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= delta;
+        p.vy -= 18 * delta;
+        p.mesh.position.x += p.vx * delta;
+        p.mesh.position.y += p.vy * delta;
+        p.mesh.position.z += p.vz * delta;
+        p.mesh.scale.setScalar(Math.max(0.01, p.life));
+        if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); }
+      }
+
+      // 更新水波紋
       for (let i = ripples.length - 1; i >= 0; i--) {
         const r = ripples[i];
         r.age += delta;
-        r.mesh.scale.setScalar(1 + r.age * 3.5);
-        r.mesh.material.opacity = Math.max(0, 0.8 - r.age * 1.1);
-        if (r.age > 0.75) {
-          scene.remove(r.mesh);
-          ripples.splice(i, 1);
-        }
+        r.mesh.scale.setScalar(1 + r.age * 3.8);
+        r.mesh.material.opacity = Math.max(0, 0.85 - r.age * 1.15);
+        if (r.age > 0.75) { scene.remove(r.mesh); ripples.splice(i, 1); }
       }
 
-      // 檢查是否收集到星星
+      // 收集星星判定
       stars.forEach(s => {
         if (!s.collected) {
           const dist = Math.hypot(
@@ -609,27 +898,32 @@
             (playerContainer.position.y + 0.9) - s.mesh.position.y,
             playerContainer.position.z - s.mesh.position.z
           );
-          if (dist < 1.35) {
+          if (dist < 1.45) {
             s.collected = true;
             s.mesh.visible = false;
             collectedCount++;
-            sfxStar();
-            document.getElementById('score-box').textContent = `⭐ ${collectedCount} / ${stars.length}`;
+            spawnBurst(s.mesh.position.x, s.mesh.position.y, s.mesh.position.z, 0xffd32a, 22, 7);
+            document.getElementById('score-box').textContent = `⭐ ${collectedCount}/${stars.length}`;
             if (collectedCount === stars.length) {
-              statusBadge.textContent = '🎉 恭喜！收集完森林裡全部星星啦！';
+              sfxWin();
+              showPopText('🎉 全部收集完成!!', '#ffa502');
+              statusBadge.textContent = '🏆 恭喜！你是森林大冒險冠軍！';
+            } else {
+              sfxStar();
+              showPopText('⭐ +1 好棒!', '#ffa502');
             }
           }
         }
       });
 
-      // 相機平滑跟隨角色
+      // 相機平滑跟隨
       const targetCamFocus = new THREE.Vector3(
         playerContainer.position.x,
         playerContainer.position.y + 1.2,
         playerContainer.position.z
       );
       const camOffset = camera.position.clone().sub(controls.target);
-      controls.target.lerp(targetCamFocus, 0.1);
+      controls.target.lerp(targetCamFocus, 0.12);
       camera.position.copy(controls.target).add(camOffset);
 
       controls.update();
