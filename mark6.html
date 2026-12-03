@@ -1,0 +1,2598 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>香港六合彩搞珠機</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 (Zero external OrbitControls dependency) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #060b16;
+      font-family: 'Noto Sans TC', 'Inter', sans-serif;
+      color: #f8fafc; user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      z-index: 1; touch-action: none;
+    }
+    canvas { display: block; }
+
+    /* Broadcast Glassmorphism */
+    .glass-panel {
+      background: rgba(8, 14, 28, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+    }
+    .glass-btn {
+      background: rgba(30, 41, 59, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .glass-btn:hover:not(:disabled) {
+      background: rgba(51, 65, 85, 0.96);
+      border-color: rgba(255, 255, 255, 0.34);
+      transform: translateY(-1px);
+    }
+    .glass-btn:active:not(:disabled) { transform: scale(0.97); }
+    .glass-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #e11d48 0%, #f97316 100%);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 6px 22px rgba(225, 29, 72, 0.45);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #be123c 0%, #ea580c 100%);
+      box-shadow: 0 8px 26px rgba(225, 29, 72, 0.65);
+      transform: translateY(-1px);
+    }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+      border: 1px solid rgba(254, 240, 138, 0.45);
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.38);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-gold:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+
+    .btn-active-cam {
+      background: rgba(14, 165, 233, 0.38) !important;
+      border-color: rgba(56, 189, 248, 0.9) !important;
+      color: #e0f2fe !important;
+    }
+
+    /* Official Mark Six Ball Styling */
+    .ball-slot {
+      width: 34px; height: 34px; border-radius: 9999px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 0.84rem; position: relative;
+      flex-shrink: 0;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @media (min-width: 640px) {
+      .ball-slot { width: 42px; height: 42px; font-size: 1rem; }
+    }
+    .ball-empty {
+      background: rgba(15, 23, 42, 0.72);
+      border: 2px dashed rgba(148, 163, 184, 0.35);
+      color: rgba(148, 163, 184, 0.5);
+    }
+    .ball-red {
+      background: radial-gradient(circle at 30% 25%, #fb7185 0%, #e11d48 56%, #881337 100%);
+      box-shadow: 0 4px 12px rgba(225, 29, 72, 0.48), inset 0 2px 4px rgba(255,255,255,0.45);
+      border: 1.5px solid rgba(255,255,255,0.35);
+    }
+    .ball-blue {
+      background: radial-gradient(circle at 30% 25%, #60a5fa 0%, #2563eb 56%, #1e3a8a 100%);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.48), inset 0 2px 4px rgba(255,255,255,0.45);
+      border: 1.5px solid rgba(255,255,255,0.35);
+    }
+    .ball-green {
+      background: radial-gradient(circle at 30% 25%, #4ade80 0%, #16a34a 56%, #14532d 100%);
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.48), inset 0 2px 4px rgba(255,255,255,0.45);
+      border: 1.5px solid rgba(255,255,255,0.35);
+    }
+    .ball-inner-badge {
+      width: 22px; height: 22px; border-radius: 9999px;
+      background: #ffffff; color: #0f172a;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Inter', sans-serif; font-weight: 800; line-height: 1;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.25);
+    }
+    @media (min-width: 640px) {
+      .ball-inner-badge { width: 27px; height: 27px; }
+    }
+    .extra-ring {
+      padding: 2.5px; border-radius: 9999px;
+      background: linear-gradient(135deg, #fde047, #f59e0b, #fef08a);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.55);
+    }
+
+    /* Mini Ball for Tickets, Records & Hot/Cold */
+    .mini-ball {
+      width: 24px; height: 24px; border-radius: 9999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800; color: #fff; flex-shrink: 0;
+      box-shadow: inset -2px -2px 4px rgba(0,0,0,0.35), 0 2px 5px rgba(0,0,0,0.35);
+    }
+    .mini-ball.hit { box-shadow: 0 0 0 2px #fde047, 0 0 10px rgba(250, 204, 21, 0.8); transform: scale(1.08); }
+
+    /* Interactive 1-49 Betting Grid Button */
+    .num-btn {
+      width: 100%; aspect-ratio: 1; border-radius: 9999px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 800; position: relative;
+      cursor: pointer; transition: all 0.15s ease;
+      background: rgba(15, 23, 42, 0.78);
+      border: 2px solid rgba(148, 163, 184, 0.25);
+      color: #cbd5e1;
+    }
+    .num-btn:hover { transform: scale(1.08); border-color: rgba(255,255,255,0.6); }
+    .num-btn.c-red { border-color: rgba(225, 29, 72, 0.55); color: #fda4af; }
+    .num-btn.c-blue { border-color: rgba(37, 99, 235, 0.55); color: #93c5fd; }
+    .num-btn.c-green { border-color: rgba(22, 163, 74, 0.55); color: #86efac; }
+
+    .num-btn.sel-main {
+      color: #ffffff; border-color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+    }
+    .num-btn.sel-main.c-red { background: #e11d48; }
+    .num-btn.sel-main.c-blue { background: #2563eb; }
+    .num-btn.sel-main.c-green { background: #16a34a; }
+
+    .num-btn.sel-banker {
+      background: linear-gradient(135deg, #f59e0b, #b45309) !important;
+      color: #ffffff !important; border-color: #fef08a !important;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.85);
+    }
+    .num-btn.sel-banker::after {
+      content: '膽'; position: absolute; top: -5px; right: -5px;
+      font-size: 9px; font-weight: 900; background: #fef08a; color: #78350f;
+      width: 15px; height: 15px; border-radius: 999px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .num-btn.sel-leg {
+      background: rgba(37, 99, 235, 0.85) !important;
+      color: #ffffff !important; border-color: #7dd3fc !important;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+    }
+    .num-btn.matched-hit { outline: 2.5px solid #4ade80; outline-offset: 1px; }
+    .num-btn.matched-extra { outline: 2.5px solid #facc15; outline-offset: 1px; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.35); opacity: 0; }
+      70% { transform: scale(1.15); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+    /* Drawer Transition */
+    #math-drawer {
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+    #math-drawer.drawer-closed {
+      transform: translateX(105%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Custom Scrollbar */
+    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+
+    .tab-btn.active {
+      background: rgba(14, 165, 233, 0.25);
+      color: #38bdf8;
+      border-bottom: 2px solid #38bdf8;
+    }
+
+    #toast-box { transition: opacity 0.3s ease, transform 0.3s ease; }
+  </style>
+</head>
+<body>
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- WebGL Fallback Notice (hidden unless WebGL fails) -->
+  <div id="webgl-fallback" class="hidden fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-6 text-center">
+    <div class="glass-panel rounded-2xl p-6 max-w-md space-y-3">
+      <div class="text-3xl">⚠️</div>
+      <h2 class="text-lg font-black text-amber-300">無法初始化 3D WebGL 渲染器</h2>
+      <p class="text-xs text-slate-300">請確認您的瀏覽器已啟用硬體加速或支援 WebGL，然後重新整理頁面。</p>
+    </div>
+  </div>
+
+  <!-- Toast Message Box -->
+  <div id="toast-box" class="fixed top-36 sm:top-28 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900/95 border border-amber-400/50 text-amber-300 text-xs sm:text-sm font-bold shadow-2xl opacity-0 pointer-events-none -translate-y-2">
+    通知訊息
+  </div>
+
+  <!-- Top Broadcast Header & Drawn Numbers HUD -->
+  <header id="top-hud" class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 pointer-events-none flex flex-wrap items-start justify-between gap-2">
+    <!-- Left: Brand & Status -->
+    <div class="glass-panel rounded-2xl px-3 py-2 pointer-events-auto flex items-center gap-2.5 shrink-0">
+      <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-rose-600 via-amber-500 to-emerald-500 flex items-center justify-center font-black text-white shadow-lg text-xs sm:text-sm shrink-0">
+        六合
+      </div>
+      <div>
+        <div class="flex items-center gap-1.5">
+          <h1 class="text-xs sm:text-sm font-black tracking-wide text-white leading-tight">香港六合彩 3D 搞珠機</h1>
+          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-800/90 text-slate-200 border border-white/10">
+            <span id="live-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span id="status-text">準備就緒</span>
+          </span>
+        </div>
+        <p class="text-[10px] text-slate-400 hidden xl:block">4x 子步剛體物理 · CSPRNG 無偏差抽樣 · 專業數學精選</p>
+      </div>
+    </div>
+
+    <!-- Center: Live Drawn Numbers HUD (Strictly 2 Stacked Rows - Zero Overlap) -->
+    <div id="draw-bar" class="glass-panel rounded-2xl px-3 py-2 sm:px-4 sm:py-2 pointer-events-auto flex flex-col items-center gap-1.5 order-3 lg:order-2 w-full lg:w-auto max-w-full">
+      <!-- Row 1: Compact Header Strip with Title Left & Sort Badge Right -->
+      <div class="w-full flex items-center justify-between gap-4 px-0.5 border-b border-white/10 pb-1">
+        <span class="text-[10px] sm:text-[11px] font-bold text-slate-300 tracking-wide flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+          <span>本期開獎號碼 (6正碼 + 特別號碼)</span>
+        </span>
+        <button id="btn-sort-toggle" class="text-[10px] px-2 py-0.5 rounded-md bg-slate-800/90 hover:bg-slate-700 text-sky-300 border border-white/15 font-bold transition shrink-0 cursor-pointer" title="切換顯示順序">
+          攪出順序
+        </button>
+      </div>
+      <!-- Row 2: Centered Unobstructed Row of 7 Balls -->
+      <div class="flex items-center justify-center gap-1.5 sm:gap-2 w-full py-0.5">
+        <div id="slot-0" class="ball-slot ball-empty">1</div>
+        <div id="slot-1" class="ball-slot ball-empty">2</div>
+        <div id="slot-2" class="ball-slot ball-empty">3</div>
+        <div id="slot-3" class="ball-slot ball-empty">4</div>
+        <div id="slot-4" class="ball-slot ball-empty">5</div>
+        <div id="slot-5" class="ball-slot ball-empty">6</div>
+        <span class="text-amber-400 font-black text-sm sm:text-lg mx-0.5 shrink-0">+</span>
+        <div class="extra-ring flex items-center justify-center shrink-0" title="特別號碼">
+          <div id="slot-6" class="ball-slot ball-empty text-amber-300/80">特</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Sound & Analytics Drawer Toggle -->
+    <div class="flex items-center gap-1.5 pointer-events-auto order-2 lg:order-3 shrink-0">
+      <button id="btn-sound-toggle" class="glass-btn rounded-xl px-2.5 py-2 text-xs font-bold text-slate-200 flex items-center gap-1" title="音效開關">
+        <span id="sound-icon">🔊</span>
+      </button>
+      <button id="btn-drawer-toggle" class="btn-gold rounded-xl px-3 py-2 text-xs sm:text-sm font-black text-slate-950 flex items-center gap-1.5 shadow-lg">
+        <span>∑</span>
+        <span>專業數學精選</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Left Floating Camera Presets (Dynamically positioned cleanly below #top-hud) -->
+  <aside id="left-cam-bar" class="fixed left-2.5 sm:left-3.5 z-10 flex flex-row lg:flex-col gap-1.5 pointer-events-auto" style="top: 148px;">
+    <button data-cam="front" class="cam-btn glass-btn btn-active-cam rounded-xl px-2.5 py-1.5 sm:py-2 text-xs font-bold flex items-center gap-1.5">
+      <span>🎥</span><span class="hidden sm:inline">正面</span>
+    </button>
+    <button data-cam="closeup" class="cam-btn glass-btn rounded-xl px-2.5 py-1.5 sm:py-2 text-xs font-bold text-slate-200 flex items-center gap-1.5">
+      <span>🫧</span><span class="hidden sm:inline">搞珠特寫</span>
+    </button>
+    <button data-cam="top" class="cam-btn glass-btn rounded-xl px-2.5 py-1.5 sm:py-2 text-xs font-bold text-slate-200 flex items-center gap-1.5">
+      <span>🌀</span><span class="hidden sm:inline">頂部</span>
+    </button>
+    <button data-cam="chute" class="cam-btn glass-btn rounded-xl px-2.5 py-1.5 sm:py-2 text-xs font-bold text-slate-200 flex items-center gap-1.5">
+      <span>🔍</span><span class="hidden sm:inline">出球特寫</span>
+    </button>
+  </aside>
+
+  <!-- Left-Bottom Floating Draw History (Keep Record) Panel -->
+  <section id="record-panel" class="fixed left-2.5 sm:left-3.5 bottom-24 sm:bottom-20 z-10 w-[275px] sm:w-[325px] max-w-[calc(100vw-20px)] glass-panel rounded-2xl overflow-hidden pointer-events-auto flex flex-col">
+    <div class="flex items-center justify-between px-3 py-2 bg-slate-950/75 border-b border-white/10">
+      <button id="btn-record-collapse" class="flex items-center gap-1.5 text-xs font-black text-amber-300 hover:text-amber-200 transition cursor-pointer">
+        <span>📋</span>
+        <span>開獎紀錄 (Record)</span>
+        <span id="record-count-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-300 border border-amber-400/30">0</span>
+        <span id="record-chevron" class="text-[10px] text-slate-400 ml-0.5">▼</span>
+      </button>
+      <button id="btn-record-clear-all" class="px-2 py-1 rounded-lg bg-rose-600/85 hover:bg-rose-500 text-white text-[10px] font-black border border-rose-400/40 transition shadow cursor-pointer">
+        Del 全部清除
+      </button>
+    </div>
+    <div id="record-list-body" class="max-h-36 sm:max-h-48 overflow-y-auto custom-scroll p-2 space-y-1.5">
+      <div class="text-[11px] text-slate-400 text-center py-3">尚無開獎紀錄，完成搞珠後會自動保留在此。</div>
+    </div>
+  </section>
+
+  <!-- Bottom Action Controls Bar -->
+  <footer id="bottom-bar" class="fixed bottom-0 left-0 right-0 z-20 p-2 sm:p-3 pointer-events-none flex justify-center">
+    <div class="glass-panel rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-full">
+      <button id="btn-start" class="btn-primary rounded-xl px-4 py-2 text-xs sm:text-sm font-black text-white flex items-center gap-1.5">
+        <span>▶</span>
+        <span id="btn-start-text">開始搞珠</span>
+      </button>
+      <button id="btn-fast" class="glass-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-amber-300 border-amber-400/30 flex items-center gap-1">
+        <span>⚡</span>
+        <span>快速開獎</span>
+      </button>
+      <button id="btn-reset" class="glass-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-200 flex items-center gap-1">
+        <span>↺</span>
+        <span>重置</span>
+      </button>
+
+      <!-- Mixing Intensity Selector -->
+      <div class="flex items-center bg-slate-900/85 rounded-xl p-1 border border-white/10">
+        <span class="text-[10px] text-slate-400 px-1.5 hidden sm:inline">攪拌:</span>
+        <button data-intensity="0.8" class="int-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 transition cursor-pointer">標準</button>
+        <button data-intensity="1.15" class="int-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-sky-500/30 text-sky-200 transition cursor-pointer">劇烈</button>
+        <button data-intensity="1.55" class="int-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 transition cursor-pointer">狂暴</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Right Collapsible Professional Mathematical Selection & Analytics Drawer -->
+  <aside id="math-drawer" class="fixed top-0 right-0 bottom-0 z-30 w-full sm:w-[430px] glass-panel border-l border-white/15 flex flex-col">
+    <!-- Drawer Header -->
+    <div class="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-slate-950/65 shrink-0">
+      <div class="flex items-center gap-2">
+        <span class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center font-black">∑</span>
+        <div>
+          <h2 class="text-sm font-black text-white">專業數學精選 & 分析系統</h2>
+          <p class="text-[10px] text-slate-400">超幾何分佈 · 複式膽拖 · 聰明縮水 · 蒙地卡羅</p>
+        </div>
+      </div>
+      <button id="btn-drawer-close" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold cursor-pointer">✕</button>
+    </div>
+
+    <!-- 4 Navigation Tabs -->
+    <div class="grid grid-cols-4 border-b border-white/10 bg-slate-900/60 shrink-0 text-[11px] font-bold">
+      <button data-tab="tab-math" class="tab-btn active py-2.5 px-1 text-center text-slate-300 hover:text-white transition cursor-pointer">即時 & EV</button>
+      <button data-tab="tab-bet" class="tab-btn py-2.5 px-1 text-center text-slate-300 hover:text-white transition cursor-pointer">複式 / 膽拖</button>
+      <button data-tab="tab-wheel" class="tab-btn py-2.5 px-1 text-center text-slate-300 hover:text-white transition cursor-pointer">聰明縮水</button>
+      <button data-tab="tab-mc" class="tab-btn py-2.5 px-1 text-center text-slate-300 hover:text-white transition cursor-pointer">萬次模擬</button>
+    </div>
+
+    <!-- Drawer Content Body -->
+    <div class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-3 text-xs">
+
+      <!-- ==================== TAB 1: 即時數學 & 期望值 ==================== -->
+      <section id="tab-math" class="tab-pane space-y-3">
+        <!-- Live Draw Stats -->
+        <div class="bg-slate-900/70 rounded-xl p-3 border border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sky-300">即時搞珠統計</span>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold">C(49,6) = 13,983,816</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-slate-950/60 rounded-lg p-2 border border-white/5">
+              <div class="text-[10px] text-slate-400">條件機率 P(Xₖ) = 1/(50-k)</div>
+              <div id="math-cond-prob" class="text-sm font-black text-cyan-300 mt-0.5">1 / 49 (2.04%)</div>
+            </div>
+            <div class="bg-slate-950/60 rounded-lg p-2 border border-white/5">
+              <div class="text-[10px] text-slate-400">連號組合檢查</div>
+              <div id="math-consec" class="text-sm font-black text-white mt-0.5">--</div>
+            </div>
+          </div>
+
+          <!-- Sum Gauge -->
+          <div class="bg-slate-950/60 rounded-lg p-2.5 border border-white/5">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-slate-300 font-semibold">6個正碼總和 (期望值 E[S]=150, σ≈32.6)</span>
+              <span id="math-sum" class="font-black text-amber-300">--</span>
+            </div>
+            <div class="relative w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+              <div class="absolute top-0 bottom-0 bg-emerald-500/30 border-x border-emerald-400/60" style="left: 36.4%; width: 27.1%;" title="黃金和值區間 115-185 (~70%)"></div>
+              <div id="math-sum-bar" class="relative h-full bg-gradient-to-r from-sky-400 to-amber-400 transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+              <span>21</span>
+              <span class="text-emerald-400 font-bold">黃金區 115–185 (~70%)</span>
+              <span>279</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 text-center">
+            <div class="bg-slate-950/60 rounded-lg p-2 border border-white/5">
+              <div class="text-[10px] text-slate-400">單雙比 (6正)</div>
+              <div id="math-oddeven" class="font-black text-white mt-0.5">0 : 0</div>
+            </div>
+            <div class="bg-slate-950/60 rounded-lg p-2 border border-white/5">
+              <div class="text-[10px] text-slate-400">大小比 (1-24/25-49)</div>
+              <div id="math-bigsmall" class="font-black text-white mt-0.5">0 : 0</div>
+            </div>
+            <div class="bg-slate-950/60 rounded-lg p-2 border border-white/5">
+              <div class="text-[10px] text-slate-400">波色 (紅/藍/綠)</div>
+              <div class="font-black mt-0.5">
+                <span class="text-rose-400" id="math-red">0</span>/<span class="text-blue-400" id="math-blue">0</span>/<span class="text-emerald-400" id="math-green">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive EV Calculator -->
+        <div class="bg-slate-900/70 rounded-xl p-3 border border-amber-500/25 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-amber-300">多寶頭獎彩池期望值 (EV) 計算器</span>
+            <span class="text-[10px] text-slate-400">每注 HK$10</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="text-slate-300 shrink-0">估計頭獎 HK$</span>
+            <input id="ev-jackpot-input" type="number" min="8000000" step="1000000" value="8000000"
+              class="w-full bg-slate-950 border border-white/15 rounded-lg px-2.5 py-1.5 text-amber-300 font-black text-xs focus:outline-none focus:border-amber-400" />
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-jp="8000000" class="jp-preset py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 border border-white/10 cursor-pointer">$800萬</button>
+            <button data-jp="50000000" class="jp-preset py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-amber-300 border border-amber-400/30 cursor-pointer">$5,000萬</button>
+            <button data-jp="100000000" class="jp-preset py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-rose-300 border border-rose-400/30 cursor-pointer">$1億金多寶</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <div class="bg-slate-950/70 rounded-lg p-2 text-center border border-white/5">
+              <div class="text-[10px] text-slate-400">每$10期望值</div>
+              <div id="ev-val" class="text-sm font-black text-emerald-400 mt-0.5">$2.11</div>
+            </div>
+            <div class="bg-slate-950/70 rounded-lg p-2 text-center border border-white/5">
+              <div class="text-[10px] text-slate-400">回報率 (RTP)</div>
+              <div id="ev-rtp" class="text-sm font-black text-sky-300 mt-0.5">21.1%</div>
+            </div>
+            <div class="bg-slate-950/70 rounded-lg p-2 text-center border border-white/5">
+              <div class="text-[10px] text-slate-400">莊家優勢</div>
+              <div id="ev-edge" class="text-sm font-black text-rose-400 mt-0.5">78.9%</div>
+            </div>
+          </div>
+          <p class="text-[10px] text-slate-400 leading-relaxed">
+            *二獎估計約 $500,000、三獎約 $40,000，四至七獎按香港賽馬會固定派彩計算。
+          </p>
+        </div>
+
+        <!-- Hypergeometric Distribution Prize Odds Table -->
+        <div class="bg-slate-900/70 rounded-xl p-3 border border-white/10">
+          <div class="font-bold text-slate-200 mb-2">超幾何分佈各獎級精確機率表</div>
+          <table class="w-full text-[11px] text-left border-collapse">
+            <thead>
+              <tr class="text-slate-400 border-b border-white/10">
+                <th class="py-1">獎級</th>
+                <th class="py-1">中獎條件</th>
+                <th class="py-1 text-right">精確機率</th>
+                <th class="py-1 text-right">固定/估計派彩</th>
+              </tr>
+            </thead>
+            <tbody id="odds-table-body" class="divide-y divide-white/5 text-slate-200"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: 自選 / 複式 / 膽拖對獎 ==================== -->
+      <section id="tab-bet" class="tab-pane hidden space-y-3">
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-white/10">
+          <button id="mode-multiple" class="py-1.5 rounded-lg text-xs font-black bg-sky-500/30 text-sky-200 border border-sky-400/40 transition cursor-pointer">單式 / 複式</button>
+          <button id="mode-banker" class="py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer">膽拖投注</button>
+        </div>
+
+        <div id="bet-mode-hint" class="text-[11px] text-slate-300 bg-slate-900/70 rounded-lg px-2.5 py-1.5 border border-white/5">
+          點擊選擇 6 至 15 個心水號碼（系統自動計算複式注數與對獎）。
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btn-rand-6" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-sky-300 border border-white/10 cursor-pointer">🎲 隨機6個</button>
+          <button id="btn-golden-6" class="py-1.5 rounded-lg bg-emerald-900/50 hover:bg-emerald-800/60 text-[11px] font-bold text-emerald-300 border border-emerald-500/30 cursor-pointer">✨ 黃金和值精選</button>
+          <button id="btn-clear-bet" class="py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/50 text-[11px] font-bold text-rose-300 border border-white/10 cursor-pointer">🗑 清空重選</button>
+        </div>
+
+        <div id="bet-grid" class="grid grid-cols-7 gap-1.5 bg-slate-950/50 p-2.5 rounded-xl border border-white/10"></div>
+
+        <div class="bg-slate-900/80 rounded-xl p-3 border border-white/10 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">已選號碼：</span>
+            <span id="bet-selected-summary" class="font-bold text-white">0 個</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center pt-1">
+            <div class="bg-slate-950/70 rounded-lg p-2 border border-white/5">
+              <div class="text-[10px] text-slate-400">組合注數</div>
+              <div id="bet-count" class="text-sm font-black text-amber-300">0 注</div>
+            </div>
+            <div class="bg-slate-950/70 rounded-lg p-2 border border-white/5">
+              <div class="text-[10px] text-slate-400">全注 ($10)</div>
+              <div id="bet-cost-full" class="text-sm font-black text-white">$0</div>
+            </div>
+            <div class="bg-slate-950/70 rounded-lg p-2 border border-white/5">
+              <div class="text-[10px] text-slate-400">半注 ($5)</div>
+              <div id="bet-cost-half" class="text-sm font-black text-sky-300">$0</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="bet-result-box" class="bg-slate-900/80 rounded-xl p-3 border border-emerald-500/30 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-emerald-300">自動對獎結果</span>
+            <span id="bet-result-status" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">等待開獎</span>
+          </div>
+          <div id="bet-prize-breakdown" class="text-[11px] text-slate-300 space-y-1">
+            請先選擇至少 6 個號碼，並點擊底部「開始搞珠」或「快速開獎」。
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: 聰明組合縮水 (Wheeling) ==================== -->
+      <section id="tab-wheel" class="tab-pane hidden space-y-3">
+        <div class="bg-slate-900/70 rounded-xl p-3 border border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sky-300">聰明組合覆蓋設計 (Wheeling)</span>
+            <span class="text-[10px] text-slate-400">7–14 個號碼</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-wheel-import" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-amber-300 border border-amber-400/30 cursor-pointer">📥 匯入自選號碼</button>
+            <button id="btn-wheel-rand9" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-sky-300 border border-sky-400/30 cursor-pointer">🎲 隨機選 9 個</button>
+          </div>
+
+          <div id="wheel-nums-display" class="flex flex-wrap gap-1.5 min-h-[32px] p-2 rounded-lg bg-slate-950/60 border border-white/5 items-center">
+            <span class="text-[11px] text-slate-500">尚未選擇號碼，請點擊上方按鈕</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-wtype="4if3" class="wheel-type-btn py-1.5 px-2 rounded-lg text-[11px] font-bold bg-sky-500/30 text-sky-200 border border-sky-400/50 cursor-pointer">中4保3 縮水組合</button>
+            <button data-wtype="3if3" class="wheel-type-btn py-1.5 px-2 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 border border-white/10 cursor-pointer">中3保3 高覆蓋</button>
+          </div>
+
+          <button id="btn-run-wheel" class="w-full py-2 rounded-xl btn-gold text-slate-950 font-black text-xs shadow-lg">
+            ⚡ 計算最優縮水組合
+          </button>
+        </div>
+
+        <div id="wheel-stats-box" class="hidden bg-slate-900/80 rounded-xl p-3 border border-emerald-500/30 space-y-2">
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-950/70 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400">全複式注數</div>
+              <div id="wheel-full-cnt" class="text-sm font-black text-slate-300">0</div>
+            </div>
+            <div class="bg-slate-950/70 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400">縮水後注數</div>
+              <div id="wheel-opt-cnt" class="text-sm font-black text-amber-300">0</div>
+            </div>
+            <div class="bg-slate-950/70 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400">節省成本</div>
+              <div id="wheel-save-pct" class="text-sm font-black text-emerald-400">0%</div>
+            </div>
+          </div>
+          <div id="wheel-payout-summary" class="text-[11px] text-emerald-300 font-bold text-center hidden bg-emerald-950/50 py-1.5 rounded-lg border border-emerald-500/30"></div>
+        </div>
+
+        <div id="wheel-tickets-list" class="space-y-1.5 max-h-64 overflow-y-auto custom-scroll pr-1"></div>
+      </section>
+
+      <!-- ==================== TAB 4: 萬次蒙地卡羅模擬 ==================== -->
+      <section id="tab-mc" class="tab-pane hidden space-y-3">
+        <div class="bg-slate-900/70 rounded-xl p-3 border border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sky-300">蒙地卡羅大數據模擬引擎</span>
+            <span id="mc-total-runs" class="text-[10px] text-amber-300 font-bold">尚未執行</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-mc-10k" class="py-2 rounded-xl btn-primary text-white font-black text-xs">🚀 模擬 10,000 期</button>
+            <button id="btn-mc-50k" class="py-2 rounded-xl glass-btn text-amber-300 border-amber-400/30 font-black text-xs">⚡ 模擬 50,000 期</button>
+          </div>
+          <!-- Non-blocking Progress Bar -->
+          <div id="mc-progress-wrap" class="hidden space-y-1">
+            <div class="flex justify-between text-[10px] text-sky-300">
+              <span>背景分批運算中...</span>
+              <span id="mc-progress-pct">0%</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="mc-progress-bar" class="h-full bg-sky-400 transition-all duration-100" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/70 rounded-xl p-3 border border-white/10 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-200">和值常態分佈圖 (實測 vs 理論高斯曲線)</span>
+            <span id="mc-golden-pct" class="text-[10px] font-bold text-emerald-400">115-185: --%</span>
+          </div>
+          <div class="w-full h-40 bg-slate-950/80 rounded-lg border border-white/5 overflow-hidden relative">
+            <canvas id="mc-chart-canvas" class="w-full h-full"></canvas>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-slate-900/70 rounded-xl p-2.5 border border-rose-500/25 space-y-2">
+            <div class="font-bold text-rose-400 text-[11px]">🔥 最熱 6 個號碼</div>
+            <div id="mc-hot-list" class="space-y-1 text-[11px] text-slate-300">--</div>
+            <button id="btn-apply-hot" class="w-full py-1.5 rounded-lg bg-rose-600/30 hover:bg-rose-600/50 text-rose-200 font-bold text-[10px] border border-rose-400/30 cursor-pointer">套用最熱6碼去投注</button>
+          </div>
+          <div class="bg-slate-900/70 rounded-xl p-2.5 border border-sky-500/25 space-y-2">
+            <div class="font-bold text-sky-400 text-[11px]">❄️ 最冷 6 個號碼</div>
+            <div id="mc-cold-list" class="space-y-1 text-[11px] text-slate-300">--</div>
+            <button id="btn-apply-cold" class="w-full py-1.5 rounded-lg bg-sky-600/30 hover:bg-sky-600/50 text-sky-200 font-bold text-[10px] border border-sky-400/30 cursor-pointer">套用最冷6碼去投注</button>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/70 rounded-xl p-3 border border-white/10 space-y-1.5 text-[11px]">
+          <div class="font-bold text-slate-200 mb-1">形態機率實測 vs 理論值</div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">出現連號機率 (理論 ~49.5%)</span>
+            <span id="mc-stat-consec" class="font-black text-amber-300">--</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">3單3雙比例 (理論 ~33.3%)</span>
+            <span id="mc-stat-3o3e" class="font-black text-sky-300">--</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">平均波色 (紅/藍/綠)</span>
+            <span id="mc-stat-colors" class="font-black text-white">--</span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </aside>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /***********************************************************************
+       * 1. OFFICIAL HKJC MARK SIX CONSTANTS & MATH UTILITIES
+       ***********************************************************************/
+      const RED_BALLS = new Set([1, 2, 7, 8, 12, 13, 18, 19, 23, 24, 29, 30, 34, 35, 40, 45, 46]);
+      const BLUE_BALLS = new Set([3, 4, 9, 10, 14, 15, 20, 25, 26, 31, 36, 37, 41, 42, 47, 48]);
+      const GREEN_BALLS = new Set([5, 6, 11, 16, 17, 21, 22, 27, 28, 32, 33, 38, 39, 43, 44, 49]);
+
+      function getBallColorInfo(num) {
+        if (RED_BALLS.has(num)) return { name: 'red', hex: '#e11d48', css: 'ball-red', btnCls: 'c-red' };
+        if (BLUE_BALLS.has(num)) return { name: 'blue', hex: '#2563eb', css: 'ball-blue', btnCls: 'c-blue' };
+        return { name: 'green', hex: '#16a34a', css: 'ball-green', btnCls: 'c-green' };
+      }
+
+      function nCr(n, r) {
+        if (r < 0 || r > n) return 0;
+        if (r === 0 || r === n) return 1;
+        r = Math.min(r, n - r);
+        let res = 1;
+        for (let i = 1; i <= r; i++) res = (res * (n - r + i)) / i;
+        return Math.round(res);
+      }
+
+      /** Cryptographically unbiased integer in [0, maxExclusive) via Rejection Sampling */
+      function secureRandomInt(maxExclusive) {
+        if (window.crypto && window.crypto.getRandomValues) {
+          const arr = new Uint32Array(1);
+          const maxUint32 = 0xFFFFFFFF;
+          const limit = maxUint32 - ((maxUint32 + 1) % maxExclusive);
+          let val;
+          do {
+            window.crypto.getRandomValues(arr);
+            val = arr[0];
+          } while (val > limit);
+          return val % maxExclusive;
+        }
+        return Math.floor(Math.random() * maxExclusive);
+      }
+
+      function drawSevenNumbersCSPRNG() {
+        const pool = Array.from({ length: 49 }, (_, i) => i + 1);
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = secureRandomInt(i + 1);
+          const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+        }
+        return pool.slice(0, 7);
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast-box');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('opacity-0', '-translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => {
+          el.classList.add('opacity-0', '-translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2600);
+      }
+
+      function safeGetStorage(key) {
+        try { return window.localStorage.getItem(key); } catch (e) { return null; }
+      }
+      function safeSetStorage(key, val) {
+        try { window.localStorage.setItem(key, val); } catch (e) { /* Sandboxed iframe safe */ }
+      }
+
+      /***********************************************************************
+       * 2. SAFE WEB AUDIO SYNTHESIZER (NO EXTERNAL FILES)
+       ***********************************************************************/
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+          this.motorOsc = null;
+          this.motorGain = null;
+          this.lastClackTime = 0;
+        }
+        init() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+          } catch (e) {
+            this.ctx = null;
+          }
+        }
+        setEnabled(flag) {
+          this.enabled = flag;
+          if (!flag) this.setMotorVolume(0);
+        }
+        playCollision(impactSpeed) {
+          if (!this.enabled || !this.ctx || impactSpeed < 2.0) return;
+          try {
+            const now = this.ctx.currentTime;
+            if (now - this.lastClackTime < 0.035) return;
+            this.lastClackTime = now;
+            const vol = Math.min(0.09, (impactSpeed - 1.7) * 0.01);
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(980 + Math.random() * 520, now);
+            osc.frequency.exponentialRampToValueAtTime(260, now + 0.025);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.028);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(now); osc.stop(now + 0.03);
+          } catch (e) {}
+        }
+        ensureMotor() {
+          if (!this.ctx || this.motorOsc) return;
+          try {
+            this.motorOsc = this.ctx.createOscillator();
+            this.motorGain = this.ctx.createGain();
+            const filter = this.ctx.createBiquadFilter();
+            this.motorOsc.type = 'sawtooth';
+            this.motorOsc.frequency.value = 52;
+            filter.type = 'lowpass'; filter.frequency.value = 145;
+            this.motorGain.gain.value = 0.0001;
+            this.motorOsc.connect(filter); filter.connect(this.motorGain);
+            this.motorGain.connect(this.ctx.destination);
+            this.motorOsc.start();
+          } catch (e) {}
+        }
+        setMotorVolume(level) {
+          if (!this.ctx) return;
+          try {
+            if (level > 0.002 && this.enabled) {
+              this.ensureMotor();
+              if (!this.motorGain) return;
+              const now = this.ctx.currentTime;
+              this.motorGain.gain.setTargetAtTime(level * 0.032, now, 0.12);
+              this.motorOsc.frequency.setTargetAtTime(46 + level * 20, now, 0.15);
+            } else if (this.motorGain) {
+              this.motorGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.15);
+            }
+          } catch (e) {}
+        }
+        playLiftWhoosh() {
+          if (!this.enabled || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.exponentialRampToValueAtTime(840, now + 0.36);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.065, now + 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(now); osc.stop(now + 0.42);
+          } catch (e) {}
+        }
+        playRevealChime(isExtra = false) {
+          if (!this.enabled || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const notes = isExtra ? [587.33, 739.99, 880, 1174.66] : [523.25, 659.25, 783.99];
+            notes.forEach((freq, idx) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              const t = now + idx * 0.06;
+              osc.frequency.setValueAtTime(freq, t);
+              gain.gain.setValueAtTime(0.001, t);
+              gain.gain.linearRampToValueAtTime(0.08, t + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.start(t); osc.stop(t + 0.38);
+            });
+          } catch (e) {}
+        }
+        playWinFanfare() {
+          if (!this.enabled || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              const t = now + i * 0.09;
+              osc.frequency.setValueAtTime(freq, t);
+              gain.gain.setValueAtTime(0.001, t);
+              gain.gain.linearRampToValueAtTime(0.1, t + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.start(t); osc.stop(t + 0.54);
+            });
+          } catch (e) {}
+        }
+      }
+      const sound = new SoundEngine();
+
+      /***********************************************************************
+       * 3. CUSTOM LIGHTWEIGHT ORBIT CONTROLLER (ZERO EXTERNAL DEPENDENCIES)
+       ***********************************************************************/
+      class CustomOrbitController {
+        constructor(camera, domElement) {
+          this.camera = camera;
+          this.dom = domElement;
+          this.target = new THREE.Vector3(0, 4.0, 0);
+          this.desiredTarget = new THREE.Vector3(0, 4.0, 0);
+
+          this.spherical = new THREE.Spherical(13.2, Math.PI * 0.46, 0);
+          this.desiredSpherical = new THREE.Spherical(13.2, Math.PI * 0.46, 0);
+
+          this.minRadius = 5.2;
+          this.maxRadius = 22.0;
+          this.minPhi = 0.12;
+          this.maxPhi = Math.PI * 0.54;
+
+          this.isDragging = false;
+          this.lastX = 0;
+          this.lastY = 0;
+          this.pinchDist = 0;
+
+          this._bindEvents();
+          this.update(1.0);
+        }
+
+        setPreset(posVec, targetVec) {
+          this.desiredTarget.copy(targetVec);
+          const offset = posVec.clone().sub(targetVec);
+          this.desiredSpherical.setFromVector3(offset);
+          this.desiredSpherical.radius = Math.max(this.minRadius, Math.min(this.maxRadius, this.desiredSpherical.radius));
+          this.desiredSpherical.phi = Math.max(this.minPhi, Math.min(this.maxPhi, this.desiredSpherical.phi));
+        }
+
+        _bindEvents() {
+          this.dom.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 && e.pointerType === 'mouse') return;
+            this.isDragging = true;
+            this.lastX = e.clientX;
+            this.lastY = e.clientY;
+            try { this.dom.setPointerCapture(e.pointerId); } catch (err) {}
+          });
+
+          this.dom.addEventListener('pointermove', (e) => {
+            if (!this.isDragging) return;
+            const dx = e.clientX - this.lastX;
+            const dy = e.clientY - this.lastY;
+            this.lastX = e.clientX;
+            this.lastY = e.clientY;
+            this.desiredSpherical.theta -= dx * 0.0065;
+            this.desiredSpherical.phi = Math.max(this.minPhi, Math.min(this.maxPhi, this.desiredSpherical.phi - dy * 0.0065));
+          });
+
+          const endDrag = (e) => {
+            this.isDragging = false;
+            try { this.dom.releasePointerCapture(e.pointerId); } catch (err) {}
+          };
+          this.dom.addEventListener('pointerup', endDrag);
+          this.dom.addEventListener('pointercancel', endDrag);
+
+          this.dom.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const delta = Math.sign(e.deltaY) * 0.85;
+            this.desiredSpherical.radius = Math.max(this.minRadius, Math.min(this.maxRadius, this.desiredSpherical.radius + delta));
+          }, { passive: false });
+
+          // Two-finger pinch zoom for touchscreens
+          this.dom.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 2) {
+              this.isDragging = false;
+              const dx = e.touches[0].clientX - e.touches[1].clientX;
+              const dy = e.touches[0].clientY - e.touches[1].clientY;
+              this.pinchDist = Math.hypot(dx, dy);
+            }
+          }, { passive: true });
+
+          this.dom.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 2 && this.pinchDist > 0) {
+              const dx = e.touches[0].clientX - e.touches[1].clientX;
+              const dy = e.touches[0].clientY - e.touches[1].clientY;
+              const dist = Math.hypot(dx, dy);
+              const diff = (this.pinchDist - dist) * 0.025;
+              this.pinchDist = dist;
+              this.desiredSpherical.radius = Math.max(this.minRadius, Math.min(this.maxRadius, this.desiredSpherical.radius + diff));
+            }
+          }, { passive: true });
+        }
+
+        update(alpha = 0.085) {
+          this.spherical.radius += (this.desiredSpherical.radius - this.spherical.radius) * alpha;
+          this.spherical.phi += (this.desiredSpherical.phi - this.spherical.phi) * alpha;
+          // Shortest angular interpolation for theta
+          let dTheta = this.desiredSpherical.theta - this.spherical.theta;
+          while (dTheta > Math.PI) dTheta -= Math.PI * 2;
+          while (dTheta < -Math.PI) dTheta += Math.PI * 2;
+          this.spherical.theta += dTheta * alpha;
+
+          this.target.lerp(this.desiredTarget, alpha);
+
+          const offset = new THREE.Vector3().setFromSpherical(this.spherical);
+          this.camera.position.copy(this.target).add(offset);
+          this.camera.lookAt(this.target);
+        }
+      }
+
+      /***********************************************************************
+       * 4. THREE.JS 3D MARK SIX MACHINE & 4X SUB-STEPPING PHYSICS ENGINE
+       ***********************************************************************/
+      let scene, camera, renderer, orbitCtrl;
+      let impellerGroup, outerPaddleGroup, innerPaddleGroup;
+      let liftTubeMat, liftLight, rackGateMesh;
+      let leftChuteCurve, rightChuteCurve;
+      let webglReady = false;
+
+      const DRUM_CENTER = new THREE.Vector3(0, 3.6, 0);
+      const DRUM_RADIUS = 3.15;
+      const BALL_RADIUS = 0.27;
+      const LIFT_TUBE_RADIUS = 0.35;
+
+      const CAM_PRESETS = {
+        front:   { pos: new THREE.Vector3(0, 5.2, 13.4),   target: new THREE.Vector3(0, 4.0, 0) },
+        closeup: { pos: new THREE.Vector3(0, 3.8, 7.6),    target: new THREE.Vector3(0, 3.6, 0) },
+        top:     { pos: new THREE.Vector3(0, 13.5, 4.4),   target: new THREE.Vector3(0, 3.6, 0) },
+        chute:   { pos: new THREE.Vector3(-6.0, 3.4, 7.8), target: new THREE.Vector3(-2.3, 2.7, 0.2) }
+      };
+
+      const balls = [];
+      // Deterministic State Machine: IDLE -> DROPPING -> MIXING -> DRAWING (sub: LIFT/CHUTE) -> SETTLING -> FINISHED
+      let machineState = 'IDLE';
+      let drawSubState = 'NONE'; // 'LIFT' | 'CHUTE' | 'NONE'
+      let plannedDraw = [];
+      let drawnNumbers = [];
+      let currentDrawIdx = 0;
+      let activeBall = null;
+      let stateTimer = 0;
+      let motorPower = 0;
+      let churnIntensity = 1.15;
+      let fastMode = false;
+      let sortAscending = false;
+      let simTime = 0;
+
+      const _vRel = new THREE.Vector3();
+      const _vNormal = new THREE.Vector3();
+      const _vAxis = new THREE.Vector3();
+      const _qStep = new THREE.Quaternion();
+
+      function createMarkSixTexture(num) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512; canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        const { hex } = getBallColorInfo(num);
+
+        ctx.fillStyle = hex;
+        ctx.fillRect(0, 0, 512, 256);
+
+        const grad = ctx.createLinearGradient(0, 0, 0, 256);
+        grad.addColorStop(0, 'rgba(255,255,255,0.22)');
+        grad.addColorStop(0.5, 'rgba(255,255,255,0)');
+        grad.addColorStop(1, 'rgba(0,0,0,0.28)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 256);
+
+        [64, 192, 320, 448].forEach((cx) => {
+          ctx.beginPath();
+          ctx.arc(cx, 128, 42, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff'; ctx.fill();
+          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '900 46px "Inter", Arial, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(String(num), cx, 130);
+        });
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      function initThree() {
+        try {
+          if (typeof THREE === 'undefined') throw new Error('Three.js not loaded');
+          const container = document.getElementById('canvas-container');
+          scene = new THREE.Scene();
+          scene.background = new THREE.Color(0x060b16);
+          scene.fog = new THREE.FogExp2(0x060b16, 0.018);
+
+          camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+          renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.18;
+          container.appendChild(renderer.domElement);
+
+          orbitCtrl = new CustomOrbitController(camera, renderer.domElement);
+          orbitCtrl.setPreset(CAM_PRESETS.front.pos, CAM_PRESETS.front.target);
+          orbitCtrl.update(1.0);
+
+          // Studio Broadcast Lighting
+          scene.add(new THREE.AmbientLight(0xdbeafe, 0.72));
+          const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+          keyLight.position.set(6, 14, 10); keyLight.castShadow = true;
+          keyLight.shadow.mapSize.set(1024, 1024);
+          scene.add(keyLight);
+
+          const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.8);
+          rimLight.position.set(-8, 8, -8); scene.add(rimLight);
+
+          const goldRim = new THREE.PointLight(0xf59e0b, 0.9, 20);
+          goldRim.position.set(0, 1.2, 4.8); scene.add(goldRim);
+
+          buildStageAndMachine();
+          buildBalls();
+          webglReady = true;
+        } catch (err) {
+          console.error('WebGL Init Error:', err);
+          document.getElementById('webgl-fallback').classList.remove('hidden');
+        }
+      }
+
+      function buildStageAndMachine() {
+        const floor = new THREE.Mesh(
+          new THREE.CircleGeometry(28, 64),
+          new THREE.MeshStandardMaterial({ color: 0x0b1224, roughness: 0.35, metalness: 0.45 })
+        );
+        floor.rotation.x = -Math.PI / 2; floor.position.y = -1.6; floor.receiveShadow = true;
+        scene.add(floor);
+
+        const floorRing = new THREE.Mesh(
+          new THREE.RingGeometry(3.4, 3.55, 64),
+          new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
+        );
+        floorRing.rotation.x = -Math.PI / 2; floorRing.position.y = -1.58;
+        scene.add(floorRing);
+
+        // White Cylindrical Base + Red-Orange LED Ring
+        const pedestal = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.35, 2.75, 2.2, 48),
+          new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.25, metalness: 0.15 })
+        );
+        pedestal.position.y = -0.5; pedestal.castShadow = true; pedestal.receiveShadow = true;
+        scene.add(pedestal);
+
+        const ledRing = new THREE.Mesh(
+          new THREE.TorusGeometry(2.38, 0.085, 16, 64),
+          new THREE.MeshStandardMaterial({ color: 0xff4500, emissive: 0xff3b00, emissiveIntensity: 2.2, roughness: 0.2 })
+        );
+        ledRing.rotation.x = Math.PI / 2; ledRing.position.y = 0.58;
+        scene.add(ledRing);
+
+        const collar = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.85, 2.2, 0.4, 48),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3, metalness: 0.35 })
+        );
+        collar.position.y = 0.72; scene.add(collar);
+
+        // Bottom Pink Spinning Turbine
+        impellerGroup = new THREE.Group();
+        impellerGroup.position.set(0, 0.92, 0);
+        impellerGroup.add(new THREE.Mesh(
+          new THREE.CylinderGeometry(1.75, 1.65, 0.16, 40),
+          new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.28, metalness: 0.15 })
+        ));
+        impellerGroup.add(new THREE.Mesh(
+          new THREE.CylinderGeometry(0.36, 0.36, 0.19, 24),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 })
+        ));
+        const finMat = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.22, metalness: 0.15 });
+        for (let i = 0; i < 6; i++) {
+          const angle = (i / 6) * Math.PI * 2;
+          const fin = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.28, 1.15), finMat);
+          fin.position.set(Math.sin(angle) * 1.05, 0.15, Math.cos(angle) * 1.05);
+          fin.rotation.y = angle + 0.4;
+          impellerGroup.add(fin);
+        }
+        scene.add(impellerGroup);
+
+        // Dual Counter-Rotating 3D Curved Mixing Paddles
+        const paddleMetalMat = new THREE.MeshStandardMaterial({
+          color: 0xe2e8f0, roughness: 0.18, metalness: 0.75, transparent: true, opacity: 0.78
+        });
+        const paddleAccentMat = new THREE.MeshStandardMaterial({
+          color: 0xf43f5e, emissive: 0x9f1239, emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.4
+        });
+
+        outerPaddleGroup = new THREE.Group();
+        outerPaddleGroup.position.copy(DRUM_CENTER);
+        for (let i = 0; i < 2; i++) {
+          const armHolder = new THREE.Group();
+          armHolder.rotation.y = i * Math.PI;
+          const arcMesh = new THREE.Mesh(
+            new THREE.TorusGeometry(DRUM_RADIUS - 0.32, 0.065, 10, 28, Math.PI * 0.58),
+            paddleMetalMat
+          );
+          arcMesh.rotation.z = -Math.PI * 0.82;
+          armHolder.add(arcMesh);
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.24), paddleAccentMat);
+          blade.position.set(2.15, -1.65, 0); blade.rotation.z = 0.65; blade.rotation.x = 0.35;
+          armHolder.add(blade);
+          outerPaddleGroup.add(armHolder);
+        }
+        scene.add(outerPaddleGroup);
+
+        innerPaddleGroup = new THREE.Group();
+        innerPaddleGroup.position.copy(DRUM_CENTER);
+        for (let i = 0; i < 2; i++) {
+          const armHolder = new THREE.Group();
+          armHolder.rotation.y = i * Math.PI + Math.PI / 2;
+          const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.2, 12), paddleMetalMat);
+          rod.position.set(1.15, -1.75, 0); rod.rotation.z = 0.85;
+          armHolder.add(rod);
+          const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.28), paddleMetalMat);
+          scoop.position.set(1.65, -1.3, 0); scoop.rotation.z = 0.5; scoop.rotation.x = -0.35;
+          armHolder.add(scoop);
+          innerPaddleGroup.add(armHolder);
+        }
+        scene.add(innerPaddleGroup);
+
+        // Glowing Cyan Central Draw Tube
+        liftTubeMat = new THREE.MeshPhysicalMaterial({
+          color: 0xbae6fd, emissive: 0x06b6d4, emissiveIntensity: 0.2,
+          transparent: true, opacity: 0.28, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false
+        });
+        const liftTube = new THREE.Mesh(
+          new THREE.CylinderGeometry(LIFT_TUBE_RADIUS, LIFT_TUBE_RADIUS, 6.2, 24, 1, true),
+          liftTubeMat
+        );
+        liftTube.position.set(0, 3.9, 0); scene.add(liftTube);
+
+        liftLight = new THREE.PointLight(0x22d3ee, 0, 8);
+        liftLight.position.set(0, 3.8, 0); scene.add(liftLight);
+
+        // Transparent Spherical Mixing Drum
+        const drumMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(DRUM_RADIUS, 48, 36),
+          new THREE.MeshPhysicalMaterial({
+            color: 0xe0f2fe, transparent: true, opacity: 0.15, roughness: 0.06,
+            metalness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.05, depthWrite: false
+          })
+        );
+        drumMesh.position.copy(DRUM_CENTER); scene.add(drumMesh);
+
+        const ribMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.22, metalness: 0.6 });
+        const ribGeo = new THREE.TorusGeometry(DRUM_RADIUS + 0.08, 0.07, 16, 64);
+        const rib1 = new THREE.Mesh(ribGeo, ribMat); rib1.position.copy(DRUM_CENTER); scene.add(rib1);
+        const rib2 = new THREE.Mesh(ribGeo, ribMat); rib2.position.copy(DRUM_CENTER); rib2.rotation.y = Math.PI / 2; scene.add(rib2);
+        const eqRim = new THREE.Mesh(ribGeo, ribMat); eqRim.position.copy(DRUM_CENTER); eqRim.rotation.x = Math.PI / 2; scene.add(eqRim);
+
+        const topHub = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 0.45, 32), ribMat);
+        topHub.position.set(0, DRUM_CENTER.y + DRUM_RADIUS + 0.1, 0); scene.add(topHub);
+
+        // Top 5-Column Transparent Tube Loader (1-49)
+        const rackGroup = new THREE.Group();
+        const rackBaseY = DRUM_CENTER.y + DRUM_RADIUS + 0.35;
+        const colSpacing = 0.62;
+        const tubeMat = new THREE.MeshPhysicalMaterial({
+          color: 0xe2e8f0, transparent: true, opacity: 0.22, roughness: 0.1, depthWrite: false
+        });
+        for (let c = 0; c < 5; c++) {
+          const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 5.5, 20, 1, true), tubeMat);
+          tube.position.set((c - 2) * colSpacing, rackBaseY + 2.75, 0);
+          rackGroup.add(tube);
+        }
+        const frameBar = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.14, 0.72), ribMat);
+        frameBar.position.set(0, rackBaseY + 5.5, 0); rackGroup.add(frameBar);
+
+        rackGateMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(3.2, 0.1, 0.68),
+          new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.3, metalness: 0.4 })
+        );
+        rackGateMesh.position.set(0, rackBaseY, 0); rackGroup.add(rackGateMesh);
+        scene.add(rackGroup);
+
+        // Left (6 Main) & Right (1 Extra) Curved Chutes
+        leftChuteCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.35, 6.85, 0), new THREE.Vector3(-2.45, 6.1, 0.15),
+          new THREE.Vector3(-3.65, 4.1, 0.25), new THREE.Vector3(-3.55, 1.9, 0.3),
+          new THREE.Vector3(-2.65, 0.7, 0.35)
+        ]);
+        rightChuteCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.35, 6.85, 0), new THREE.Vector3(2.45, 6.1, 0.15),
+          new THREE.Vector3(3.65, 4.1, 0.25), new THREE.Vector3(3.55, 1.9, 0.3),
+          new THREE.Vector3(2.65, 0.7, 0.35)
+        ]);
+        const chuteMat = new THREE.MeshPhysicalMaterial({
+          color: 0xf1f5f9, transparent: true, opacity: 0.24, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false
+        });
+        scene.add(new THREE.Mesh(new THREE.TubeGeometry(leftChuteCurve, 48, 0.34, 16, false), chuteMat));
+        scene.add(new THREE.Mesh(new THREE.TubeGeometry(rightChuteCurve, 48, 0.34, 16, false), chuteMat));
+
+        const leftCap = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16), ribMat);
+        leftCap.position.copy(leftChuteCurve.getPoint(1)); scene.add(leftCap);
+        const rightCap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.35, 16, 16),
+          new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.5 })
+        );
+        rightCap.position.copy(rightChuteCurve.getPoint(1)); scene.add(rightCap);
+      }
+
+      function buildBalls() {
+        const sphereGeo = new THREE.SphereGeometry(BALL_RADIUS, 24, 18);
+        const rackBaseY = DRUM_CENTER.y + DRUM_RADIUS + 0.35;
+        const colSpacing = 0.62;
+
+        for (let num = 1; num <= 49; num++) {
+          const idx = num - 1;
+          const col = Math.floor(idx / 10);
+          const row = idx % 10;
+          const rx = (col - 2) * colSpacing;
+          const ry = rackBaseY + 0.32 + row * (BALL_RADIUS * 2.02);
+
+          const mesh = new THREE.Mesh(
+            sphereGeo,
+            new THREE.MeshStandardMaterial({ map: createMarkSixTexture(num), roughness: 0.2, metalness: 0.08 })
+          );
+          mesh.castShadow = true; mesh.position.set(rx, ry, 0);
+          scene.add(mesh);
+
+          balls.push({
+            num, mesh,
+            pos: new THREE.Vector3(rx, ry, 0),
+            vel: new THREE.Vector3(0, 0, 0),
+            angVel: new THREE.Vector3(0, 0, 0),
+            state: 'RACK',
+            dropDelay: row * 0.07 + col * 0.02,
+            rackPos: new THREE.Vector3(rx, ry, 0),
+            chuteProgress: 0, chuteTargetProgress: 0.94, isExtra: false
+          });
+        }
+      }
+
+      function startDrawSequence(isFast = false) {
+        sound.init();
+        if (machineState === 'DROPPING' || machineState === 'MIXING' || machineState === 'DRAWING') return;
+        if (machineState === 'SETTLING' || machineState === 'FINISHED') resetMachine();
+
+        fastMode = isFast;
+        sortAscending = false;
+        updateSortButtonUI(false);
+        plannedDraw = drawSevenNumbersCSPRNG();
+        drawnNumbers = [];
+        currentDrawIdx = 0;
+        activeBall = null;
+        drawSubState = 'NONE';
+        stateTimer = 0;
+        motorPower = 0;
+
+        document.getElementById('btn-start').disabled = true;
+        document.getElementById('btn-fast').disabled = true;
+
+        if (fastMode) {
+          balls.forEach((b) => {
+            b.state = 'MIXING';
+            const r = 0.8 + Math.random() * 1.75;
+            const a = Math.random() * Math.PI * 2;
+            b.pos.set(Math.cos(a) * r, DRUM_CENTER.y - 1.4 + Math.random() * 2.4, Math.sin(a) * r);
+            b.vel.set((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+            b.angVel.set((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+          });
+          machineState = 'MIXING';
+          updateStatusUI('快速搞珠中...', 'bg-amber-400 animate-pulse');
+        } else {
+          machineState = 'DROPPING';
+          updateStatusUI('入珠中 (1–49)', 'bg-amber-400');
+          balls.forEach((b) => {
+            b.state = 'FALLING';
+            b.vel.set((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5);
+            b.angVel.set((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4);
+          });
+        }
+        renderResultSlots();
+        updateLiveMathTab();
+      }
+
+      function resetMachine() {
+        sound.setMotorVolume(0);
+        machineState = 'IDLE';
+        drawSubState = 'NONE';
+        plannedDraw = [];
+        drawnNumbers = [];
+        currentDrawIdx = 0;
+        activeBall = null;
+        stateTimer = 0;
+        motorPower = 0;
+        fastMode = false;
+        sortAscending = false;
+        updateSortButtonUI(false);
+
+        balls.forEach((b) => {
+          b.state = 'RACK';
+          b.pos.copy(b.rackPos);
+          b.vel.set(0, 0, 0);
+          b.angVel.set(0, 0, 0);
+          b.mesh.position.copy(b.rackPos);
+          b.mesh.quaternion.identity();
+          b.chuteProgress = 0;
+          b.isExtra = false;
+        });
+
+        if (rackGateMesh) rackGateMesh.position.z = 0;
+        if (liftTubeMat) liftTubeMat.emissiveIntensity = 0.2;
+        if (liftLight) liftLight.intensity = 0;
+
+        document.getElementById('btn-start').disabled = false;
+        document.getElementById('btn-fast').disabled = false;
+        document.getElementById('btn-start-text').textContent = '開始搞珠';
+        updateStatusUI('準備就緒', 'bg-emerald-400');
+        renderResultSlots();
+        updateLiveMathTab();
+        evaluateUserBet();
+        renderWheelTickets();
+      }
+
+      function updatePhysics(frameDt) {
+        if (!webglReady) return;
+        const clampedDt = Math.min(Math.max(frameDt, 0.001), 0.033);
+        simTime += clampedDt;
+        stateTimer += clampedDt;
+
+        const isMotorOn = (machineState === 'MIXING' || machineState === 'DRAWING');
+        const targetMotor = isMotorOn ? 1.0 : 0.0;
+        motorPower += (targetMotor - motorPower) * Math.min(1, clampedDt * (targetMotor > motorPower ? 2.6 : 1.5));
+        sound.setMotorVolume(motorPower * churnIntensity);
+
+        const paddleSpeed = motorPower * churnIntensity;
+        impellerGroup.rotation.y += clampedDt * (0.4 + paddleSpeed * 6.5);
+        outerPaddleGroup.rotation.y += clampedDt * (paddleSpeed * 3.8);
+        innerPaddleGroup.rotation.y -= clampedDt * (paddleSpeed * 5.2);
+
+        const targetGateZ = (machineState === 'DROPPING') ? -0.95 : 0;
+        rackGateMesh.position.z += (targetGateZ - rackGateMesh.position.z) * Math.min(1, clampedDt * 10);
+
+        if (machineState === 'DROPPING') {
+          let stillAbove = false;
+          for (let i = 0; i < balls.length; i++) {
+            const b = balls[i];
+            if (b.state === 'FALLING' && (stateTimer < b.dropDelay || b.pos.y > DRUM_CENTER.y + DRUM_RADIUS - 0.35)) {
+              stillAbove = true; break;
+            }
+          }
+          if (!stillAbove && stateTimer > 2.0) {
+            balls.forEach((b) => { if (b.state === 'FALLING') b.state = 'MIXING'; });
+            machineState = 'MIXING'; stateTimer = 0;
+            updateStatusUI('劇烈翻滾攪珠中...', 'bg-rose-500 animate-pulse');
+            updateLiveMathTab();
+          }
+        } else if (machineState === 'MIXING') {
+          const mixDuration = fastMode ? 0.32 : (currentDrawIdx === 0 ? 2.8 : 1.75);
+          if (stateTimer >= mixDuration) {
+            const targetNum = plannedDraw[currentDrawIdx];
+            activeBall = balls.find((b) => b.num === targetNum);
+            if (activeBall) {
+              activeBall.state = 'LIFTING';
+              activeBall.isExtra = (currentDrawIdx === 6);
+              machineState = 'DRAWING';
+              drawSubState = 'LIFT';
+              stateTimer = 0;
+              sound.playLiftWhoosh();
+              updateStatusUI(activeBall.isExtra ? '抽出特別號碼...' : `抽出第 ${currentDrawIdx + 1} 個正碼...`, 'bg-cyan-400 animate-pulse');
+            }
+          }
+        } else if (machineState === 'DRAWING' && activeBall) {
+          if (drawSubState === 'LIFT') {
+            liftTubeMat.emissiveIntensity += (2.5 - liftTubeMat.emissiveIntensity) * Math.min(1, clampedDt * 8);
+            liftLight.intensity += (2.8 - liftLight.intensity) * Math.min(1, clampedDt * 8);
+
+            const targetY = 6.85;
+            const liftMul = fastMode ? 2.8 : 1.0;
+            activeBall.pos.x += (0 - activeBall.pos.x) * Math.min(1, clampedDt * 12);
+            activeBall.pos.z += (0 - activeBall.pos.z) * Math.min(1, clampedDt * 12);
+            activeBall.pos.y += Math.max(4.2, (targetY - activeBall.pos.y) * 2.8) * clampedDt * liftMul;
+            activeBall.angVel.set(0, 8, 0);
+
+            if (activeBall.pos.y >= targetY - 0.05) {
+              activeBall.pos.set(0, targetY, 0);
+              activeBall.state = 'CHUTE';
+              activeBall.chuteProgress = 0;
+              activeBall.chuteTargetProgress = activeBall.isExtra ? 0.94 : (0.94 - currentDrawIdx * 0.095);
+              drawSubState = 'CHUTE';
+              stateTimer = 0;
+            }
+          } else if (drawSubState === 'CHUTE') {
+            liftTubeMat.emissiveIntensity += (0.2 - liftTubeMat.emissiveIntensity) * Math.min(1, clampedDt * 6);
+            liftLight.intensity += (0 - liftLight.intensity) * Math.min(1, clampedDt * 6);
+
+            const curve = activeBall.isExtra ? rightChuteCurve : leftChuteCurve;
+            const speed = fastMode ? 3.2 : 1.25;
+            activeBall.chuteProgress = Math.min(activeBall.chuteTargetProgress, activeBall.chuteProgress + clampedDt * speed);
+            activeBall.pos.copy(curve.getPoint(activeBall.chuteProgress));
+            activeBall.angVel.set(0, 0, activeBall.isExtra ? -10 : 10);
+
+            if (activeBall.chuteProgress >= activeBall.chuteTargetProgress - 0.001) {
+              activeBall.state = 'COLLECTED';
+              activeBall.angVel.set(0, 0, 0);
+              activeBall.mesh.quaternion.setFromEuler(new THREE.Euler(0, -Math.PI / 2, 0));
+              drawnNumbers.push(activeBall.num);
+              sound.playRevealChime(activeBall.isExtra);
+              renderResultSlots();
+              updateLiveMathTab();
+
+              currentDrawIdx++;
+              activeBall = null;
+              drawSubState = 'NONE';
+              if (currentDrawIdx < 7) {
+                machineState = 'MIXING'; stateTimer = 0;
+                updateStatusUI(fastMode ? '快速搞珠中...' : '劇烈翻滾攪珠中...', 'bg-rose-500 animate-pulse');
+              } else {
+                machineState = 'SETTLING'; stateTimer = 0;
+                sortAscending = true;
+                updateSortButtonUI(true);
+                renderResultSlots();
+                updateStatusUI('攪珠完成 · 已順序排列', 'bg-emerald-400');
+                document.getElementById('btn-start').disabled = false;
+                document.getElementById('btn-fast').disabled = false;
+                document.getElementById('btn-start-text').textContent = '再抽一次';
+                const betSummary = evaluateUserBet();
+                renderWheelTickets();
+                saveDrawRecord(betSummary);
+              }
+            }
+          }
+        } else if (machineState === 'SETTLING') {
+          if (stateTimer > 2.2) machineState = 'FINISHED';
+        }
+
+        // 4x Sub-stepping Rigid Body Physics
+        const SUBSTEPS = 4;
+        const subDt = clampedDt / SUBSTEPS;
+        for (let step = 0; step < SUBSTEPS; step++) stepDrumPhysics(subDt);
+
+        for (let i = 0; i < balls.length; i++) {
+          const b = balls[i];
+          // NaN safety guard
+          if (!Number.isFinite(b.pos.x) || !Number.isFinite(b.pos.y) || !Number.isFinite(b.pos.z)) {
+            b.pos.copy(DRUM_CENTER); b.vel.set(0, 0, 0);
+          }
+          b.mesh.position.copy(b.pos);
+          if (b.state !== 'RACK' && b.state !== 'COLLECTED') {
+            const speed = b.angVel.length();
+            if (speed > 0.001 && Number.isFinite(speed)) {
+              _vAxis.copy(b.angVel).divideScalar(speed);
+              _qStep.setFromAxisAngle(_vAxis, Math.min(speed * clampedDt, 0.8));
+              b.mesh.quaternion.premultiply(_qStep);
+            }
+          }
+        }
+      }
+
+      function stepDrumPhysics(dt) {
+        const GRAVITY = -18.5;
+        const maxDrumDist = DRUM_RADIUS - BALL_RADIUS - 0.03;
+        const minTubeR = LIFT_TUBE_RADIUS + BALL_RADIUS + 0.02;
+        const floorY = 1.02 + BALL_RADIUS;
+        const activeBalls = [];
+
+        const jetAngleBase = simTime * 1.4;
+        const jets = [
+          { x: Math.cos(jetAngleBase) * 1.15, z: Math.sin(jetAngleBase) * 1.15, pulse: Math.sin(simTime * 7.5) },
+          { x: Math.cos(jetAngleBase + 2.09) * 1.35, z: Math.sin(jetAngleBase + 2.09) * 1.35, pulse: Math.sin(simTime * 8.3 + 2.1) },
+          { x: Math.cos(jetAngleBase + 4.18) * 1.0, z: Math.sin(jetAngleBase + 4.18) * 1.0, pulse: Math.sin(simTime * 6.9 + 4.2) }
+        ];
+
+        const outerAngle = outerPaddleGroup.rotation.y;
+        const innerAngle = innerPaddleGroup.rotation.y;
+        const power = motorPower * churnIntensity;
+
+        for (let i = 0; i < balls.length; i++) {
+          const b = balls[i];
+          if (b.state === 'FALLING') {
+            if (stateTimer < b.dropDelay) continue;
+            b.vel.y += GRAVITY * dt;
+            if (b.pos.y > DRUM_CENTER.y + DRUM_RADIUS - 0.35) {
+              b.vel.x += (-b.pos.x * 5.2) * dt;
+              b.vel.z += (-b.pos.z * 5.2) * dt;
+            }
+            b.pos.addScaledVector(b.vel, dt);
+            if (b.pos.distanceTo(DRUM_CENTER) < maxDrumDist - 0.15 && b.pos.y < DRUM_CENTER.y + 2.3) {
+              b.state = 'MIXING';
+            } else continue;
+          }
+          if (b.state !== 'MIXING') continue;
+          activeBalls.push(b);
+
+          b.vel.y += GRAVITY * dt;
+          _vRel.copy(b.pos).sub(DRUM_CENTER);
+          const radialXZ = Math.hypot(_vRel.x, _vRel.z);
+          const safeRadial = radialXZ > 0.0001 ? radialXZ : 0.0001;
+          const ballAngle = Math.atan2(_vRel.z, _vRel.x);
+
+          if (power > 0.02) {
+            for (let p = 0; p < 2; p++) {
+              const pAngle = outerAngle + p * Math.PI;
+              const dAngle = Math.atan2(Math.sin(ballAngle - pAngle), Math.cos(ballAngle - pAngle));
+              if (Math.abs(dAngle) < 0.34 && radialXZ > 1.35 && _vRel.y < 0.9) {
+                const s = (1 - Math.abs(dAngle) / 0.34) * power;
+                b.vel.y += 42.0 * s * dt;
+                b.vel.x += (-_vRel.z / safeRadial) * 26.0 * s * dt;
+                b.vel.z += (_vRel.x / safeRadial) * 26.0 * s * dt;
+                if (_vRel.y > -0.2) {
+                  b.vel.x -= (_vRel.x / safeRadial) * 14.0 * s * dt;
+                  b.vel.z -= (_vRel.z / safeRadial) * 14.0 * s * dt;
+                }
+              }
+            }
+            for (let p = 0; p < 2; p++) {
+              const pAngle = innerAngle + p * Math.PI + Math.PI / 2;
+              const dAngle = Math.atan2(Math.sin(ballAngle - pAngle), Math.cos(ballAngle - pAngle));
+              if (Math.abs(dAngle) < 0.38 && radialXZ > 0.5 && radialXZ < 2.2 && _vRel.y < -0.2) {
+                const kick = (1 - Math.abs(dAngle) / 0.38) * power;
+                b.vel.y += 48.0 * kick * dt;
+                b.vel.x -= (-_vRel.z / safeRadial) * 22.0 * kick * dt;
+                b.vel.z -= (_vRel.x / safeRadial) * 22.0 * kick * dt;
+              }
+            }
+            if (b.pos.y < 2.35) {
+              for (let j = 0; j < jets.length; j++) {
+                const jet = jets[j];
+                if (jet.pulse > 0.1) {
+                  const d2 = (b.pos.x - jet.x) ** 2 + (b.pos.z - jet.z) ** 2;
+                  if (d2 < 0.85) {
+                    const jf = (1 - d2 / 0.85) * jet.pulse * power;
+                    b.vel.y += 68.0 * jf * dt;
+                    b.vel.x += (Math.random() - 0.5) * 16.0 * jf * dt;
+                    b.vel.z += (Math.random() - 0.5) * 16.0 * jf * dt;
+                  }
+                }
+              }
+            }
+            b.vel.x += (Math.random() - 0.5) * 5.5 * power * dt;
+            b.vel.z += (Math.random() - 0.5) * 5.5 * power * dt;
+          } else {
+            const damp = Math.pow(0.4, dt);
+            b.vel.x *= damp; b.vel.z *= damp;
+            b.angVel.multiplyScalar(Math.pow(0.25, dt));
+          }
+
+          // Clamp max speed strictly to prevent tunneling or NaN
+          const speedSq = b.vel.lengthSq();
+          if (speedSq > 169) b.vel.multiplyScalar(13 / Math.sqrt(speedSq));
+          b.pos.addScaledVector(b.vel, dt);
+
+          // Central draw tube collision
+          const xzDist = Math.hypot(b.pos.x, b.pos.z);
+          if (xzDist < minTubeR) {
+            const nx = xzDist > 0.0001 ? b.pos.x / xzDist : 1;
+            const nz = xzDist > 0.0001 ? b.pos.z / xzDist : 0;
+            b.pos.x = nx * minTubeR; b.pos.z = nz * minTubeR;
+            const vn = b.vel.x * nx + b.vel.z * nz;
+            if (vn < 0) { b.vel.x -= 1.65 * vn * nx; b.vel.z -= 1.65 * vn * nz; }
+          }
+
+          // Bottom impeller floor
+          if (b.pos.y < floorY) {
+            b.pos.y = floorY;
+            if (b.vel.y < 0) {
+              const imp = -b.vel.y;
+              b.vel.y *= -0.56;
+              if (imp > 2.2) sound.playCollision(imp);
+              b.angVel.x = b.vel.z / BALL_RADIUS;
+              b.angVel.z = -b.vel.x / BALL_RADIUS;
+            }
+            if (power > 0.05) {
+              const d = xzDist > 0.0001 ? xzDist : 1;
+              b.vel.x += (-b.pos.z / d) * 12.0 * power * dt;
+              b.vel.z += (b.pos.x / d) * 12.0 * power * dt;
+            }
+          }
+
+          // Spherical drum wall boundary
+          _vRel.copy(b.pos).sub(DRUM_CENTER);
+          const dist = _vRel.length();
+          if (dist > maxDrumDist && dist > 0.0001) {
+            _vNormal.copy(_vRel).divideScalar(dist);
+            b.pos.copy(DRUM_CENTER).addScaledVector(_vNormal, maxDrumDist);
+            const vn = b.vel.dot(_vNormal);
+            if (vn > 0) {
+              b.vel.addScaledVector(_vNormal, -1.68 * vn);
+              if (vn > 2.4) sound.playCollision(vn);
+              b.angVel.x += (b.vel.z * 0.6 - b.angVel.x) * 0.15;
+              b.angVel.z += (-b.vel.x * 0.6 - b.angVel.z) * 0.15;
+            }
+          }
+        }
+
+        // Pairwise Sphere-Sphere Collisions
+        const minPairDist = BALL_RADIUS * 2.005;
+        const minPairDistSq = minPairDist * minPairDist;
+        for (let i = 0; i < activeBalls.length; i++) {
+          const a = activeBalls[i];
+          for (let j = i + 1; j < activeBalls.length; j++) {
+            const b = activeBalls[j];
+            const dx = b.pos.x - a.pos.x;
+            const dy = b.pos.y - a.pos.y;
+            const dz = b.pos.z - a.pos.z;
+            const d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 < minPairDistSq && d2 > 0.000001) {
+              const d = Math.sqrt(d2);
+              const nx = dx / d, ny = dy / d, nz = dz / d;
+              const overlap = (minPairDist - d) * 0.52;
+              a.pos.x -= nx * overlap; a.pos.y -= ny * overlap; a.pos.z -= nz * overlap;
+              b.pos.x += nx * overlap; b.pos.y += ny * overlap; b.pos.z += nz * overlap;
+
+              const velAlongNormal = (b.vel.x - a.vel.x) * nx + (b.vel.y - a.vel.y) * ny + (b.vel.z - a.vel.z) * nz;
+              if (velAlongNormal < 0) {
+                const jImp = -1.72 * velAlongNormal * 0.5;
+                a.vel.x -= jImp * nx; a.vel.y -= jImp * ny; a.vel.z -= jImp * nz;
+                b.vel.x += jImp * nx; b.vel.y += jImp * ny; b.vel.z += jImp * nz;
+                if (-velAlongNormal > 2.5) sound.playCollision(-velAlongNormal);
+              }
+            }
+          }
+        }
+      }
+
+      /***********************************************************************
+       * 5. TAB 1: LIVE MATH & HYPERGEOMETRIC EV CALCULATOR
+       ***********************************************************************/
+      const PRIZE_DEFS = [
+        { id: 1, name: '頭獎', cond: '6正', reqM: 6, reqE: 0, ways: nCr(6,6)*nCr(1,0)*nCr(42,0), fixed: null },
+        { id: 2, name: '二獎', cond: '5正+特', reqM: 5, reqE: 1, ways: nCr(6,5)*nCr(1,1)*nCr(42,0), fixed: 500000 },
+        { id: 3, name: '三獎', cond: '5正', reqM: 5, reqE: 0, ways: nCr(6,5)*nCr(1,0)*nCr(42,1), fixed: 40000 },
+        { id: 4, name: '四獎', cond: '4正+特', reqM: 4, reqE: 1, ways: nCr(6,4)*nCr(1,1)*nCr(42,1), fixed: 9600 },
+        { id: 5, name: '五獎', cond: '4正', reqM: 4, reqE: 0, ways: nCr(6,4)*nCr(1,0)*nCr(42,2), fixed: 640 },
+        { id: 6, name: '六獎', cond: '3正+特', reqM: 3, reqE: 1, ways: nCr(6,3)*nCr(1,1)*nCr(42,2), fixed: 320 },
+        { id: 7, name: '七獎', cond: '3正', reqM: 3, reqE: 0, ways: nCr(6,3)*nCr(1,0)*nCr(42,3), fixed: 40 }
+      ];
+      const TOTAL_COMBOS = nCr(49, 6);
+
+      function getPrizePayout(prizeId) {
+        if (prizeId === 1) {
+          const val = parseFloat(document.getElementById('ev-jackpot-input').value);
+          return Math.max(8000000, Number.isFinite(val) ? val : 8000000);
+        }
+        return PRIZE_DEFS.find((p) => p.id === prizeId).fixed;
+      }
+
+      function updateEVCalculator() {
+        const jp = getPrizePayout(1);
+        let ev = 0;
+        const tbody = document.getElementById('odds-table-body');
+        tbody.innerHTML = '';
+
+        PRIZE_DEFS.forEach((p) => {
+          const payout = p.id === 1 ? jp : p.fixed;
+          const prob = p.ways / TOTAL_COMBOS;
+          ev += prob * payout;
+          const invOdds = Math.round(TOTAL_COMBOS / p.ways).toLocaleString();
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="py-1.5 font-bold ${p.id <= 3 ? 'text-amber-300' : 'text-slate-200'}">${p.name}</td>
+            <td class="py-1.5 text-slate-300">${p.cond}</td>
+            <td class="py-1.5 text-right font-mono text-sky-300">1 / ${invOdds}</td>
+            <td class="py-1.5 text-right font-bold text-emerald-300">$${payout.toLocaleString()}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        const rtp = (ev / 10) * 100;
+        const edge = 100 - rtp;
+        document.getElementById('ev-val').textContent = `$${ev.toFixed(2)}`;
+        document.getElementById('ev-rtp').textContent = `${rtp.toFixed(1)}%`;
+        const edgeEl = document.getElementById('ev-edge');
+        edgeEl.textContent = edge >= 0 ? `${edge.toFixed(1)}%` : `正期望 (+${(-edge).toFixed(1)}%)`;
+        edgeEl.className = `text-sm font-black mt-0.5 ${edge < 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      }
+
+      function updateLiveMathTab() {
+        const k = drawnNumbers.length;
+        const condEl = document.getElementById('math-cond-prob');
+        if (k < 7) {
+          const denom = 49 - k;
+          condEl.textContent = `1 / ${denom} (${((1 / denom) * 100).toFixed(2)}%)`;
+        } else {
+          condEl.textContent = '已完成 (1/49 → 1/43)';
+        }
+
+        const mainSix = drawnNumbers.slice(0, 6);
+        const sumEl = document.getElementById('math-sum');
+        const barEl = document.getElementById('math-sum-bar');
+        if (mainSix.length > 0) {
+          const sum = mainSix.reduce((a, b) => a + b, 0);
+          const inGolden = mainSix.length === 6 ? (sum >= 115 && sum <= 185 ? ' ✓黃金區' : '') : '';
+          sumEl.textContent = `${sum}${inGolden}`;
+          const pct = Math.min(100, Math.max(0, ((sum - 21) / (279 - 21)) * 100));
+          barEl.style.width = `${pct}%`;
+        } else {
+          sumEl.textContent = '--'; barEl.style.width = '0%';
+        }
+
+        if (mainSix.length >= 2) {
+          const sorted = [...mainSix].sort((a, b) => a - b);
+          const pairs = [];
+          for (let i = 0; i < sorted.length - 1; i++) {
+            if (sorted[i + 1] - sorted[i] === 1) pairs.push(`${sorted[i]}-${sorted[i + 1]}`);
+          }
+          document.getElementById('math-consec').textContent = pairs.length ? pairs.join(', ') : '無連號';
+        } else {
+          document.getElementById('math-consec').textContent = '--';
+        }
+
+        let odd = 0, even = 0, big = 0, small = 0, r = 0, b = 0, g = 0;
+        mainSix.forEach((n) => {
+          if (n % 2 === 1) odd++; else even++;
+          if (n >= 25) big++; else small++;
+        });
+        drawnNumbers.forEach((n) => {
+          if (RED_BALLS.has(n)) r++; else if (BLUE_BALLS.has(n)) b++; else g++;
+        });
+
+        document.getElementById('math-oddeven').textContent = `${odd} : ${even}`;
+        document.getElementById('math-bigsmall').textContent = `${small} : ${big}`;
+        document.getElementById('math-red').textContent = r;
+        document.getElementById('math-blue').textContent = b;
+        document.getElementById('math-green').textContent = g;
+      }
+
+      /***********************************************************************
+       * 6. TAB 2: BETTING (MULTIPLE / BANKER-LEG) & AUTO-CHECK
+       ***********************************************************************/
+      let betMode = 'multiple';
+      let selectedMain = new Set();
+      let selectedBankers = new Set();
+      let selectedLegs = new Set();
+
+      function initBetGrid() {
+        const grid = document.getElementById('bet-grid');
+        grid.innerHTML = '';
+        for (let n = 1; n <= 49; n++) {
+          const { btnCls } = getBallColorInfo(n);
+          const btn = document.createElement('button');
+          btn.className = `num-btn ${btnCls}`;
+          btn.textContent = n;
+          btn.dataset.num = n;
+          btn.addEventListener('click', () => handleBetNumberClick(n));
+          grid.appendChild(btn);
+        }
+        renderBetGrid();
+      }
+
+      function handleBetNumberClick(n) {
+        if (betMode === 'multiple') {
+          if (selectedMain.has(n)) selectedMain.delete(n);
+          else {
+            if (selectedMain.size >= 15) { showToast('複式最多可選擇 15 個號碼'); return; }
+            selectedMain.add(n);
+          }
+        } else {
+          if (!selectedBankers.has(n) && !selectedLegs.has(n)) {
+            if (selectedBankers.size < 5) selectedBankers.add(n);
+            else selectedLegs.add(n);
+          } else if (selectedBankers.has(n)) {
+            selectedBankers.delete(n); selectedLegs.add(n);
+          } else {
+            selectedLegs.delete(n);
+          }
+        }
+        renderBetGrid();
+        evaluateUserBet();
+      }
+
+      function renderBetGrid() {
+        const mainSet = new Set(drawnNumbers.slice(0, 6));
+        const extraNum = drawnNumbers.length === 7 ? drawnNumbers[6] : null;
+
+        document.querySelectorAll('#bet-grid .num-btn').forEach((btn) => {
+          const n = parseInt(btn.dataset.num, 10);
+          btn.classList.remove('sel-main', 'sel-banker', 'sel-leg', 'matched-hit', 'matched-extra');
+          if (betMode === 'multiple') {
+            if (selectedMain.has(n)) btn.classList.add('sel-main');
+          } else {
+            if (selectedBankers.has(n)) btn.classList.add('sel-banker');
+            else if (selectedLegs.has(n)) btn.classList.add('sel-leg');
+          }
+          if (drawnNumbers.length === 7) {
+            if (mainSet.has(n)) btn.classList.add('matched-hit');
+            else if (n === extraNum) btn.classList.add('matched-extra');
+          }
+        });
+
+        let betCount = 0;
+        if (betMode === 'multiple') {
+          const cnt = selectedMain.size;
+          betCount = cnt >= 6 ? nCr(cnt, 6) : 0;
+          document.getElementById('bet-selected-summary').textContent = `${cnt} 個號碼`;
+        } else {
+          const b = selectedBankers.size, l = selectedLegs.size;
+          betCount = (b >= 1 && b <= 5 && b + l >= 6) ? nCr(l, 6 - b) : 0;
+          document.getElementById('bet-selected-summary').textContent = `${b} 膽 + ${l} 拖腳`;
+        }
+
+        document.getElementById('bet-count').textContent = `${betCount.toLocaleString()} 注`;
+        document.getElementById('bet-cost-full').textContent = `$${(betCount * 10).toLocaleString()}`;
+        document.getElementById('bet-cost-half').textContent = `$${(betCount * 5).toLocaleString()}`;
+      }
+
+      function evaluateUserBet() {
+        renderBetGrid();
+        const statusEl = document.getElementById('bet-result-status');
+        const boxEl = document.getElementById('bet-prize-breakdown');
+
+        const bankers = betMode === 'multiple' ? [] : Array.from(selectedBankers);
+        const legs = betMode === 'multiple' ? Array.from(selectedMain) : Array.from(selectedLegs);
+        const need = 6 - bankers.length;
+        const totalBets = (bankers.length <= 5 && legs.length >= need && (betMode === 'multiple' || bankers.length >= 1))
+          ? nCr(legs.length, need) : 0;
+
+        if (totalBets === 0) {
+          statusEl.textContent = '未完成選號';
+          statusEl.className = 'text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400';
+          boxEl.innerHTML = betMode === 'multiple'
+            ? '請先選擇至少 6 個號碼，再進行搞珠對獎。'
+            : '膽拖模式需選擇 1–5 個膽碼，且膽+腳總數至少 6 個。';
+          return null;
+        }
+
+        if (drawnNumbers.length < 7) {
+          statusEl.textContent = '等待開獎';
+          statusEl.className = 'text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300';
+          boxEl.innerHTML = `已準備 <strong class="text-white">${totalBets.toLocaleString()}</strong> 注（全注 $${(totalBets * 10).toLocaleString()}），請按底部「開始搞珠」或「快速開獎」。`;
+          return null;
+        }
+
+        const mainSet = new Set(drawnNumbers.slice(0, 6));
+        const extraNum = drawnNumbers[6];
+        const bMain = bankers.filter((n) => mainSet.has(n)).length;
+        const bExtra = bankers.includes(extraNum) ? 1 : 0;
+        const lMain = legs.filter((n) => mainSet.has(n)).length;
+        const lExtra = legs.includes(extraNum) ? 1 : 0;
+        const lMiss = legs.length - lMain - lExtra;
+
+        let totalPayout = 0, totalWinningBets = 0;
+        const wonLines = [];
+
+        PRIZE_DEFS.forEach((p) => {
+          const kMain = p.reqM - bMain;
+          const kExtra = p.reqE - bExtra;
+          const kMiss = need - kMain - kExtra;
+          let cnt = 0;
+          if (kMain >= 0 && kExtra >= 0 && kMiss >= 0) {
+            cnt = nCr(lMain, kMain) * nCr(lExtra, kExtra) * nCr(lMiss, kMiss);
+          }
+          if (cnt > 0) {
+            const pay = getPrizePayout(p.id) * cnt;
+            totalPayout += pay; totalWinningBets += cnt;
+            wonLines.push(`<div class="flex justify-between">
+              <span class="text-amber-300 font-bold">${p.name} (${p.cond}) × ${cnt.toLocaleString()} 注</span>
+              <span class="text-emerald-300 font-black">+$${pay.toLocaleString()}</span>
+            </div>`);
+          }
+        });
+
+        const cost = totalBets * 10;
+        const net = totalPayout - cost;
+
+        if (totalWinningBets > 0) {
+          statusEl.textContent = '🎉 恭喜中獎！';
+          statusEl.className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-500/30 text-emerald-300 font-bold';
+          sound.playWinFanfare();
+          boxEl.innerHTML = `
+            <div class="space-y-1 mb-2">${wonLines.join('')}</div>
+            <div class="border-t border-white/10 pt-1.5 flex justify-between font-black">
+              <span>總派彩：$${totalPayout.toLocaleString()}</span>
+              <span class="${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">淨盈虧：${net >= 0 ? '+' : ''}$${net.toLocaleString()}</span>
+            </div>
+          `;
+          return { won: true, text: `中 ${totalWinningBets} 注 +$${totalPayout.toLocaleString()}` };
+        } else {
+          statusEl.textContent = '未中獎';
+          statusEl.className = 'text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400';
+          boxEl.innerHTML = `
+            <div>命中 ${bMain + lMain} 個正碼${(bExtra + lExtra) ? ' + 特別號碼' : ''}，未達七獎（3個正碼）。</div>
+            <div class="text-rose-400 font-bold mt-1">淨盈虧：-$${cost.toLocaleString()}</div>
+          `;
+          return { won: false, text: '未中獎' };
+        }
+      }
+
+      function selectGoldenSix() {
+        let pick = drawSevenNumbersCSPRNG().slice(0, 6).sort((a, b) => a - b);
+        for (let tries = 0; tries < 200; tries++) {
+          const cand = drawSevenNumbersCSPRNG().slice(0, 6).sort((a, b) => a - b);
+          const sum = cand.reduce((a, b) => a + b, 0);
+          const odd = cand.filter((x) => x % 2 === 1).length;
+          if (sum >= 115 && sum <= 185 && odd >= 2 && odd <= 4) { pick = cand; break; }
+        }
+        betMode = 'multiple'; updateBetModeUI();
+        selectedMain = new Set(pick);
+        renderBetGrid(); evaluateUserBet();
+        showToast(`已生成黃金和值精選 (總和 ${pick.reduce((a, b) => a + b, 0)})`);
+      }
+
+      function updateBetModeUI() {
+        const mBtn = document.getElementById('mode-multiple');
+        const bBtn = document.getElementById('mode-banker');
+        const hint = document.getElementById('bet-mode-hint');
+        if (betMode === 'multiple') {
+          mBtn.className = 'py-1.5 rounded-lg text-xs font-black bg-sky-500/30 text-sky-200 border border-sky-400/40 transition cursor-pointer';
+          bBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer';
+          hint.textContent = '點擊選擇 6 至 15 個心水號碼（系統自動計算複式注數與對獎）。';
+        } else {
+          bBtn.className = 'py-1.5 rounded-lg text-xs font-black bg-amber-500/30 text-amber-200 border border-amber-400/50 transition cursor-pointer';
+          mBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer';
+          hint.textContent = '點一下設為「膽碼」(金圈，最多5個)，再點一下轉為「拖腳」(藍圈)，再點取消。';
+        }
+      }
+
+      /***********************************************************************
+       * 7. TAB 3: WHEELING SYSTEM (GREEDY SET-COVER FOR 7-14 NUMBERS)
+       ***********************************************************************/
+      let wheelNumbers = [];
+      let wheelType = '4if3';
+      let wheeledTickets = [];
+
+      function getCombinations(arr, k) {
+        const res = [];
+        function helper(start, combo) {
+          if (combo.length === k) { res.push([...combo]); return; }
+          for (let i = start; i <= arr.length - (k - combo.length); i++) {
+            combo.push(arr[i]); helper(i + 1, combo); combo.pop();
+          }
+        }
+        helper(0, []);
+        return res;
+      }
+
+      function renderWheelNumbers() {
+        const el = document.getElementById('wheel-nums-display');
+        if (wheelNumbers.length === 0) {
+          el.innerHTML = '<span class="text-[11px] text-slate-500">尚未選擇號碼，請點擊上方按鈕</span>';
+          return;
+        }
+        el.innerHTML = wheelNumbers.map((n) => {
+          const { css } = getBallColorInfo(n);
+          return `<span class="mini-ball ${css}">${n}</span>`;
+        }).join('');
+      }
+
+      function computeWheelingTickets() {
+        if (wheelNumbers.length < 7 || wheelNumbers.length > 14) {
+          showToast('聰明組合需選擇 7 至 14 個號碼');
+          return;
+        }
+        const nums = [...wheelNumbers].sort((a, b) => a - b);
+        const allTickets = getCombinations(nums, 6);
+        const targetSize = wheelType === '4if3' ? 4 : 3;
+        const targets = getCombinations(nums, targetSize);
+
+        const idxMap = new Map(nums.map((n, i) => [n, i]));
+        const ticketMasks = new Int32Array(allTickets.length);
+        for (let i = 0; i < allTickets.length; i++) {
+          let m = 0;
+          for (let k = 0; k < 6; k++) m |= (1 << idxMap.get(allTickets[i][k]));
+          ticketMasks[i] = m;
+        }
+        const targetMasks = new Int32Array(targets.length);
+        for (let i = 0; i < targets.length; i++) {
+          let m = 0;
+          for (let k = 0; k < targetSize; k++) m |= (1 << idxMap.get(targets[i][k]));
+          targetMasks[i] = m;
+        }
+
+        // Fast 14-bit popcount lookup table
+        const popTbl = new Uint8Array(1 << nums.length);
+        for (let i = 1; i < popTbl.length; i++) popTbl[i] = popTbl[i >> 1] + (i & 1);
+
+        const uncovered = new Uint8Array(targetMasks.length).fill(1);
+        let remaining = targetMasks.length;
+        const chosen = [];
+
+        while (remaining > 0) {
+          let bestIdx = -1, bestGain = -1;
+          for (let t = 0; t < ticketMasks.length; t++) {
+            const tm = ticketMasks[t];
+            let gain = 0;
+            for (let j = 0; j < targetMasks.length; j++) {
+              if (uncovered[j] && popTbl[tm & targetMasks[j]] >= 3) gain++;
+            }
+            if (gain > bestGain) { bestGain = gain; bestIdx = t; }
+          }
+          if (bestIdx === -1 || bestGain <= 0) break;
+          chosen.push(allTickets[bestIdx]);
+          const bestMask = ticketMasks[bestIdx];
+          for (let j = 0; j < targetMasks.length; j++) {
+            if (uncovered[j] && popTbl[bestMask & targetMasks[j]] >= 3) {
+              uncovered[j] = 0; remaining--;
+            }
+          }
+        }
+
+        wheeledTickets = chosen;
+        const fullCnt = allTickets.length;
+        const optCnt = chosen.length;
+        const savePct = ((1 - optCnt / fullCnt) * 100).toFixed(1);
+
+        document.getElementById('wheel-stats-box').classList.remove('hidden');
+        document.getElementById('wheel-full-cnt').textContent = `${fullCnt} 注`;
+        document.getElementById('wheel-opt-cnt').textContent = `${optCnt} 注`;
+        document.getElementById('wheel-save-pct').textContent = `省 ${savePct}%`;
+
+        renderWheelTickets();
+        showToast(`已生成 ${optCnt} 注聰明縮水組合（節省 ${savePct}% 成本）`);
+      }
+
+      function renderWheelTickets() {
+        const listEl = document.getElementById('wheel-tickets-list');
+        const payEl = document.getElementById('wheel-payout-summary');
+        if (wheeledTickets.length === 0) {
+          listEl.innerHTML = ''; payEl.classList.add('hidden'); return;
+        }
+
+        const hasDraw = drawnNumbers.length === 7;
+        const mainSet = new Set(drawnNumbers.slice(0, 6));
+        const extraNum = hasDraw ? drawnNumbers[6] : null;
+        let totalPayout = 0, winCount = 0;
+
+        listEl.innerHTML = wheeledTickets.map((ticket, i) => {
+          let prizeBadge = '';
+          if (hasDraw) {
+            const m = ticket.filter((n) => mainSet.has(n)).length;
+            const e = ticket.includes(extraNum) ? 1 : 0;
+            const p = PRIZE_DEFS.find((d) => d.reqM === m && d.reqE === e);
+            if (p) {
+              const pay = getPrizePayout(p.id);
+              totalPayout += pay; winCount++;
+              prizeBadge = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-300 font-black">${p.name} +$${pay.toLocaleString()}</span>`;
+            }
+          }
+          const ballsHtml = ticket.map((n) => {
+            const { css } = getBallColorInfo(n);
+            const hitCls = hasDraw && (mainSet.has(n) || n === extraNum) ? 'hit' : '';
+            return `<span class="mini-ball ${css} ${hitCls}">${n}</span>`;
+          }).join('');
+
+          return `
+            <div class="flex items-center justify-between bg-slate-950/65 rounded-lg px-2.5 py-1.5 border ${prizeBadge ? 'border-emerald-400/50' : 'border-white/5'}">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] text-slate-500 w-5">#${i + 1}</span>
+                <div class="flex gap-1">${ballsHtml}</div>
+              </div>
+              ${prizeBadge}
+            </div>
+          `;
+        }).join('');
+
+        if (hasDraw) {
+          payEl.classList.remove('hidden');
+          payEl.textContent = winCount > 0
+            ? `🎉 縮水組合共中 ${winCount} 注，總派彩 $${totalPayout.toLocaleString()}！`
+            : `本期縮水組合共 ${wheeledTickets.length} 注，未中獎。`;
+        } else {
+          payEl.classList.add('hidden');
+        }
+      }
+
+      /***********************************************************************
+       * 8. TAB 4: NON-BLOCKING CHUNKED MONTE CARLO SIMULATION
+       ***********************************************************************/
+      let lastHotSix = [];
+      let lastColdSix = [];
+      let mcCancelToken = 0;
+
+      function runMonteCarloChunked(numDraws, silent = false) {
+        mcCancelToken++;
+        const myToken = mcCancelToken;
+
+        const freq = new Int32Array(50);
+        const sumHist = new Int32Array(280);
+        let goldenCount = 0, consecCount = 0, odd3even3Count = 0;
+        let totalRed = 0, totalBlue = 0, totalGreen = 0;
+        let done = 0;
+
+        const pool = new Int32Array(49);
+        for (let i = 0; i < 49; i++) pool[i] = i + 1;
+
+        const progressWrap = document.getElementById('mc-progress-wrap');
+        const progressBar = document.getElementById('mc-progress-bar');
+        const progressPct = document.getElementById('mc-progress-pct');
+        if (!silent) {
+          progressWrap.classList.remove('hidden');
+          progressBar.style.width = '0%';
+          progressPct.textContent = '0%';
+        }
+
+        const CHUNK = 2500;
+        function processBatch() {
+          if (myToken !== mcCancelToken) return;
+          const end = Math.min(done + CHUNK, numDraws);
+          for (let d = done; d < end; d++) {
+            let sum = 0, odd = 0;
+            const drawn = [0, 0, 0, 0, 0, 0];
+            for (let i = 0; i < 6; i++) {
+              const j = i + Math.floor(Math.random() * (49 - i));
+              const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+              const n = pool[i];
+              drawn[i] = n;
+              freq[n]++; sum += n;
+              if (n & 1) odd++;
+              if (RED_BALLS.has(n)) totalRed++;
+              else if (BLUE_BALLS.has(n)) totalBlue++;
+              else totalGreen++;
+            }
+            sumHist[sum]++;
+            if (sum >= 115 && sum <= 185) goldenCount++;
+            if (odd === 3) odd3even3Count++;
+
+            drawn.sort((a, b) => a - b);
+            for (let i = 0; i < 5; i++) {
+              if (drawn[i + 1] - drawn[i] === 1) { consecCount++; break; }
+            }
+          }
+          done = end;
+          const pct = Math.round((done / numDraws) * 100);
+          if (!silent) {
+            progressBar.style.width = `${pct}%`;
+            progressPct.textContent = `${pct}%`;
+          }
+
+          if (done < numDraws) {
+            setTimeout(processBatch, 0);
+          } else {
+            progressWrap.classList.add('hidden');
+            const ranked = Array.from({ length: 49 }, (_, i) => ({ num: i + 1, count: freq[i + 1] }))
+              .sort((a, b) => b.count - a.count);
+            const hot6 = ranked.slice(0, 6);
+            const cold6 = ranked.slice(-6).reverse();
+            lastHotSix = hot6.map((x) => x.num);
+            lastColdSix = cold6.map((x) => x.num);
+
+            document.getElementById('mc-total-runs').textContent = `已模擬 ${numDraws.toLocaleString()} 期`;
+            document.getElementById('mc-golden-pct').textContent = `115-185: ${((goldenCount / numDraws) * 100).toFixed(2)}%`;
+
+            const renderRank = (arr) => arr.map((item) => {
+              const { css } = getBallColorInfo(item.num);
+              const p = ((item.count / numDraws) * 100).toFixed(1);
+              return `<div class="flex items-center justify-between">
+                <span class="mini-ball ${css}">${item.num}</span>
+                <span class="font-mono text-slate-300">${item.count.toLocaleString()}次 (${p}%)</span>
+              </div>`;
+            }).join('');
+
+            document.getElementById('mc-hot-list').innerHTML = renderRank(hot6);
+            document.getElementById('mc-cold-list').innerHTML = renderRank(cold6);
+            document.getElementById('mc-stat-consec').textContent = `${((consecCount / numDraws) * 100).toFixed(2)}%`;
+            document.getElementById('mc-stat-3o3e').textContent = `${((odd3even3Count / numDraws) * 100).toFixed(2)}%`;
+            document.getElementById('mc-stat-colors').textContent =
+              `${(totalRed / numDraws).toFixed(2)} / ${(totalBlue / numDraws).toFixed(2)} / ${(totalGreen / numDraws).toFixed(2)}`;
+
+            drawMonteCarloChart(sumHist, numDraws);
+            if (!silent) showToast(`已完成 ${numDraws.toLocaleString()} 期蒙地卡羅模擬！`);
+          }
+        }
+        setTimeout(processBatch, 0);
+      }
+
+      function drawMonteCarloChart(sumHist, numDraws) {
+        const canvas = document.getElementById('mc-chart-canvas');
+        if (!canvas || !canvas.parentElement) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cssW = Math.max(280, rect.width || 360);
+        const cssH = Math.max(150, rect.height || 160);
+        canvas.width = cssW * dpr;
+        canvas.height = cssH * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, cssW, cssH);
+
+        const padL = 10, padR = 10, padT = 14, padB = 20;
+        const plotW = cssW - padL - padR;
+        const plotH = cssH - padT - padB;
+        const minS = 21, maxS = 279;
+
+        const binSize = 4;
+        const bins = [];
+        let maxBinProb = 0;
+        for (let s = minS; s <= maxS; s += binSize) {
+          let c = 0;
+          for (let k = s; k < s + binSize && k <= maxS; k++) c += sumHist[k];
+          const prob = c / numDraws;
+          if (prob > maxBinProb) maxBinProb = prob;
+          bins.push({ s, prob });
+        }
+        const yMax = Math.max(maxBinProb * 1.15, 0.055);
+        const xOf = (s) => padL + ((s - minS) / (maxS - minS)) * plotW;
+
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+        ctx.fillRect(xOf(115), padT, xOf(185) - xOf(115), plotH);
+
+        const barW = Math.max(2, (binSize / (maxS - minS)) * plotW - 1);
+        bins.forEach((b) => {
+          const x = xOf(b.s);
+          const h = (b.prob / yMax) * plotH;
+          ctx.fillStyle = (b.s >= 115 && b.s <= 185) ? 'rgba(56, 189, 248, 0.78)' : 'rgba(148, 163, 184, 0.45)';
+          ctx.fillRect(x, padT + plotH - h, barW, h);
+        });
+
+        // Theoretical Gaussian Curve (mu=150, sigma=32.6)
+        const mu = 150, sigma = 32.6;
+        ctx.beginPath();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        for (let s = minS; s <= maxS; s += 2) {
+          const pdf = (1 / (sigma * Math.sqrt(2 * Math.PI))) * Math.exp(-0.5 * ((s - mu) / sigma) ** 2);
+          const x = xOf(s);
+          const y = padT + plotH - ((pdf * binSize) / yMax) * plotH;
+          if (s === minS) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        [21, 115, 150, 185, 279].forEach((val) => {
+          ctx.fillStyle = val === 150 ? '#fbbf24' : (val === 115 || val === 185 ? '#34d399' : '#64748b');
+          ctx.fillText(String(val), xOf(val), cssH - 5);
+        });
+      }
+
+      /***********************************************************************
+       * 9. KEEP RECORD (SAFE LOCALSTORAGE) & UI LAYOUT SYNC
+       ***********************************************************************/
+      const RECORD_STORAGE_KEY = 'hk_marksix_3d_records_v2';
+      let drawRecords = [];
+      let recordCollapsed = false;
+
+      function loadDrawRecords() {
+        const raw = safeGetStorage(RECORD_STORAGE_KEY);
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) drawRecords = parsed;
+          } catch (e) { drawRecords = []; }
+        }
+        renderDrawRecords();
+      }
+
+      function persistDrawRecords() {
+        safeSetStorage(RECORD_STORAGE_KEY, JSON.stringify(drawRecords));
+      }
+
+      function saveDrawRecord(betSummary) {
+        if (drawnNumbers.length < 7) return;
+        const sortedMain = drawnNumbers.slice(0, 6).sort((a, b) => a - b);
+        const extra = drawnNumbers[6];
+        const sum = sortedMain.reduce((a, b) => a + b, 0);
+        const nextIssue = drawRecords.length > 0 ? Math.max(...drawRecords.map((r) => r.issue)) + 1 : 1;
+
+        drawRecords.unshift({
+          id: `${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+          issue: nextIssue,
+          main: sortedMain,
+          extra,
+          sum,
+          betText: betSummary ? betSummary.text : '',
+          betWon: betSummary ? betSummary.won : false
+        });
+        persistDrawRecords();
+        renderDrawRecords();
+      }
+
+      function deleteSingleRecord(id) {
+        drawRecords = drawRecords.filter((r) => r.id !== id);
+        persistDrawRecords();
+        renderDrawRecords();
+      }
+
+      function clearAllRecords() {
+        if (drawRecords.length === 0) return;
+        drawRecords = [];
+        persistDrawRecords();
+        renderDrawRecords();
+        showToast('已清除所有開獎紀錄');
+      }
+
+      function renderDrawRecords() {
+        const badge = document.getElementById('record-count-badge');
+        const body = document.getElementById('record-list-body');
+        badge.textContent = String(drawRecords.length);
+
+        if (drawRecords.length === 0) {
+          body.innerHTML = '<div class="text-[11px] text-slate-400 text-center py-3">尚無開獎紀錄，完成搞珠後會自動保留在此。</div>';
+          return;
+        }
+
+        body.innerHTML = drawRecords.map((rec) => {
+          const mainHtml = rec.main.map((n) => {
+            const { css } = getBallColorInfo(n);
+            return `<span class="mini-ball ${css}" style="width:22px;height:22px;font-size:10px;">${n}</span>`;
+          }).join('');
+          const extraInfo = getBallColorInfo(rec.extra);
+          const extraHtml = `<span class="mini-ball ${extraInfo.css}" style="width:22px;height:22px;font-size:10px;box-shadow:0 0 0 1.5px #fbbf24;">${rec.extra}</span>`;
+          const betBadge = rec.betText
+            ? `<span class="text-[9px] px-1.5 py-0.5 rounded font-bold ${rec.betWon ? 'bg-emerald-500/25 text-emerald-300' : 'bg-slate-800 text-slate-400'}">${rec.betText}</span>`
+            : '';
+
+          return `
+            <div class="bg-slate-950/75 rounded-xl px-2 py-1.5 border border-white/10 space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-black text-amber-300">#${rec.issue}</span>
+                  <span class="text-[10px] text-slate-400">和值 ${rec.sum}</span>
+                  ${betBadge}
+                </div>
+                <button data-del-id="${rec.id}" class="btn-del-rec px-1.5 py-0.5 rounded bg-rose-600/30 hover:bg-rose-600/70 text-rose-200 text-[10px] font-bold border border-rose-400/30 transition cursor-pointer">
+                  Del
+                </button>
+              </div>
+              <div class="flex items-center gap-1 flex-wrap">
+                ${mainHtml}
+                <span class="text-amber-400 font-black text-xs mx-0.5">+</span>
+                ${extraHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        body.querySelectorAll('.btn-del-rec').forEach((btn) => {
+          btn.addEventListener('click', () => deleteSingleRecord(btn.dataset.delId));
+        });
+      }
+
+      function updateSortButtonUI(isAutoSorted) {
+        const btn = document.getElementById('btn-sort-toggle');
+        if (isAutoSorted) {
+          btn.textContent = '已順序排列';
+          btn.className = 'text-[10px] px-2 py-0.5 rounded-md bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/40 font-bold transition shrink-0 cursor-pointer';
+        } else {
+          btn.textContent = sortAscending ? '由小到大' : '攪出順序';
+          btn.className = 'text-[10px] px-2 py-0.5 rounded-md bg-slate-800/90 hover:bg-slate-700 text-sky-300 border border-white/15 font-bold transition shrink-0 cursor-pointer';
+        }
+      }
+
+      function updateStatusUI(text, dotClass) {
+        document.getElementById('status-text').textContent = text;
+        document.getElementById('live-dot').className = `w-1.5 h-1.5 rounded-full ${dotClass}`;
+      }
+
+      function renderResultSlots() {
+        const mainNums = drawnNumbers.slice(0, 6);
+        const displayMain = sortAscending ? [...mainNums].sort((a, b) => a - b) : mainNums;
+        const extraNum = drawnNumbers.length === 7 ? drawnNumbers[6] : null;
+
+        for (let i = 0; i < 6; i++) {
+          const el = document.getElementById(`slot-${i}`);
+          const num = displayMain[i];
+          if (num !== undefined) {
+            const { css } = getBallColorInfo(num);
+            el.className = `ball-slot ${css} animate-pop`;
+            el.innerHTML = `<span class="ball-inner-badge">${num}</span>`;
+          } else {
+            el.className = 'ball-slot ball-empty';
+            el.textContent = String(i + 1);
+          }
+        }
+        const extraEl = document.getElementById('slot-6');
+        if (extraNum !== null) {
+          const { css } = getBallColorInfo(extraNum);
+          extraEl.className = `ball-slot ${css} animate-pop`;
+          extraEl.innerHTML = `<span class="ball-inner-badge">${extraNum}</span>`;
+        } else {
+          extraEl.className = 'ball-slot ball-empty text-amber-300/80';
+          extraEl.textContent = '特';
+        }
+      }
+
+      /** Dynamically position left camera bar strictly below #top-hud to guarantee zero overlap */
+      function syncDynamicLayout() {
+        const hud = document.getElementById('top-hud');
+        const camBar = document.getElementById('left-cam-bar');
+        if (hud && camBar) {
+          const rect = hud.getBoundingClientRect();
+          camBar.style.top = `${Math.ceil(rect.height) + 8}px`;
+        }
+      }
+
+      function switchTab(tabId) {
+        document.querySelectorAll('.tab-pane').forEach((p) => p.classList.add('hidden'));
+        const target = document.getElementById(tabId);
+        if (target) target.classList.remove('hidden');
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.tab === tabId);
+        });
+      }
+
+      function bindUIEvents() {
+        document.getElementById('btn-start').addEventListener('click', () => startDrawSequence(false));
+        document.getElementById('btn-fast').addEventListener('click', () => startDrawSequence(true));
+        document.getElementById('btn-reset').addEventListener('click', resetMachine);
+
+        document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+          sound.init();
+          sound.setEnabled(!sound.enabled);
+          document.getElementById('sound-icon').textContent = sound.enabled ? '🔊' : '🔇';
+        });
+
+        document.getElementById('btn-sort-toggle').addEventListener('click', () => {
+          sortAscending = !sortAscending;
+          updateSortButtonUI(false);
+          renderResultSlots();
+        });
+
+        document.getElementById('btn-record-collapse').addEventListener('click', () => {
+          recordCollapsed = !recordCollapsed;
+          document.getElementById('record-list-body').classList.toggle('hidden', recordCollapsed);
+          document.getElementById('record-chevron').textContent = recordCollapsed ? '▲' : '▼';
+        });
+        document.getElementById('btn-record-clear-all').addEventListener('click', clearAllRecords);
+
+        document.querySelectorAll('.int-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            churnIntensity = parseFloat(btn.dataset.intensity);
+            document.querySelectorAll('.int-btn').forEach((b) => {
+              b.className = 'int-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 transition cursor-pointer';
+            });
+            btn.className = 'int-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-sky-500/30 text-sky-200 transition cursor-pointer';
+          });
+        });
+
+        document.querySelectorAll('.cam-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = CAM_PRESETS[btn.dataset.cam];
+            if (!preset || !orbitCtrl) return;
+            orbitCtrl.setPreset(preset.pos, preset.target);
+            document.querySelectorAll('.cam-btn').forEach((b) => b.classList.remove('btn-active-cam'));
+            btn.classList.add('btn-active-cam');
+          });
+        });
+
+        const drawer = document.getElementById('math-drawer');
+        if (window.innerWidth < 1024) drawer.classList.add('drawer-closed');
+        document.getElementById('btn-drawer-toggle').addEventListener('click', () => drawer.classList.toggle('drawer-closed'));
+        document.getElementById('btn-drawer-close').addEventListener('click', () => drawer.classList.add('drawer-closed'));
+
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        document.getElementById('ev-jackpot-input').addEventListener('input', updateEVCalculator);
+        document.querySelectorAll('.jp-preset').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.getElementById('ev-jackpot-input').value = btn.dataset.jp;
+            updateEVCalculator();
+            evaluateUserBet();
+            renderWheelTickets();
+          });
+        });
+
+        document.getElementById('mode-multiple').addEventListener('click', () => {
+          betMode = 'multiple'; updateBetModeUI(); renderBetGrid(); evaluateUserBet();
+        });
+        document.getElementById('mode-banker').addEventListener('click', () => {
+          betMode = 'banker'; updateBetModeUI(); renderBetGrid(); evaluateUserBet();
+        });
+        document.getElementById('btn-rand-6').addEventListener('click', () => {
+          betMode = 'multiple'; updateBetModeUI();
+          selectedMain = new Set(drawSevenNumbersCSPRNG().slice(0, 6));
+          renderBetGrid(); evaluateUserBet();
+        });
+        document.getElementById('btn-golden-6').addEventListener('click', selectGoldenSix);
+        document.getElementById('btn-clear-bet').addEventListener('click', () => {
+          selectedMain.clear(); selectedBankers.clear(); selectedLegs.clear();
+          renderBetGrid(); evaluateUserBet();
+        });
+
+        document.getElementById('btn-wheel-import').addEventListener('click', () => {
+          const src = betMode === 'multiple'
+            ? Array.from(selectedMain)
+            : [...selectedBankers, ...selectedLegs];
+          if (src.length < 7 || src.length > 14) {
+            showToast('請先在「複式/膽拖」選擇 7 至 14 個號碼，或按「隨機選 9 個」');
+            return;
+          }
+          wheelNumbers = src.sort((a, b) => a - b);
+          renderWheelNumbers();
+        });
+        document.getElementById('btn-wheel-rand9').addEventListener('click', () => {
+          const pool = Array.from({ length: 49 }, (_, i) => i + 1);
+          for (let i = pool.length - 1; i > 0; i--) {
+            const j = secureRandomInt(i + 1);
+            const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+          }
+          wheelNumbers = pool.slice(0, 9).sort((a, b) => a - b);
+          renderWheelNumbers();
+        });
+        document.querySelectorAll('.wheel-type-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            wheelType = btn.dataset.wtype;
+            document.querySelectorAll('.wheel-type-btn').forEach((b) => {
+              b.className = 'wheel-type-btn py-1.5 px-2 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 border border-white/10 cursor-pointer';
+            });
+            btn.className = 'wheel-type-btn py-1.5 px-2 rounded-lg text-[11px] font-bold bg-sky-500/30 text-sky-200 border border-sky-400/50 cursor-pointer';
+          });
+        });
+        document.getElementById('btn-run-wheel').addEventListener('click', computeWheelingTickets);
+
+        document.getElementById('btn-mc-10k').addEventListener('click', () => runMonteCarloChunked(10000, false));
+        document.getElementById('btn-mc-50k').addEventListener('click', () => runMonteCarloChunked(50000, false));
+        document.getElementById('btn-apply-hot').addEventListener('click', () => {
+          if (!lastHotSix.length) { showToast('請先執行蒙地卡羅模擬'); return; }
+          betMode = 'multiple'; updateBetModeUI();
+          selectedMain = new Set(lastHotSix);
+          renderBetGrid(); evaluateUserBet(); switchTab('tab-bet');
+          showToast('已套用最熱 6 個號碼至投注區');
+        });
+        document.getElementById('btn-apply-cold').addEventListener('click', () => {
+          if (!lastColdSix.length) { showToast('請先執行蒙地卡羅模擬'); return; }
+          betMode = 'multiple'; updateBetModeUI();
+          selectedMain = new Set(lastColdSix);
+          renderBetGrid(); evaluateUserBet(); switchTab('tab-bet');
+          showToast('已套用最冷 6 個號碼至投注區');
+        });
+
+        window.addEventListener('resize', () => {
+          syncDynamicLayout();
+          if (webglReady && camera && renderer) {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+          }
+        });
+      }
+
+      let lastTime = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = (now - lastTime) / 1000;
+        lastTime = now;
+
+        if (webglReady) {
+          updatePhysics(dt);
+          if (orbitCtrl) orbitCtrl.update(0.085);
+          renderer.render(scene, camera);
+        }
+      }
+
+      window.onload = function () {
+        initThree();
+        initBetGrid();
+        bindUIEvents();
+        loadDrawRecords();
+        renderResultSlots();
+        updateLiveMathTab();
+        updateEVCalculator();
+        syncDynamicLayout();
+        runMonteCarloChunked(10000, true);
+        lastTime = performance.now();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
