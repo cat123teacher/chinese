@@ -2,40 +2,140 @@
 <html lang="zh-HK">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>蘋果人的樹林漫步</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>3D 森林大冒險：Chloe & 蘋果人</title>
   <style>
-    body { margin: 0; overflow: hidden; background: #87CEEB; font-family: "Microsoft JhengHei", sans-serif; }
-    #ui {
-      position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
-      background: rgba(255, 255, 255, 0.85); padding: 10px 20px; border-radius: 24px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15); color: #2c3e50; font-size: 14px;
-      pointer-events: none; text-align: center; white-space: nowrap;
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body { margin: 0; overflow: hidden; background: #87CEEB; font-family: "Microsoft JhengHei", sans-serif; touch-action: none; }
+
+    /* 頂部選角與計分列 */
+    #top-bar {
+      position: absolute; top: 14px; left: 14px; right: 14px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 10;
     }
+    .panel {
+      background: rgba(255, 255, 255, 0.9); padding: 8px 14px; border-radius: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15); pointer-events: auto;
+      display: flex; gap: 8px; align-items: center;
+    }
+    .char-btn {
+      border: 2px solid #ddd; background: #fff; border-radius: 14px;
+      padding: 6px 14px; font-size: 15px; font-weight: bold; cursor: pointer;
+      transition: all 0.2s; color: #333;
+    }
+    .char-btn.active {
+      background: #ff6b6b; color: white; border-color: #ee5253;
+      transform: scale(1.05);
+    }
+    #score-box {
+      font-size: 18px; font-weight: bold; color: #e67e22;
+    }
+    #status-badge {
+      position: absolute; top: 70px; left: 50%; transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.65); color: #fff; padding: 6px 16px;
+      border-radius: 20px; font-size: 14px; pointer-events: none;
+      transition: opacity 0.3s;
+    }
+
+    /* 底部小朋友專用虛擬方向鍵 */
+    #dpad {
+      position: absolute; bottom: 24px; left: 24px;
+      width: 156px; height: 156px; z-index: 10;
+    }
+    .dir-btn {
+      position: absolute; width: 52px; height: 52px;
+      background: rgba(255, 255, 255, 0.85); border: 2px solid rgba(0,0,0,0.15);
+      border-radius: 16px; font-size: 22px; font-weight: bold; color: #2c3e50;
+      display: flex; justify-content: center; align-items: center;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2); cursor: pointer;
+    }
+    .dir-btn:active, .dir-btn.pressed { background: #ffeaa7; transform: scale(0.92); }
+    #btn-up    { top: 0; left: 52px; }
+    #btn-down  { bottom: 0; left: 52px; }
+    #btn-left  { top: 52px; left: 0; }
+    #btn-right { top: 52px; right: 0; }
+
+    /* 跳躍大按鈕 */
+    #btn-jump {
+      position: absolute; bottom: 36px; right: 28px; z-index: 10;
+      width: 92px; height: 92px; border-radius: 50%;
+      background: linear-gradient(135deg, #ff9f43, #ee5253);
+      border: 4px solid #fff; color: white; font-size: 20px; font-weight: bold;
+      box-shadow: 0 6px 16px rgba(238, 82, 83, 0.45); cursor: pointer;
+      display: flex; justify-content: center; align-items: center;
+    }
+    #btn-jump:active { transform: scale(0.9); }
+
     #error-msg {
       display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      background: rgba(220, 53, 69, 0.95); color: white; padding: 20px 30px;
-      border-radius: 12px; text-align: center; max-width: 80%; line-height: 1.6;
+      background: rgba(220, 53, 69, 0.95); color: white; padding: 20px 28px;
+      border-radius: 14px; text-align: center; max-width: 85%; z-index: 20; line-height: 1.6;
     }
   </style>
-  <!-- 引入 Three.js r128 與載入器 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 </head>
 <body>
-  <div id="ui">拖曳旋轉視角 ｜ 滾輪縮放 ｜ 點擊草地可指揮蘋果人走過去</div>
+
+  <div id="top-bar">
+    <div class="panel">
+      <button class="char-btn active" onclick="switchCharacter('chloe', this)">👧 Chloe</button>
+      <button class="char-btn" onclick="switchCharacter('apple', this)">🍎 蘋果人</button>
+    </div>
+    <div class="panel" id="score-box">⭐ 0 / 8</div>
+  </div>
+
+  <div id="status-badge">🌲 用方向鍵探索森林！踩紅色蘑菇可以跳上大樹，走進藍色湖可以游水！</div>
+
+  <!-- 虛擬方向鍵 -->
+  <div id="dpad">
+    <div class="dir-btn" id="btn-up">▲</div>
+    <div class="dir-btn" id="btn-down">▼</div>
+    <div class="dir-btn" id="btn-left">◀</div>
+    <div class="dir-btn" id="btn-right">▶</div>
+  </div>
+  <button id="btn-jump">跳躍!</button>
+
   <div id="error-msg"></div>
 
   <script>
-    // 1. 建立場景與遠景霧氣
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xa8e0ff);
-    scene.fog = new THREE.FogExp2(0xa8e0ff, 0.022);
+    // ==========================================
+    // 1. 簡易音效合成器 (Web Audio API，免外部音檔)
+    // ==========================================
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    function playTone(freq, endFreq, duration, type = 'sine', vol = 0.15) {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+    const sfxJump   = () => playTone(260, 580, 0.18, 'sine', 0.15);
+    const sfxBoing  = () => playTone(200, 880, 0.35, 'triangle', 0.2);
+    const sfxSplash = () => playTone(380, 120, 0.25, 'sawtooth', 0.08);
+    const sfxStar   = () => { playTone(523, 784, 0.12, 'sine', 0.15); setTimeout(() => playTone(784, 1046, 0.2, 'sine', 0.15), 100); };
 
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
-    camera.position.set(0, 7, 14);
+    // ==========================================
+    // 2. 場景、相機與燈光
+    // ==========================================
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x9be2ff);
+    scene.fog = new THREE.FogExp2(0x9be2ff, 0.016);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 180);
+    camera.position.set(0, 8, 14);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -45,255 +145,498 @@
     renderer.outputEncoding = THREE.sRGBEncoding;
     document.body.appendChild(renderer.domElement);
 
-    // 2. 燈光設置（天空半球光 + 太陽光陰影）
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x448833, 0.9);
-    scene.add(hemiLight);
-
-    const sunLight = new THREE.DirectionalLight(0xfff8e7, 1.3);
-    sunLight.position.set(15, 25, 15);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 2048;
-    sunLight.shadow.mapSize.height = 2048;
-    sunLight.shadow.camera.near = 1;
-    sunLight.shadow.camera.far = 60;
-    const d = 22;
-    sunLight.shadow.camera.left = -d;
-    sunLight.shadow.camera.right = d;
-    sunLight.shadow.camera.top = d;
-    sunLight.shadow.camera.bottom = -d;
-    scene.add(sunLight);
-
-    // 3. 滑鼠視角控制
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.maxPolarAngle = Math.PI / 2 - 0.05; // 防止視角鑽到地底下
-    controls.minDistance = 4;
-    controls.maxDistance = 30;
+    controls.maxPolarAngle = Math.PI / 2 - 0.08;
+    controls.minDistance = 5;
+    controls.maxDistance = 26;
 
-    // 4. 建立草地
-    const groundGeo = new THREE.CircleGeometry(60, 64);
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x6ab04c, roughness: 0.9 });
-    const ground = new THREE.Mesh(groundGeo, groundMat);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x448833, 0.95));
+    const sun = new THREE.DirectionalLight(0xfff9e6, 1.3);
+    sun.position.set(18, 30, 18);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    const d = 32;
+    sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
+    sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
+    scene.add(sun);
+
+    // ==========================================
+    // 3. 建立趣味地圖：草地、游水湖泊、可跳上的大樹與蘑菇
+    // ==========================================
+    const ground = new THREE.Mesh(
+      new THREE.CircleGeometry(70, 64),
+      new THREE.MeshStandardMaterial({ color: 0x6ab04c, roughness: 0.9 })
+    );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // 5. 程式生成樹林與小花（避開正中央讓蘋果人有散步空間）
-    const treePositions = [];
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6f4e37, roughness: 0.9 });
-    const leafColors = [0x2d6a4f, 0x40916c, 0x52b788, 0x386641];
+    // --- 湖泊 (可游水區域) ---
+    const LAKE = { x: 11, z: 5, radius: 7.2 };
+    const lakeMesh = new THREE.Mesh(
+      new THREE.CircleGeometry(LAKE.radius, 40),
+      new THREE.MeshStandardMaterial({
+        color: 0x1e90ff, roughness: 0.15, metalness: 0.1,
+        transparent: true, opacity: 0.85
+      })
+    );
+    lakeMesh.rotation.x = -Math.PI / 2;
+    lakeMesh.position.set(LAKE.x, 0.04, LAKE.z);
+    scene.add(lakeMesh);
 
-    function createTree(x, z, scale) {
-      const tree = new THREE.Group();
-      
-      // 樹幹
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.38, 1.8, 8), trunkMat);
-      trunk.position.y = 0.9;
+    // 湖邊沙灘外圈
+    const beachMesh = new THREE.Mesh(
+      new THREE.RingGeometry(LAKE.radius - 0.2, LAKE.radius + 1.3, 40),
+      new THREE.MeshStandardMaterial({ color: 0xf6e58d, roughness: 0.95 })
+    );
+    beachMesh.rotation.x = -Math.PI / 2;
+    beachMesh.position.set(LAKE.x, 0.02, LAKE.z);
+    scene.add(beachMesh);
+
+    // 湖面漂浮小鴨子裝飾
+    const duck = new THREE.Group();
+    const duckMat = new THREE.MeshStandardMaterial({ color: 0xffdd59 });
+    const duckBody = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), duckMat);
+    duckBody.scale.set(1, 0.75, 1.3);
+    const duckHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), duckMat);
+    duckHead.position.set(0, 0.38, 0.35);
+    const duckBeak = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.22, 8), new THREE.MeshStandardMaterial({ color: 0xff7f50 }));
+    duckBeak.rotation.x = Math.PI / 2;
+    duckBeak.position.set(0, 0.35, 0.65);
+    duck.add(duckBody, duckHead, duckBeak);
+    duck.position.set(LAKE.x + 2, 0.2, LAKE.z - 2);
+    scene.add(duck);
+
+    // --- 可站立的平台清單 (樹頂、樹樁、彈跳蘑菇) ---
+    const platforms = []; // { x, z, radius, topY, isBouncy }
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x795548, roughness: 0.9 });
+
+    // 建立「可跳上去的平頂大樹」
+    function createClimbableTree(x, z, height, canopyRadius) {
+      const group = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, height, 10), trunkMat);
+      trunk.position.y = height / 2;
       trunk.castShadow = true;
-      trunk.receiveShadow = true;
-      tree.add(trunk);
+      group.add(trunk);
 
-      // 樹冠（隨機決定是松樹或圓形樹）
-      const leafMat = new THREE.MeshStandardMaterial({
-        color: leafColors[Math.floor(Math.random() * leafColors.length)],
-        roughness: 0.8
-      });
+      const canopy = new THREE.Mesh(
+        new THREE.CylinderGeometry(canopyRadius, canopyRadius * 1.15, 1.2, 12),
+        new THREE.MeshStandardMaterial({ color: 0x2ecc71, roughness: 0.8 })
+      );
+      canopy.position.y = height + 0.4;
+      canopy.castShadow = true;
+      canopy.receiveShadow = true;
+      group.add(canopy);
 
-      if (Math.random() > 0.4) {
-        // 雙層松樹
-        const cone1 = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.4, 8), leafMat);
-        cone1.position.y = 2.4;
-        cone1.castShadow = true;
-        tree.add(cone1);
+      group.position.set(x, 0, z);
+      scene.add(group);
 
-        const cone2 = new THREE.Mesh(new THREE.ConeGeometry(1.0, 2.0, 8), leafMat);
-        cone2.position.y = 3.7;
-        cone2.castShadow = true;
-        tree.add(cone2);
-      } else {
-        // 圓球樹
-        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.3, 1), leafMat);
-        crown.position.y = 2.6;
-        crown.castShadow = true;
-        tree.add(crown);
-      }
-
-      tree.position.set(x, 0, z);
-      tree.scale.setScalar(scale);
-      scene.add(tree);
-      treePositions.push({ x, z, radius: 1.2 * scale });
+      platforms.push({ x, z, radius: canopyRadius + 0.2, topY: height + 1.0, isBouncy: false });
     }
 
-    // 隨機生成 55 棵樹
-    for (let i = 0; i < 55; i++) {
+    // 建立「樹樁台階」
+    function createStump(x, z, height, radius = 1.1) {
+      const stump = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius * 1.1, height, 12),
+        new THREE.MeshStandardMaterial({ color: 0xa1887f, roughness: 0.9 })
+      );
+      stump.position.set(x, height / 2, z);
+      stump.castShadow = true;
+      stump.receiveShadow = true;
+      scene.add(stump);
+      platforms.push({ x, z, radius: radius + 0.15, topY: height, isBouncy: false });
+    }
+
+    // 建立「紅色彈跳蘑菇」(踩上去會飛高高！)
+    function createBouncyMushroom(x, z) {
+      const group = new THREE.Group();
+      const stem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.35, 0.45, 0.7, 10),
+        new THREE.MeshStandardMaterial({ color: 0xfff5e6 })
+      );
+      stem.position.y = 0.35;
+      const cap = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.1, 1.2, 0.45, 14),
+        new THREE.MeshStandardMaterial({ color: 0xff4757, roughness: 0.4 })
+      );
+      cap.position.y = 0.85;
+      cap.castShadow = true;
+      group.add(stem, cap);
+      group.position.set(x, 0, z);
+      scene.add(group);
+      platforms.push({ x, z, radius: 1.25, topY: 1.08, isBouncy: true });
+    }
+
+    // 擺放有趣的跳躍路線（台階 -> 大樹，蘑菇 -> 超高大樹）
+    createStump(-5, -2, 1.0);
+    createStump(-6.8, -4, 2.0);
+    createClimbableTree(-9, -6, 2.4, 2.4); // 跳上這棵樹！
+
+    createBouncyMushroom(3, -5);
+    createClimbableTree(3, -9.5, 4.2, 2.8); // 踩蘑菇飛上這棵高樹！
+
+    createBouncyMushroom(-8, 6);
+    createClimbableTree(-12, 8, 3.8, 2.6);
+
+    // 湖邊跳水台
+    createStump(LAKE.x - LAKE.radius - 0.3, LAKE.z, 1.3, 1.2);
+
+    // 周圍裝飾普通樹林 (避開湖泊與中央)
+    const leafColors = [0x2d6a4f, 0x40916c, 0x52b788];
+    for (let i = 0; i < 40; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const dist = 5.5 + Math.random() * 28; // 留出半徑 5.5 的中央空地
+      const dist = 14 + Math.random() * 26;
       const x = Math.cos(angle) * dist;
       const z = Math.sin(angle) * dist;
-      const scale = 0.8 + Math.random() * 0.9;
-      createTree(x, z, scale);
-    }
+      if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.radius + 3.5) continue;
 
-    // 點綴隨機小花
-    const flowerColors = [0xffeb3b, 0xff7675, 0xffffff, 0xfd79a8];
-    for (let i = 0; i < 60; i++) {
-      const flower = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.12, 0),
-        new THREE.MeshStandardMaterial({ color: flowerColors[i % flowerColors.length] })
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 2, 8), trunkMat);
+      trunk.position.y = 1;
+      trunk.castShadow = true;
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(1.6, 3.4, 8),
+        new THREE.MeshStandardMaterial({ color: leafColors[i % leafColors.length] })
       );
-      const angle = Math.random() * Math.PI * 2;
-      const dist = 2 + Math.random() * 20;
-      flower.position.set(Math.cos(angle) * dist, 0.1, Math.sin(angle) * dist);
-      scene.add(flower);
+      cone.position.y = 3.2;
+      cone.castShadow = true;
+      tree.add(trunk, cone);
+      tree.position.set(x, 0, z);
+      tree.scale.setScalar(0.85 + Math.random() * 0.7);
+      scene.add(tree);
     }
 
-    // 6. 載入 apple.glb 並建立蘋果人容器
-    const appleContainer = new THREE.Group();
-    scene.add(appleContainer);
-    let appleMesh = null;
+    // --- 收集星星 (放在樹頂與湖中增加探索動力) ---
+    const stars = [];
+    const starPositions = [
+      [-9, 4.4, -6],          // 樹頂 1
+      [3, 6.2, -9.5],         // 高樹頂 2
+      [-12, 5.8, 8],          // 高樹頂 3
+      [LAKE.x, 1.0, LAKE.z],  // 湖中央
+      [LAKE.x - 3, 1.0, LAKE.z + 3], // 湖中 2
+      [LAKE.x + 3, 1.0, LAKE.z - 1], // 湖中 3
+      [-5, 2.0, -2],          // 樹樁上
+      [0, 1.0, -4]            // 草地上
+    ];
+    let collectedCount = 0;
+    const starMat = new THREE.MeshStandardMaterial({ color: 0xffd32a, emissive: 0xffa801, emissiveIntensity: 0.4 });
+
+    starPositions.forEach(([x, y, z]) => {
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), starMat);
+      star.position.set(x, y, z);
+      scene.add(star);
+      stars.push({ mesh: star, collected: false, baseY: y });
+    });
+
+    // 水波紋特效池
+    const ripples = [];
+    function spawnRipple(x, z) {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.2, 0.35, 24),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, 0.08, z);
+      scene.add(ring);
+      ripples.push({ mesh: ring, age: 0 });
+    }
+
+    // ==========================================
+    // 4. 載入雙角色 (chloe.glb & apple.glb)
+    // ==========================================
+    const playerContainer = new THREE.Group();
+    scene.add(playerContainer);
+
+    const characters = { chloe: null, apple: null };
+    const mixers = { chloe: null, apple: null };
+    let currentCharKey = 'chloe';
 
     const dracoLoader = new THREE.DRACOLoader();
     dracoLoader.setDecoderPath('https://www.gstatic.com/draco/v1/decoders/');
     const loader = new THREE.GLTFLoader();
     loader.setDRACOLoader(dracoLoader);
 
-    loader.load(
-      'apple.glb',
-      (gltf) => {
-        appleMesh = gltf.scene;
+    function loadCharacter(key, filename) {
+      loader.load(
+        filename,
+        (gltf) => {
+          const model = gltf.scene;
+          const box = new THREE.Box3().setFromObject(model);
+          const size = box.getSize(new THREE.Vector3());
+          const center = box.getCenter(new THREE.Vector3());
+          const scale = 1.9 / (size.y || 1);
 
-        // 自動計算邊界，將蘋果人標準化為高度 1.8，並讓腳底剛好貼齊地面 (y = 0)
-        const box = new THREE.Box3().setFromObject(appleMesh);
-        const size = box.getSize(new THREE.Vector3());
-        const center = box.getCenter(new THREE.Vector3());
-        const scale = 1.8 / (size.y || 1);
+          model.scale.setScalar(scale);
+          model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+          model.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
 
-        appleMesh.scale.setScalar(scale);
-        appleMesh.position.set(
-          -center.x * scale,
-          -box.min.y * scale,
-          -center.z * scale
-        );
+          const pivot = new THREE.Group();
+          pivot.add(model);
+          pivot.visible = (key === currentCharKey);
+          playerContainer.add(pivot);
+          characters[key] = pivot;
 
-        // 開啟模型陰影
-        appleMesh.traverse((child) => {
-          if (child.isMesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
+          // 如果模型內建 Mixamo 動畫，自動啟用 AnimationMixer
+          if (gltf.animations && gltf.animations.length > 0) {
+            const mixer = new THREE.AnimationMixer(model);
+            const action = mixer.clipAction(gltf.animations[0]);
+            action.play();
+            mixers[key] = mixer;
           }
-        });
-
-        // 額外包一層 pivot，方便做走路搖擺與彈跳動畫
-        const pivot = new THREE.Group();
-        pivot.add(appleMesh);
-        appleContainer.add(pivot);
-        appleMesh = pivot;
-      },
-      undefined,
-      (err) => {
-        const errBox = document.getElementById('error-msg');
-        errBox.style.display = 'block';
-        errBox.innerHTML = '<strong>無法載入 apple.glb</strong><br>請確認 apple.glb 與此 HTML 在同一個資料夾，並使用 VS Code Live Server 或上傳至 GitHub Pages 開啟（瀏覽器禁止直接雙擊本機 HTML 讀取 3D 檔）。';
-        console.error(err);
-      }
-    );
-
-    // 7. 自由步行 AI 與點擊指揮系統
-    let targetPos = new THREE.Vector3(3, 0, 2);
-    let waitTimer = 0;
-    let walkTime = 0;
-    const walkSpeed = 2.4;
-
-    function pickNewTarget() {
-      for (let tries = 0; tries < 20; tries++) {
-        const angle = Math.random() * Math.PI * 2;
-        const dist = Math.random() * 12;
-        const x = Math.cos(angle) * dist;
-        const z = Math.sin(angle) * dist;
-
-        // 確保目標點不會撞到樹幹
-        const hitTree = treePositions.some(t => Math.hypot(t.x - x, t.z - z) < t.radius + 1.0);
-        if (!hitTree) {
-          targetPos.set(x, 0, z);
-          return;
+        },
+        undefined,
+        (err) => {
+          console.warn(`載入 ${filename} 失敗:`, err);
+          if (key === currentCharKey) {
+            const box = document.getElementById('error-msg');
+            box.style.display = 'block';
+            box.innerHTML = `找不到 <b>${filename}</b><br>請確認檔案與 index.html 在同一資料夾，並使用 Live Server 或 GitHub Pages 開啟。`;
+          }
         }
-      }
-      targetPos.set(0, 0, 0);
+      );
     }
 
-    // 點擊草地讓蘋果人走過去
-    const raycaster = new THREE.Raycaster();
-    const mouse = new THREE.Vector2();
-    let pointerDownPos = { x: 0, y: 0 };
+    loadCharacter('chloe', 'chloe.glb');
+    loadCharacter('apple', 'apple.glb');
 
-    window.addEventListener('pointerdown', (e) => {
-      pointerDownPos = { x: e.clientX, y: e.clientY };
+    window.switchCharacter = function(key, btnEl) {
+      currentCharKey = key;
+      document.querySelectorAll('.char-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      Object.keys(characters).forEach(k => {
+        if (characters[k]) characters[k].visible = (k === key);
+      });
+      document.getElementById('error-msg').style.display = 'none';
+      playTone(440, 660, 0.12, 'sine', 0.1);
+    };
+
+    // ==========================================
+    // 5. 控制系統 (鍵盤 + 觸控虛擬方向鍵)
+    // ==========================================
+    const input = { up: false, down: false, left: false, right: false };
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'KeyW'].includes(e.code)) input.up = true;
+      if (['ArrowDown', 'KeyS'].includes(e.code)) input.down = true;
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) input.left = true;
+      if (['ArrowRight', 'KeyD'].includes(e.code)) input.right = true;
+      if (e.code === 'Space') triggerJump();
+    });
+    window.addEventListener('keyup', (e) => {
+      if (['ArrowUp', 'KeyW'].includes(e.code)) input.up = false;
+      if (['ArrowDown', 'KeyS'].includes(e.code)) input.down = false;
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) input.left = false;
+      if (['ArrowRight', 'KeyD'].includes(e.code)) input.right = false;
     });
 
-    window.addEventListener('pointerup', (e) => {
-      // 區分「點擊」與「拖曳旋轉視角」
-      if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 5) return;
+    function bindTouchBtn(id, dirKey) {
+      const el = document.getElementById(id);
+      const start = (e) => { e.preventDefault(); input[dirKey] = true; el.classList.add('pressed'); };
+      const end   = (e) => { e.preventDefault(); input[dirKey] = false; el.classList.remove('pressed'); };
+      el.addEventListener('pointerdown', start);
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointerleave', end);
+      el.addEventListener('pointercancel', end);
+    }
+    bindTouchBtn('btn-up', 'up');
+    bindTouchBtn('btn-down', 'down');
+    bindTouchBtn('btn-left', 'left');
+    bindTouchBtn('btn-right', 'right');
+    document.getElementById('btn-jump').addEventListener('pointerdown', (e) => { e.preventDefault(); triggerJump(); });
 
-      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(mouse, camera);
-      const hits = raycaster.intersectObject(ground);
-      if (hits.length > 0) {
-        targetPos.copy(hits[0].point);
-        targetPos.y = 0;
-        waitTimer = 0; // 立刻出發
+    // ==========================================
+    // 6. 物理移動、跳躍上樹、湖中游水邏輯
+    // ==========================================
+    let velY = 0;
+    let isGrounded = true;
+    let isSwimming = false;
+    let walkTime = 0;
+    let rippleTimer = 0;
+    const statusBadge = document.getElementById('status-badge');
+
+    function triggerJump() {
+      if (isGrounded || isSwimming) {
+        velY = isSwimming ? 8.5 : 10.5;
+        isGrounded = false;
+        sfxJump();
       }
-    });
+    }
 
-    // 8. 動畫主迴圈
     const clock = new THREE.Clock();
 
     function animate() {
       requestAnimationFrame(animate);
-      const delta = Math.min(clock.getDelta(), 0.1);
+      const delta = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
 
-      if (appleMesh) {
-        const dist = appleContainer.position.distanceTo(targetPos);
+      // 小鴨子游水與星星旋轉
+      duck.position.x = LAKE.x + Math.cos(elapsed * 0.6) * 2.5;
+      duck.position.z = LAKE.z + Math.sin(elapsed * 0.6) * 2.5;
+      duck.rotation.y = -elapsed * 0.6;
+      stars.forEach(s => {
+        if (!s.collected) {
+          s.mesh.rotation.y += delta * 2.5;
+          s.mesh.position.y = s.baseY + Math.sin(elapsed * 3) * 0.18;
+        }
+      });
 
-        if (dist > 0.15) {
-          // 計算方向並平滑轉向目標
-          const targetAngle = Math.atan2(
-            targetPos.x - appleContainer.position.x,
-            targetPos.z - appleContainer.position.z
-          );
-          let diff = targetAngle - appleContainer.rotation.y;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          appleContainer.rotation.y += diff * Math.min(1, delta * 6);
+      // 計算移動方向 (相對於相機視角)
+      let moveX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      let moveZ = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+      const isMoving = (moveX !== 0 || moveZ !== 0);
 
-          // 向前移動
-          const step = Math.min(dist, walkSpeed * delta);
-          appleContainer.position.x += Math.sin(targetAngle) * step;
-          appleContainer.position.z += Math.cos(targetAngle) * step;
+      if (isMoving) {
+        const camAngle = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
+        const inputAngle = Math.atan2(moveX, moveZ);
+        const targetAngle = camAngle + inputAngle;
 
-          // 可愛的左右搖擺與彈跳步行感
-          walkTime += delta * 10;
-          appleMesh.position.y = Math.abs(Math.sin(walkTime)) * 0.22;
-          appleMesh.rotation.z = Math.sin(walkTime) * 0.12;
-        } else {
-          // 到達目的地，休息 1~3 秒再選下一個點
-          appleMesh.position.y += (0 - appleMesh.position.y) * 0.15;
-          appleMesh.rotation.z += (0 - appleMesh.rotation.z) * 0.15;
+        // 平滑轉向
+        let diff = targetAngle - playerContainer.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        playerContainer.rotation.y += diff * Math.min(1, delta * 12);
 
-          waitTimer -= delta;
-          if (waitTimer <= 0) {
-            pickNewTarget();
-            waitTimer = 1 + Math.random() * 2;
+        const speed = isSwimming ? 3.8 : 6.2;
+        playerContainer.position.x += Math.sin(targetAngle) * speed * delta;
+        playerContainer.position.z += Math.cos(targetAngle) * speed * delta;
+      }
+
+      // 檢查是否在湖泊中
+      const distToLake = Math.hypot(playerContainer.position.x - LAKE.x, playerContainer.position.z - LAKE.z);
+      const wasSwimming = isSwimming;
+      isSwimming = (distToLake < LAKE.radius - 0.3) && (playerContainer.position.y <= 0.15);
+
+      if (isSwimming && !wasSwimming) {
+        sfxSplash();
+        spawnRipple(playerContainer.position.x, playerContainer.position.z);
+        statusBadge.textContent = '🏊 正在藍色湖泊中游水！';
+      }
+
+      // 檢查腳下平台高度 (樹頂 / 樹樁 / 蘑菇)
+      let floorY = 0;
+      let landedPlatform = null;
+      for (const p of platforms) {
+        const d = Math.hypot(playerContainer.position.x - p.x, playerContainer.position.z - p.z);
+        if (d < p.radius && playerContainer.position.y >= p.topY - 0.55) {
+          if (p.topY > floorY) {
+            floorY = p.topY;
+            landedPlatform = p;
           }
         }
       }
+
+      // 重力與落地判定
+      if (isSwimming) {
+        // 游水浮力
+        velY = Math.max(velY - 12 * delta, -2);
+        playerContainer.position.y += velY * delta;
+        if (playerContainer.position.y < -0.55) {
+          playerContainer.position.y = -0.55;
+          velY = 0;
+        }
+        isGrounded = false;
+      } else {
+        velY -= 26 * delta;
+        playerContainer.position.y += velY * delta;
+
+        if (playerContainer.position.y <= floorY) {
+          playerContainer.position.y = floorY;
+          if (landedPlatform && landedPlatform.isBouncy) {
+            // 踩到彈跳蘑菇！
+            velY = 16.5;
+            isGrounded = false;
+            sfxBoing();
+            statusBadge.textContent = '🍄 彈跳蘑菇發射！飛上大樹啦！';
+          } else {
+            velY = 0;
+            isGrounded = true;
+            if (floorY >= 2.2) statusBadge.textContent = '🌳 好厲害！你跳上大樹頂了！';
+            else if (wasSwimming) statusBadge.textContent = '🌿 回到草地上了！';
+          }
+        } else {
+          isGrounded = false;
+        }
+      }
+
+      // 角色動作表現 (Mixamo 動畫 或 程式可愛搖擺)
+      const activeChar = characters[currentCharKey];
+      const activeMixer = mixers[currentCharKey];
+      if (activeChar) {
+        if (activeMixer) {
+          activeMixer.update(isMoving ? delta * 1.2 : delta * 0.15);
+        }
+        if (isSwimming) {
+          // 游水姿勢：身體微傾並上下漂浮
+          activeChar.rotation.x += (0.55 - activeChar.rotation.x) * 0.15;
+          activeChar.position.y = Math.sin(elapsed * 5) * 0.08;
+          activeChar.rotation.z = Math.sin(elapsed * 6) * 0.12;
+          rippleTimer += delta;
+          if (rippleTimer > (isMoving ? 0.25 : 0.7)) {
+            spawnRipple(playerContainer.position.x, playerContainer.position.z);
+            rippleTimer = 0;
+          }
+        } else {
+          activeChar.rotation.x += (0 - activeChar.rotation.x) * 0.2;
+          if (isMoving && isGrounded && !activeMixer) {
+            walkTime += delta * 12;
+            activeChar.position.y = Math.abs(Math.sin(walkTime)) * 0.18;
+            activeChar.rotation.z = Math.sin(walkTime) * 0.1;
+          } else {
+            activeChar.position.y += (0 - activeChar.position.y) * 0.2;
+            activeChar.rotation.z += (0 - activeChar.rotation.z) * 0.2;
+          }
+        }
+      }
+
+      // 更新水波紋動畫
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const r = ripples[i];
+        r.age += delta;
+        r.mesh.scale.setScalar(1 + r.age * 3.5);
+        r.mesh.material.opacity = Math.max(0, 0.8 - r.age * 1.1);
+        if (r.age > 0.75) {
+          scene.remove(r.mesh);
+          ripples.splice(i, 1);
+        }
+      }
+
+      // 檢查是否收集到星星
+      stars.forEach(s => {
+        if (!s.collected) {
+          const dist = Math.hypot(
+            playerContainer.position.x - s.mesh.position.x,
+            (playerContainer.position.y + 0.9) - s.mesh.position.y,
+            playerContainer.position.z - s.mesh.position.z
+          );
+          if (dist < 1.35) {
+            s.collected = true;
+            s.mesh.visible = false;
+            collectedCount++;
+            sfxStar();
+            document.getElementById('score-box').textContent = `⭐ ${collectedCount} / ${stars.length}`;
+            if (collectedCount === stars.length) {
+              statusBadge.textContent = '🎉 恭喜！收集完森林裡全部星星啦！';
+            }
+          }
+        }
+      });
+
+      // 相機平滑跟隨角色
+      const targetCamFocus = new THREE.Vector3(
+        playerContainer.position.x,
+        playerContainer.position.y + 1.2,
+        playerContainer.position.z
+      );
+      const camOffset = camera.position.clone().sub(controls.target);
+      controls.target.lerp(targetCamFocus, 0.1);
+      camera.position.copy(controls.target).add(camOffset);
 
       controls.update();
       renderer.render(scene, camera);
     }
     animate();
 
-    // 視窗縮放自適應
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
