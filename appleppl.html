@@ -13,7 +13,7 @@
       touch-action: none;
     }
 
-    /* 頂部工具列 (適配手機瀏海與 iPad) */
+    /* 頂部工具列 */
     #top-bar {
       position: absolute;
       top: max(12px, env(safe-area-inset-top));
@@ -77,7 +77,7 @@
       100% { transform: translate(-50%, -110%) scale(0.9); opacity: 0; }
     }
 
-    /* 左下角：360度虛擬方向桿 (Joystick) */
+    /* 左下角：360度虛擬方向桿 */
     #joystick-zone {
       position: absolute;
       bottom: max(22px, env(safe-area-inset-bottom));
@@ -102,30 +102,49 @@
       pointer-events: none;
     }
 
-    /* 右下角：超大跳躍按鈕 */
-    #btn-jump {
+    /* 右下角：三鍵動作區 (跳躍 / 衝刺 / Hello) */
+    #action-pad {
       position: absolute;
-      bottom: max(28px, env(safe-area-inset-bottom));
-      right: max(24px, env(safe-area-inset-right));
-      z-index: 10;
-      width: 102px; height: 102px; border-radius: 50%;
-      background: linear-gradient(145deg, #ffa502, #ff4757);
-      border: 5px solid #fff; color: white; font-size: 22px; font-weight: 900;
-      box-shadow: 0 8px 20px rgba(255, 71, 87, 0.45);
-      cursor: pointer; display: flex; flex-direction: column;
-      justify-content: center; align-items: center; line-height: 1.1;
-      transition: transform 0.08s;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      right: max(20px, env(safe-area-inset-right));
+      width: 190px; height: 190px; z-index: 10;
+      pointer-events: none;
     }
-    #btn-jump:active, #btn-jump.pressed { transform: scale(0.88); }
+    .act-btn {
+      position: absolute; border-radius: 50%; border: 4px solid #fff;
+      color: white; font-weight: 900; cursor: pointer; pointer-events: auto;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      line-height: 1.1; transition: transform 0.08s;
+    }
+    .act-btn:active, .act-btn.pressed { transform: scale(0.88); }
+
+    #btn-jump {
+      bottom: 4px; right: 4px; width: 96px; height: 96px; font-size: 20px;
+      background: linear-gradient(145deg, #ffa502, #ff4757);
+      box-shadow: 0 8px 20px rgba(255, 71, 87, 0.45);
+    }
+    #btn-sprint {
+      bottom: 12px; left: 4px; width: 76px; height: 76px; font-size: 15px;
+      background: linear-gradient(145deg, #1e90ff, #5352ed);
+      box-shadow: 0 6px 16px rgba(83, 82, 237, 0.45);
+    }
+    #btn-hello {
+      top: 4px; right: 16px; width: 72px; height: 72px; font-size: 14px;
+      background: linear-gradient(145deg, #ff9ff3, #f368e0);
+      box-shadow: 0 6px 16px rgba(243, 104, 224, 0.45);
+    }
 
     @media (max-width: 480px) {
       .char-btn { padding: 5px 9px; font-size: 13px; }
       #score-box { font-size: 14px; }
       .icon-btn { width: 34px; height: 34px; font-size: 16px; }
-      #joystick-zone { width: 126px; height: 126px; }
-      #joystick-base { width: 120px; height: 120px; }
-      #joystick-knob { width: 54px; height: 54px; }
-      #btn-jump { width: 88px; height: 88px; font-size: 19px; }
+      #joystick-zone { width: 124px; height: 124px; }
+      #joystick-base { width: 118px; height: 118px; }
+      #joystick-knob { width: 52px; height: 52px; }
+      #action-pad { width: 168px; height: 168px; }
+      #btn-jump { width: 84px; height: 84px; font-size: 18px; }
+      #btn-sprint { width: 68px; height: 68px; font-size: 13px; }
+      #btn-hello { width: 64px; height: 64px; font-size: 13px; }
     }
 
     #error-msg {
@@ -155,7 +174,7 @@
     </div>
   </div>
 
-  <div id="status-badge">🕹️ 推動左下角方向桿讓 Chloe 奔跑！踩紅蘑菇飛上樹，走進藍湖游水！</div>
+  <div id="status-badge">🕹️ 輕推走路、重推奔跑！按 ⚡ 衝刺，按 👋 打招呼！</div>
   <div id="fx-pop">BOING!</div>
 
   <div id="joystick-zone">
@@ -164,7 +183,12 @@
     </div>
   </div>
 
-  <button id="btn-jump"><span>🚀</span><span>跳躍</span></button>
+  <!-- 右側三動作按鈕 -->
+  <div id="action-pad">
+    <button class="act-btn" id="btn-hello"><span>👋</span><span>Hello</span></button>
+    <button class="act-btn" id="btn-sprint"><span>⚡</span><span>衝刺</span></button>
+    <button class="act-btn" id="btn-jump"><span>🚀</span><span>跳躍</span></button>
+  </div>
 
   <div id="error-msg"></div>
 
@@ -255,6 +279,27 @@
       osc.start(now); osc.stop(now + 0.25);
     }
 
+    function sfxHello() {
+      initAudio();
+      playBgmNote(587.33, 0.14, 0.2, 'sine');
+      setTimeout(() => playBgmNote(880.00, 0.22, 0.2, 'sine'), 110);
+      setTimeout(() => playBgmNote(1174.66, 0.28, 0.18, 'triangle'), 220);
+    }
+
+    function sfxDash() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(920, now + 0.28);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.31);
+    }
+
     function sfxBoing() {
       initAudio();
       const now = audioCtx.currentTime;
@@ -262,19 +307,14 @@
       const lfo = audioCtx.createOscillator();
       const lfoGain = audioCtx.createGain();
       const gain = audioCtx.createGain();
-
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(180, now);
       osc.frequency.exponentialRampToValueAtTime(620, now + 0.55);
-
       lfo.frequency.setValueAtTime(24, now);
       lfoGain.gain.setValueAtTime(90, now);
-      lfo.connect(lfoGain);
-      lfoGain.connect(osc.frequency);
-
+      lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
       gain.gain.setValueAtTime(0.28, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-
       osc.connect(gain); gain.connect(audioCtx.destination);
       osc.start(now); lfo.start(now);
       osc.stop(now + 0.6); lfo.stop(now + 0.6);
@@ -539,13 +579,13 @@
     }
 
     // ==========================================
-    // 5. 載入雙角色與智慧跑步動畫系統
+    // 5. 載入雙角色與 Meshy AI 四動作智慧配對
     // ==========================================
     const playerContainer = new THREE.Group();
     scene.add(playerContainer);
 
     const characters = { chloe: null, apple: null };
-    const animData = { chloe: null, apple: null }; // 儲存 mixer 與各動作
+    const animData = { chloe: null, apple: null };
     let currentCharKey = 'chloe';
 
     const dracoLoader = new THREE.DRACOLoader();
@@ -573,35 +613,47 @@
           playerContainer.add(pivot);
           characters[key] = pivot;
 
-          // 設定跑步 / 多重動畫控制器
           if (gltf.animations && gltf.animations.length > 0) {
+            console.log(`[${key}] 偵測到的動畫清單:`, gltf.animations.map(a => a.name));
             const mixer = new THREE.AnimationMixer(model);
-            const actions = {};
-            let runAction = null;
-            let idleAction = null;
-            let jumpAction = null;
 
+            let walkAct = null;
+            let runAct = null;
+            let sprintAct = null;
+            let helloAct = null;
+
+            // 自動比對 Meshy AI 中英文動畫名稱
             gltf.animations.forEach((clip) => {
-              const name = clip.name.toLowerCase();
-              const action = mixer.clipAction(clip);
-              actions[name] = action;
-              if (name.includes('run') || name.includes('walk')) runAction = action;
-              else if (name.includes('idle')) idleAction = action;
-              else if (name.includes('jump')) jumpAction = action;
+              const n = clip.name.toLowerCase();
+              const act = mixer.clipAction(clip);
+              if (n.includes('sprint') || n.includes('dash') || n.includes('lean') || n.includes('衝刺') || n.includes('前傾')) {
+                sprintAct = act;
+              } else if (n.includes('run') || n.includes('奔跑') || n.includes('跑')) {
+                runAct = act;
+              } else if (n.includes('walk') || n.includes('走路') || n.includes('走')) {
+                walkAct = act;
+              } else if (n.includes('hello') || n.includes('wave') || n.includes('greet') || n.includes('gesture') || n.includes('手勢') || n.includes('個人化')) {
+                helloAct = act;
+              }
             });
 
-            // 如果只有單一跑步動畫 (例如 Mixamo 匯出的 mixamo.com)，直接指定為 runAction
-            if (!runAction) runAction = mixer.clipAction(gltf.animations[0]);
+            // 若名稱為系統編號，依 Meshy 順序自動補齊 (0:手勢, 1:衝刺, 2:奔跑, 3:走路)
+            const allActs = gltf.animations.map(c => mixer.clipAction(c));
+            if (!helloAct && allActs.length >= 4) helloAct = allActs[0];
+            if (!sprintAct && allActs.length >= 4) sprintAct = allActs[1];
+            if (!runAct) runAct = allActs[2] || allActs[0];
+            if (!walkAct) walkAct = allActs[3] || runAct;
 
-            // 啟動預設動畫
-            if (idleAction) {
-              idleAction.play();
-              animData[key] = { mixer, run: runAction, idle: idleAction, jump: jumpAction, current: idleAction };
-            } else {
-              runAction.play();
-              runAction.paused = true; // 一開始站著不動時先暫停跑步
-              animData[key] = { mixer, run: runAction, idle: null, jump: jumpAction, current: runAction };
-            }
+            walkAct.play();
+            walkAct.paused = true; // 預設站立不動
+            animData[key] = {
+              mixer,
+              walk: walkAct,
+              run: runAct,
+              sprint: sprintAct || runAct,
+              hello: helloAct,
+              current: walkAct
+            };
           }
         },
         undefined,
@@ -618,8 +670,10 @@
     loadCharacter('chloe', 'chloe.glb');
     loadCharacter('apple', 'apple.glb');
 
-    function fadeToAction(data, nextAction, duration = 0.2) {
-      if (!nextAction || data.current === nextAction) return;
+    function fadeToAction(data, nextAction, duration = 0.18) {
+      if (!nextAction) return;
+      nextAction.paused = false;
+      if (data.current === nextAction) return;
       nextAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
       if (data.current) data.current.crossFadeTo(nextAction, duration, true);
       data.current = nextAction;
@@ -638,10 +692,13 @@
     };
 
     // ==========================================
-    // 6. 360度虛擬方向桿 + 鍵盤控制
+    // 6. 360度虛擬方向桿 + 三動作按鈕 + 鍵盤控制
     // ==========================================
     const joyVector = { x: 0, y: 0 };
-    const keyInput = { up: false, down: false, left: false, right: false };
+    const keyInput = { up: false, down: false, left: false, right: false, shift: false };
+    let sprintBtnHeld = false;
+    let sprintBoostTimer = 0;
+    let helloTimer = 0;
 
     const joyZone = document.getElementById('joystick-zone');
     const joyBase = document.getElementById('joystick-base');
@@ -685,6 +742,7 @@
     joyZone.addEventListener('pointerup', resetJoy);
     joyZone.addEventListener('pointercancel', resetJoy);
 
+    // 跳躍鍵
     const jumpBtn = document.getElementById('btn-jump');
     jumpBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -694,11 +752,54 @@
     jumpBtn.addEventListener('pointerup', () => jumpBtn.classList.remove('pressed'));
     jumpBtn.addEventListener('pointercancel', () => jumpBtn.classList.remove('pressed'));
 
+    // 衝刺鍵 (按住持續衝刺，輕點也會自動衝刺 1.2 秒！)
+    const sprintBtn = document.getElementById('btn-sprint');
+    function triggerSprintStart() {
+      sprintBtnHeld = true;
+      sprintBoostTimer = 1.2;
+      helloTimer = 0;
+      sfxDash();
+      showPopText('⚡ 超級衝刺!!', '#5352ed');
+      statusBadge.textContent = '⚡ 前傾衝刺加速中！衝呀！';
+    }
+    sprintBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      sprintBtn.classList.add('pressed');
+      triggerSprintStart();
+    });
+    const endSprintBtn = () => { sprintBtnHeld = false; sprintBtn.classList.remove('pressed'); };
+    sprintBtn.addEventListener('pointerup', endSprintBtn);
+    sprintBtn.addEventListener('pointercancel', endSprintBtn);
+
+    // Hello 打招呼鍵
+    const helloBtn = document.getElementById('btn-hello');
+    function triggerHello() {
+      helloTimer = 2.2;
+      sprintBoostTimer = 0;
+      sfxHello();
+      showPopText('👋 Hello!!', '#f368e0');
+      statusBadge.textContent = '👋 Chloe 正在開心地跟大家打招呼！';
+      spawnBurst(playerContainer.position.x, playerContainer.position.y + 1.8, playerContainer.position.z, 0xff9ff3, 16, 5);
+    }
+    helloBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      helloBtn.classList.add('pressed');
+      triggerHello();
+    });
+    helloBtn.addEventListener('pointerup', () => helloBtn.classList.remove('pressed'));
+    helloBtn.addEventListener('pointercancel', () => helloBtn.classList.remove('pressed'));
+
+    // 鍵盤支援 (Shift=衝刺, H=Hello, Space=跳躍)
     window.addEventListener('keydown', (e) => {
       if (['ArrowUp', 'KeyW'].includes(e.code)) keyInput.up = true;
       if (['ArrowDown', 'KeyS'].includes(e.code)) keyInput.down = true;
       if (['ArrowLeft', 'KeyA'].includes(e.code)) keyInput.left = true;
       if (['ArrowRight', 'KeyD'].includes(e.code)) keyInput.right = true;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        if (!keyInput.shift) triggerSprintStart();
+        keyInput.shift = true;
+      }
+      if (e.code === 'KeyH') triggerHello();
       if (e.code === 'Space') triggerJump();
     });
     window.addEventListener('keyup', (e) => {
@@ -706,16 +807,18 @@
       if (['ArrowDown', 'KeyS'].includes(e.code)) keyInput.down = false;
       if (['ArrowLeft', 'KeyA'].includes(e.code)) keyInput.left = false;
       if (['ArrowRight', 'KeyD'].includes(e.code)) keyInput.right = false;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keyInput.shift = false;
     });
 
     // ==========================================
-    // 7. 物理移動與主動畫迴圈
+    // 7. 物理移動與四動作主迴圈
     // ==========================================
     let velY = 0;
     let isGrounded = true;
     let isSwimming = false;
     let walkTime = 0;
     let rippleTimer = 0;
+    let dashParticleTimer = 0;
     let squashY = 1.0;
     const statusBadge = document.getElementById('status-badge');
 
@@ -723,6 +826,7 @@
       if (isGrounded || isSwimming) {
         velY = isSwimming ? 9.0 : 11.2;
         isGrounded = false;
+        helloTimer = 0;
         squashY = 1.38;
         sfxJump();
         spawnBurst(playerContainer.position.x, playerContainer.position.y + 0.1, playerContainer.position.z, isSwimming ? 0x70a1ff : 0xffffff, 8, 3.5);
@@ -759,21 +863,46 @@
       let moveZ = joyVector.y + (keyInput.down ? 1 : 0) - (keyInput.up ? 1 : 0);
       const mag = Math.hypot(moveX, moveZ);
       const clampedMag = Math.min(1, mag);
-      const isMoving = mag > 0.12;
+      const isInputMoving = mag > 0.12;
+
+      if (isInputMoving) helloTimer = 0; // 推動方向桿立刻結束打招呼
+      if (helloTimer > 0) helloTimer -= delta;
+      if (sprintBoostTimer > 0) sprintBoostTimer -= delta;
+
+      const isSprinting = (sprintBtnHeld || keyInput.shift || sprintBoostTimer > 0) && !isSwimming;
+      const isMoving = isInputMoving || isSprinting;
 
       if (isMoving) {
-        const camAngle = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
-        const inputAngle = Math.atan2(moveX, moveZ);
-        const targetAngle = camAngle + inputAngle;
+        let moveAngle = playerContainer.rotation.y;
+        if (isInputMoving) {
+          const camAngle = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
+          const inputAngle = Math.atan2(moveX, moveZ);
+          moveAngle = camAngle + inputAngle;
 
-        let diff = targetAngle - playerContainer.rotation.y;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        playerContainer.rotation.y += diff * Math.min(1, delta * 14);
+          let diff = moveAngle - playerContainer.rotation.y;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          playerContainer.rotation.y += diff * Math.min(1, delta * 14);
+        }
 
-        const speed = (isSwimming ? 4.2 : 7.2) * clampedMag;
-        playerContainer.position.x += Math.sin(targetAngle) * speed * delta;
-        playerContainer.position.z += Math.cos(targetAngle) * speed * delta;
+        // 速度分級：衝刺 > 奔跑 > 走路 > 游水
+        let speed = 3.8;
+        if (isSwimming) speed = 4.2 * clampedMag;
+        else if (isSprinting) speed = 11.8;
+        else if (clampedMag > 0.65) speed = 7.4 * clampedMag;
+        else speed = 4.5 * clampedMag;
+
+        playerContainer.position.x += Math.sin(moveAngle) * speed * delta;
+        playerContainer.position.z += Math.cos(moveAngle) * speed * delta;
+
+        // 衝刺加速粒子尾跡
+        if (isSprinting && isGrounded) {
+          dashParticleTimer += delta;
+          if (dashParticleTimer > 0.08) {
+            spawnBurst(playerContainer.position.x, playerContainer.position.y + 0.3, playerContainer.position.z, 0xffeaa7, 3, 2.5);
+            dashParticleTimer = 0;
+          }
+        }
       }
 
       const distToLake = Math.hypot(playerContainer.position.x - LAKE.x, playerContainer.position.z - LAKE.z);
@@ -829,7 +958,9 @@
         }
       }
 
-      // 更新角色動作 (骨骼跑步動畫 vs 靜態搖擺)
+      // ==========================================
+      // 8. 智慧切換四大動作 (Hello / 衝刺 / 奔跑 / 走路)
+      // ==========================================
       squashY += (1.0 - squashY) * Math.min(1, delta * 12);
       const squashXZ = 1 / Math.sqrt(squashY);
       const activeChar = characters[currentCharKey];
@@ -839,30 +970,26 @@
         activeChar.scale.set(squashXZ, squashY, squashXZ);
 
         if (activeAnim) {
-          if (activeAnim.idle) {
-            // 多重動畫模式 (若日後加入 Idle / Jump)
-            if (!isGrounded && !isSwimming && activeAnim.jump) {
-              fadeToAction(activeAnim, activeAnim.jump, 0.12);
-            } else if (isMoving || isSwimming) {
+          if (helloTimer > 0 && activeAnim.hello) {
+            fadeToAction(activeAnim, activeAnim.hello, 0.15);
+            activeAnim.hello.timeScale = 1.0;
+          } else if (isSwimming) {
+            fadeToAction(activeAnim, activeAnim.walk, 0.2);
+            activeAnim.walk.timeScale = isInputMoving ? 0.9 : 0.4;
+          } else if (isSprinting) {
+            fadeToAction(activeAnim, activeAnim.sprint, 0.12);
+            activeAnim.sprint.timeScale = 1.35;
+          } else if (isInputMoving) {
+            if (clampedMag > 0.65) {
               fadeToAction(activeAnim, activeAnim.run, 0.18);
-              activeAnim.run.timeScale = isSwimming ? 0.7 : (0.65 + clampedMag * 0.65);
+              activeAnim.run.timeScale = 0.85 + clampedMag * 0.35;
             } else {
-              fadeToAction(activeAnim, activeAnim.idle, 0.2);
+              fadeToAction(activeAnim, activeAnim.walk, 0.18);
+              activeAnim.walk.timeScale = 0.75 + clampedMag * 0.6;
             }
           } else {
-            // 單一跑步動畫模式 (目前 chloe.glb 狀態)
-            if (isSwimming) {
-              activeAnim.run.paused = false;
-              activeAnim.run.timeScale = isMoving ? 0.8 : 0.35; // 水中踢水
-            } else if (!isGrounded) {
-              activeAnim.run.paused = false;
-              activeAnim.run.timeScale = 0.55; // 跳躍滯空感
-            } else if (isMoving) {
-              activeAnim.run.paused = false;
-              activeAnim.run.timeScale = 0.6 + clampedMag * 0.75; // 推桿越重跑越快
-            } else {
-              activeAnim.run.paused = true; // 站定不動時立刻暫停跑步
-            }
+            // 靜止不動時暫停在站姿
+            if (activeAnim.current) activeAnim.current.paused = true;
           }
           activeAnim.mixer.update(delta);
         }
@@ -879,7 +1006,7 @@
         } else {
           activeChar.rotation.x += (0 - activeChar.rotation.x) * 0.2;
           if (isMoving && isGrounded && !activeAnim) {
-            walkTime += delta * 13;
+            walkTime += delta * (isSprinting ? 18 : 13);
             activeChar.position.y = Math.abs(Math.sin(walkTime)) * 0.22;
             activeChar.rotation.z = Math.sin(walkTime) * 0.13;
           } else {
@@ -923,6 +1050,7 @@
             document.getElementById('score-box').textContent = `⭐ ${collectedCount}/${stars.length}`;
             if (collectedCount === stars.length) {
               sfxWin();
+              triggerHello(); // 收集完畢自動揮手慶祝！
               showPopText('🎉 全部收集完成!!', '#ffa502');
               statusBadge.textContent = '🏆 恭喜！你是森林大冒險冠軍！';
             } else {
