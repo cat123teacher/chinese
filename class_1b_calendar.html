@@ -865,6 +865,78 @@
       padding: 14px;
     }
 
+    /* 批次 AI 匯入卡片 */
+    .batch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .batch-item-card {
+      background: #FFFFFF;
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    .batch-item-card.unchecked {
+      opacity: 0.5;
+      background: #F1F5F9;
+    }
+
+    .batch-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .batch-check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 900;
+      color: var(--ink-dark);
+      cursor: pointer;
+    }
+
+    .batch-check-label input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--pink);
+      cursor: pointer;
+    }
+
+    .batch-date-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .batch-input {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-dark);
+      background: #FFFDF5;
+      border: 1.5px solid var(--ink);
+      border-radius: 9px;
+      padding: 5px 8px;
+      outline: none;
+    }
+
+    .batch-input:focus {
+      box-shadow: 0 0 0 2.5px #FDE047;
+      background: #FFFFFF;
+    }
+
     /* Toast 提示 */
     .toast-box {
       position: fixed;
@@ -1111,13 +1183,6 @@
           </label>
           <input type="url" id="modalProxyUrlInput" class="form-input" placeholder="https://script.google.com/macros/s/.../exec" />
         </div>
-        <div>
-          <label class="form-label" for="modalProxyUrlInput">
-            <span>中轉站網址 (Worker URL)</span>
-            <span class="form-hint" style="color:#059669;">✅ 已自動接通</span>
-          </label>
-          <input type="url" id="modalProxyUrlInput" class="form-input" placeholder="https://class-1b-ai.cat123teacher-f98.workers.dev/" />
-        </div>
         <div style="display:flex; justify-content:space-between; align-items:center; padding-top:8px; border-top:2px dashed #E2E8F0;">
           <button id="btnResetProxyUrl" class="comic-btn btn-amber" type="button">🔄 恢復預設</button>
           <div style="display:flex; gap:8px;">
@@ -1150,6 +1215,35 @@
       </div>
     </div>
     <div id="lbBody" class="lightbox-content"></div>
+  </div>
+
+  <!-- =======================================================================
+       彈出視窗 5：✨ AI 批次匯入多日事項預覽
+       ======================================================================= -->
+  <div id="batchAiModal" class="modal-backdrop">
+    <div class="modal-box modal-pop" style="max-width: 540px;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #8B5CF6 0%, #6366F1 100%); color: #FFFFFF;">
+        <h3 id="batchAiTitle">✨ AI 偵測到多項事項</h3>
+        <button id="btnCloseBatchModal" class="close-circle" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:12.5px; font-weight:800; color:#334155; background:#F5F3FF; border:1.5px solid #C4B5FD; border-radius:10px; padding:8px 10px;">
+          🐱 貓咪老師已自動按香港日期與 2026-2027 學年拆開所有事項！你可以直接修改內容或取消勾選，再按下方按鈕一鍵全部加入日曆。
+        </div>
+
+        <label class="batch-check-label" style="background:#FFFFFF; border:1.5px dashed var(--ink); border-radius:10px; padding:7px 10px;">
+          <input type="checkbox" id="batchAttachOriginals" />
+          <span>📎 同時將原圖附件附帶到每個事項 <span class="form-hint">（不勾選可節省儲存空間）</span></span>
+        </label>
+
+        <div id="batchAiList" class="batch-list"></div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:8px; border-top:2px dashed #FDE68A;">
+          <button id="btnCancelBatchModal" class="comic-btn btn-gray" type="button">返回</button>
+          <button id="btnConfirmBatchImport" class="comic-btn btn-mint" type="button">✅ 一鍵全部加入日曆</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Toast 提示 -->
@@ -1339,6 +1433,7 @@
       let currentMonth = TODAY_DATE.getMonth(); // 0-11
       let currentView = 'month'; // 'month' | 'agenda'
       let draftAttachments = [];
+      let pendingBatchEvents = [];
       let activeDetailEventId = null;
       let deleteConfirmArmed = false;
       let lbZoom = 100;
@@ -1547,9 +1642,19 @@
         document.getElementById('btnZoomIn').addEventListener('click', function () { setLightboxZoom(lbZoom + 25); });
         document.getElementById('btnZoomOut').addEventListener('click', function () { setLightboxZoom(lbZoom - 25); });
         document.getElementById('btnZoomReset').addEventListener('click', function () { setLightboxZoom(100); });
+
+        // 批次 AI 匯入視窗
+        document.getElementById('btnCloseBatchModal').addEventListener('click', closeBatchAiModal);
+        document.getElementById('btnCancelBatchModal').addEventListener('click', closeBatchAiModal);
+        document.getElementById('batchAiModal').addEventListener('click', function (e) {
+          if (e.target === this) closeBatchAiModal();
+        });
+        document.getElementById('btnConfirmBatchImport').addEventListener('click', handleConfirmBatchImport);
+
         document.addEventListener('keydown', function (e) {
           if (e.key === 'Escape') {
             closeLightbox();
+            closeBatchAiModal();
             closeEventModal();
             closeDetailModal();
             closeProxyModal();
@@ -1573,100 +1678,68 @@
       }
 
       // =======================================================================
-      // 5. 主畫面渲染（月曆 7 等分跨日長條引擎 + 清單檢視）
+      // 5. 月曆檢視與清單檢視渲染
       // =======================================================================
       function renderAll() {
         const monthView = document.getElementById('monthView');
         const agendaView = document.getElementById('agendaView');
-
-        if (currentView === 'month') {
-          monthView.style.display = 'flex';
-          agendaView.style.display = 'none';
-          renderMonthCalendar();
-        } else {
+        if (currentView === 'agenda') {
           monthView.style.display = 'none';
           agendaView.style.display = 'flex';
           renderAgendaView();
+        } else {
+          monthView.style.display = 'flex';
+          agendaView.style.display = 'none';
+          renderMonthView();
         }
       }
 
-      function renderMonthCalendar() {
+      function renderMonthView() {
         const container = document.getElementById('weeksContainer');
         container.innerHTML = '';
 
         const firstOfMonth = new Date(currentYear, currentMonth, 1);
         const lastOfMonth = new Date(currentYear, currentMonth + 1, 0);
-        const startOffset = firstOfMonth.getDay(); // 0=Sun..6=Sat
-        const totalDaysInMonth = lastOfMonth.getDate();
-        const totalCells = Math.ceil((startOffset + totalDaysInMonth) / 7) * 7;
-        const weeksCount = totalCells / 7;
+        const startOffset = firstOfMonth.getDay(); // 0=日..6=六
+        const totalDays = startOffset + lastOfMonth.getDate();
+        const totalWeeks = Math.ceil(totalDays / 7);
 
-        container.style.setProperty('--weeks-count', String(weeksCount));
+        container.style.setProperty('--weeks-count', String(totalWeeks));
 
-        for (let w = 0; w < weeksCount; w++) {
-          const weekDays = [];
+        const gridStart = new Date(currentYear, currentMonth, 1 - startOffset);
+
+        for (let w = 0; w < totalWeeks; w++) {
+          const days = [];
           for (let d = 0; d < 7; d++) {
-            const cellIdx = w * 7 + d;
-            const dateObj = new Date(currentYear, currentMonth, 1 - startOffset + cellIdx);
-            weekDays.push({
-              dateObj: dateObj,
-              ymd: formatYMD(dateObj),
-              dayNum: dateObj.getDate(),
-              inMonth: dateObj.getMonth() === currentMonth,
-              dow: d
+            const dt = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + w * 7 + d);
+            const ymd = formatYMD(dt);
+            days.push({
+              dateObj: dt,
+              ymd: ymd,
+              dayNum: dt.getDate(),
+              inMonth: dt.getMonth() === currentMonth && dt.getFullYear() === currentYear,
+              isSun: d === 0,
+              isSat: d === 6,
+              isToday: ymd === TODAY_STR
             });
           }
 
-          const weekStartStr = weekDays[0].ymd;
-          const weekEndStr = weekDays[6].ymd;
+          const weekStartStr = days[0].ymd;
+          const weekEndStr = days[6].ymd;
 
-          // 找出與本週重疊的跨日事項（endDate > startDate）
-          const spanningEvents = events.filter(function (evt) {
-            return evt.endDate > evt.startDate && evt.startDate <= weekEndStr && evt.endDate >= weekStartStr;
-          }).sort(function (a, b) {
-            if (a.startDate !== b.startDate) return a.startDate < b.startDate ? -1 : 1;
-            return b.endDate > a.endDate ? 1 : -1;
-          });
-
-          // 分配跨日長條的垂直軌道，避免重疊
-          const spanSegments = [];
-          const trackEndCols = []; // 記錄每條軌道最後佔用的欄位 (0..6)
-
-          spanningEvents.forEach(function (evt) {
-            const segStartCol = evt.startDate < weekStartStr ? 0 : weekDays.findIndex(function (x) { return x.ymd === evt.startDate; });
-            const segEndCol = evt.endDate > weekEndStr ? 6 : weekDays.findIndex(function (x) { return x.ymd === evt.endDate; });
-            if (segStartCol < 0 || segEndCol < 0) return;
-
-            let rowIdx = 0;
-            while (rowIdx < trackEndCols.length && trackEndCols[rowIdx] >= segStartCol) {
-              rowIdx++;
-            }
-            trackEndCols[rowIdx] = segEndCol;
-
-            spanSegments.push({
-              evt: evt,
-              startCol: segStartCol,
-              endCol: segEndCol,
-              rowIdx: rowIdx,
-              contLeft: evt.startDate < weekStartStr,
-              contRight: evt.endDate > weekEndStr
-            });
-          });
-
-          // 建立週列 DOM
           const weekRow = document.createElement('div');
           weekRow.className = 'week-row';
 
-          // (A) 底層 7 欄背景格
+          // 底層 7 欄背景格
           const bgGrid = document.createElement('div');
           bgGrid.className = 'week-bg-grid';
-          weekDays.forEach(function (day) {
+          days.forEach(function (day) {
             const cell = document.createElement('div');
-            cell.className = 'day-bg-cell';
-            if (!day.inMonth) cell.classList.add('other-month');
-            if (day.dow === 0) cell.classList.add('is-sun');
-            if (day.dow === 6) cell.classList.add('is-sat');
-            if (day.ymd === TODAY_STR) cell.classList.add('is-today');
+            cell.className = 'day-bg-cell' +
+              (day.inMonth ? '' : ' other-month') +
+              (day.isSun ? ' is-sun' : '') +
+              (day.isSat ? ' is-sat' : '') +
+              (day.isToday ? ' is-today' : '');
             cell.addEventListener('click', function () {
               openEventModal(day.ymd, null);
             });
@@ -1674,17 +1747,17 @@
           });
           weekRow.appendChild(bgGrid);
 
-          // (B) 前景層
+          // 前景層
           const fgLayer = document.createElement('div');
           fgLayer.className = 'week-fg-layer';
 
-          // (B1) 日期數字列
+          // (1) 日期數字列
           const dateRow = document.createElement('div');
           dateRow.className = 'week-date-row';
-          weekDays.forEach(function (day) {
-            const hCell = document.createElement('div');
-            hCell.className = 'date-header-cell';
-            hCell.addEventListener('click', function () {
+          days.forEach(function (day) {
+            const headerCell = document.createElement('div');
+            headerCell.className = 'date-header-cell';
+            headerCell.addEventListener('click', function () {
               openEventModal(day.ymd, null);
             });
 
@@ -1692,93 +1765,113 @@
             numGroup.className = 'date-num-group';
 
             const numSpan = document.createElement('span');
-            numSpan.className = 'date-num';
-            if (day.ymd === TODAY_STR) {
-              numSpan.classList.add('today-circle');
-            } else {
-              if (!day.inMonth) numSpan.classList.add('other-month');
-              if (day.dow === 0) numSpan.classList.add('is-sun');
-              if (day.dow === 6) numSpan.classList.add('is-sat');
-            }
+            numSpan.className = 'date-num' +
+              (day.isToday ? ' today-circle' : (
+                !day.inMonth ? ' other-month' : (day.isSun ? ' is-sun' : (day.isSat ? ' is-sat' : ''))
+              ));
             numSpan.textContent = String(day.dayNum);
             numGroup.appendChild(numSpan);
 
-            if (day.ymd === TODAY_STR) {
-              const todayBadge = document.createElement('span');
-              todayBadge.className = 'today-tag today-badge-anim';
-              todayBadge.textContent = '⭐今天';
-              numGroup.appendChild(todayBadge);
+            if (day.isToday) {
+              const tag = document.createElement('span');
+              tag.className = 'today-tag today-badge-anim';
+              tag.textContent = '★今天';
+              numGroup.appendChild(tag);
             }
 
             const plusBtn = document.createElement('span');
             plusBtn.className = 'quick-plus';
             plusBtn.textContent = '+';
-            plusBtn.title = '在此日期加入事項';
 
-            hCell.appendChild(numGroup);
-            hCell.appendChild(plusBtn);
-            dateRow.appendChild(hCell);
+            headerCell.appendChild(numGroup);
+            headerCell.appendChild(plusBtn);
+            dateRow.appendChild(headerCell);
           });
           fgLayer.appendChild(dateRow);
 
-          // (B2) 跨日連續長條層
-          if (spanSegments.length > 0) {
+          // (2) 跨日連續長條層
+          const spanEvents = events.filter(function (evt) {
+            return evt.startDate !== evt.endDate &&
+                   evt.startDate <= weekEndStr &&
+                   evt.endDate >= weekStartStr;
+          }).sort(function (a, b) {
+            if (a.startDate !== b.startDate) return a.startDate < b.startDate ? -1 : 1;
+            return a.endDate > b.endDate ? -1 : 1;
+          });
+
+          if (spanEvents.length > 0) {
             const spansGrid = document.createElement('div');
             spansGrid.className = 'week-spans-grid';
 
-            spanSegments.forEach(function (seg) {
+            const lanes = [];
+            spanEvents.forEach(function (evt) {
+              const effStart = evt.startDate < weekStartStr ? weekStartStr : evt.startDate;
+              const effEnd = evt.endDate > weekEndStr ? weekEndStr : evt.endDate;
+              const colStart = days.findIndex(function (d) { return d.ymd === effStart; });
+              const colEnd = days.findIndex(function (d) { return d.ymd === effEnd; });
+              if (colStart < 0 || colEnd < 0) return;
+
+              let laneIdx = lanes.findIndex(function (lastEndCol) {
+                return lastEndCol < colStart;
+              });
+              if (laneIdx === -1) {
+                laneIdx = lanes.length;
+                lanes.push(colEnd);
+              } else {
+                lanes[laneIdx] = colEnd;
+              }
+
+              const contLeft = evt.startDate < weekStartStr;
+              const contRight = evt.endDate > weekEndStr;
+              const parsed = splitTitleAndNotes(evt.content);
+
               const bar = document.createElement('div');
-              bar.className = 'span-bar ' + getPaletteClass(seg.evt);
-              if (seg.contLeft) bar.classList.add('cont-left');
-              if (seg.contRight) bar.classList.add('cont-right');
-
-              bar.style.gridColumn = (seg.startCol + 1) + ' / ' + (seg.endCol + 2);
-              bar.style.gridRow = String(seg.rowIdx + 1);
-
-              const parsed = splitTitleAndNotes(seg.evt.content);
-              const prefix = seg.contLeft ? '◀ ' : '';
-              const suffix = seg.contRight ? ' ▶' : '';
+              bar.className = 'span-bar ' + getPaletteClass(evt) +
+                (contLeft ? ' cont-left' : '') +
+                (contRight ? ' cont-right' : '');
+              bar.style.gridColumn = (colStart + 1) + ' / ' + (colEnd + 2);
+              bar.style.gridRow = String(laneIdx + 1);
 
               const textSpan = document.createElement('span');
-              textSpan.textContent = prefix + parsed.title + suffix;
+              textSpan.textContent = (contLeft ? '◀ ' : '') + parsed.title + (contRight ? ' ▶' : '');
               bar.appendChild(textSpan);
 
-              if (seg.evt.attachments && seg.evt.attachments.length > 0) {
+              if (evt.attachments && evt.attachments.length > 0) {
                 const badge = document.createElement('span');
                 badge.className = 'att-badge';
-                badge.textContent = '📎' + seg.evt.attachments.length;
+                badge.textContent = '📎' + evt.attachments.length;
                 bar.appendChild(badge);
               }
 
               bar.addEventListener('click', function (e) {
                 e.stopPropagation();
-                openDetailModal(seg.evt.id);
+                openDetailModal(evt.id);
               });
+
               spansGrid.appendChild(bar);
             });
 
             fgLayer.appendChild(spansGrid);
           }
 
-          // (B3) 單日事項層
+          // (3) 單日事項層
           const singleGrid = document.createElement('div');
           singleGrid.className = 'week-single-grid';
-
-          weekDays.forEach(function (day) {
+          days.forEach(function (day) {
             const col = document.createElement('div');
             col.className = 'single-day-col';
             col.addEventListener('click', function () {
               openEventModal(day.ymd, null);
             });
 
-            const daySingles = events.filter(function (evt) {
-              return evt.startDate === day.ymd && evt.endDate === day.ymd;
+            const dayEvents = events.filter(function (evt) {
+              return evt.startDate === evt.endDate && evt.startDate === day.ymd;
             });
 
-            daySingles.forEach(function (evt) {
+            dayEvents.forEach(function (evt) {
+              const parsed = splitTitleAndNotes(evt.content);
               const chip = document.createElement('div');
               chip.className = 'event-chip ' + getPaletteClass(evt);
-              const parsed = splitTitleAndNotes(evt.content);
               chip.textContent = parsed.title;
 
               if (evt.attachments && evt.attachments.length > 0) {
@@ -1792,27 +1885,28 @@
                 e.stopPropagation();
                 openDetailModal(evt.id);
               });
+
               col.appendChild(chip);
             });
 
             singleGrid.appendChild(col);
           });
-
           fgLayer.appendChild(singleGrid);
+
           weekRow.appendChild(fgLayer);
           container.appendChild(weekRow);
         }
       }
 
       function renderAgendaView() {
-        const monthPrefix = currentYear + '-' + pad2(currentMonth + 1);
-        const firstStr = monthPrefix + '-01';
-        const lastStr = formatYMD(new Date(currentYear, currentMonth + 1, 0));
-
-        document.getElementById('agendaTitle').textContent = '📋 ' + currentYear + '年 ' + (currentMonth + 1) + '月 1B班事項';
+        document.getElementById('agendaTitle').textContent =
+          '📋 ' + currentYear + '年 ' + (currentMonth + 1) + '月 1B班事項';
 
         const listEl = document.getElementById('agendaList');
         listEl.innerHTML = '';
+
+        const firstStr = currentYear + '-' + pad2(currentMonth + 1) + '-01';
+        const lastStr = formatYMD(new Date(currentYear, currentMonth + 1, 0));
 
         const monthEvents = events.filter(function (evt) {
           return evt.startDate <= lastStr && evt.endDate >= firstStr;
@@ -1822,107 +1916,91 @@
 
         if (monthEvents.length === 0) {
           const empty = document.createElement('div');
-          empty.style.cssText = 'text-align:center; padding:40px 16px; color:#64748B; font-weight:800; font-size:14px;';
-          empty.textContent = '🐱 本月暫時未有 1B 班事項，點擊右上角「➕ 加入事項」新增吧！';
+          empty.style.cssText = 'text-align:center; padding:36px 16px; color:#64748B; font-weight:800; font-size:14px;';
+          empty.textContent = '本月暫時未有 1B班事項，按右上角「➕ 加入事項」開始記錄吧！';
           listEl.appendChild(empty);
           return;
         }
 
         monthEvents.forEach(function (evt) {
-          const item = document.createElement('div');
-          item.className = 'agenda-item';
-          const isToday = evt.startDate <= TODAY_STR && evt.endDate >= TODAY_STR;
-          if (isToday) item.classList.add('is-today-item');
-
           const parsed = splitTitleAndNotes(evt.content);
-          const dateText = evt.startDate === evt.endDate
-            ? evt.startDate
-            : (evt.startDate + ' 至 ' + evt.endDate);
+          const isTodayItem = TODAY_STR >= evt.startDate && TODAY_STR <= evt.endDate;
 
-          const leftDiv = document.createElement('div');
-          leftDiv.style.minWidth = '0';
-
-          const dateBadge = document.createElement('div');
-          dateBadge.style.cssText = 'font-size:11.5px; font-weight:900; color:#475569; margin-bottom:3px;';
-          dateBadge.textContent = (isToday ? '⭐ 今天・' : '📅 ') + dateText;
-
-          const titleDiv = document.createElement('div');
-          titleDiv.style.cssText = 'font-size:14.5px; font-weight:900; color:#1E293B; word-break:break-word;';
-          titleDiv.textContent = parsed.title;
-
-          leftDiv.appendChild(dateBadge);
-          leftDiv.appendChild(titleDiv);
-
-          if (parsed.notes) {
-            const notesDiv = document.createElement('div');
-            notesDiv.style.cssText = 'font-size:12px; font-weight:700; color:#64748B; margin-top:3px; white-space:pre-line;';
-            notesDiv.textContent = parsed.notes;
-            leftDiv.appendChild(notesDiv);
-          }
-
-          const rightDiv = document.createElement('div');
-          rightDiv.style.cssText = 'display:flex; align-items:center; gap:6px; flex-shrink:0;';
-
-          if (evt.attachments && evt.attachments.length > 0) {
-            const attTag = document.createElement('span');
-            attTag.className = 'att-badge';
-            attTag.style.cssText = 'font-size:11px; padding:2px 6px;';
-            attTag.textContent = '📎 ' + evt.attachments.length + ' 附件';
-            rightDiv.appendChild(attTag);
-          }
-
-          const arrow = document.createElement('span');
-          arrow.style.cssText = 'font-size:14px; font-weight:900; color:#64748B;';
-          arrow.textContent = '❯';
-          rightDiv.appendChild(arrow);
-
-          item.appendChild(leftDiv);
-          item.appendChild(rightDiv);
-
+          const item = document.createElement('div');
+          item.className = 'agenda-item' + (isTodayItem ? ' is-today-item' : '');
           item.addEventListener('click', function () {
             openDetailModal(evt.id);
           });
+
+          const left = document.createElement('div');
+          left.style.cssText = 'min-width:0; flex:1;';
+
+          const dateLine = document.createElement('div');
+          dateLine.style.cssText = 'font-size:12px; font-weight:900; color:#475569; margin-bottom:3px;';
+          const dateText = evt.startDate === evt.endDate
+            ? evt.startDate
+            : (evt.startDate + ' 至 ' + evt.endDate);
+          dateLine.textContent = '📅 ' + dateText + (isTodayItem ? '  ★今天' : '');
+
+          const titleLine = document.createElement('div');
+          titleLine.style.cssText = 'font-size:14.5px; font-weight:900; color:#1E293B; word-break:break-word;';
+          titleLine.textContent = parsed.title;
+
+          left.appendChild(dateLine);
+          left.appendChild(titleLine);
+
+          if (parsed.notes) {
+            const notesLine = document.createElement('div');
+            notesLine.style.cssText = 'font-size:12.5px; font-weight:700; color:#64748B; margin-top:3px; white-space:pre-line; word-break:break-word;';
+            notesLine.textContent = parsed.notes;
+            left.appendChild(notesLine);
+          }
+
+          item.appendChild(left);
+
+          if (evt.attachments && evt.attachments.length > 0) {
+            const badge = document.createElement('span');
+            badge.className = 'att-badge';
+            badge.style.cssText = 'font-size:11.5px; padding:2px 7px; flex-shrink:0;';
+            badge.textContent = '📎 ' + evt.attachments.length;
+            item.appendChild(badge);
+          }
+
           listEl.appendChild(item);
         });
       }
 
       // =======================================================================
-      // 6. 新增 / 修改事項 Modal 與附件處理
+      // 6. 新增 / 修改事項 Modal 與附件壓縮處理
       // =======================================================================
-      function openEventModal(defaultDate, editId) {
+      function openEventModal(defaultDate, eventId) {
         document.getElementById('eventForm').reset();
-        draftAttachments = [];
+        document.getElementById('attProcessing').style.display = 'none';
         document.getElementById('aiLoadingBox').classList.remove('show');
         document.getElementById('btnAiReadNotice').disabled = false;
 
-        const idInput = document.getElementById('fieldEventId');
-        const contentInput = document.getElementById('fieldContent');
-        const sInput = document.getElementById('fieldStartDate');
-        const eInput = document.getElementById('fieldEndDate');
-        const titleEl = document.getElementById('eventModalTitle');
-
-        if (editId) {
-          const target = events.find(function (x) { return x.id === editId; });
-          if (target) {
-            titleEl.textContent = '✏️ 修改 1B班事項';
-            idInput.value = target.id;
-            contentInput.value = target.content || '';
-            sInput.value = target.startDate;
-            eInput.min = target.startDate;
-            eInput.value = target.endDate;
-            draftAttachments = Array.isArray(target.attachments)
-              ? target.attachments.map(function (a) { return Object.assign({}, a); })
-              : [];
-          }
+        if (eventId) {
+          const evt = events.find(function (x) { return x.id === eventId; });
+          if (!evt) return;
+          document.getElementById('eventModalTitle').textContent = '✏️ 修改 1B班事項';
+          document.getElementById('fieldEventId').value = evt.id;
+          document.getElementById('fieldContent').value = evt.content || '';
+          document.getElementById('fieldStartDate').value = evt.startDate;
+          document.getElementById('fieldEndDate').min = evt.startDate;
+          document.getElementById('fieldEndDate').value = evt.endDate;
+          draftAttachments = (evt.attachments || []).slice();
         } else {
-          titleEl.textContent = '✨ 加入 1B班事項';
-          idInput.value = '';
-          let initDate = defaultDate || TODAY_STR;
-          if (initDate < '2026-09-01') initDate = '2026-09-01';
-          if (initDate > '2027-08-31') initDate = '2027-08-31';
-          sInput.value = initDate;
-          eInput.min = initDate;
-          eInput.value = initDate;
+          let targetDate = defaultDate || TODAY_STR;
+          if (targetDate < '2026-09-01') targetDate = '2026-09-01';
+          if (targetDate > '2027-08-31') targetDate = '2027-08-31';
+
+          document.getElementById('eventModalTitle').textContent = '✨ 加入 1B班事項';
+          document.getElementById('fieldEventId').value = '';
+          document.getElementById('fieldContent').value = '';
+          document.getElementById('fieldStartDate').value = targetDate;
+          document.getElementById('fieldEndDate').min = targetDate;
+          document.getElementById('fieldEndDate').value = targetDate;
+          draftAttachments = [];
         }
 
         renderDraftAttachments();
@@ -1931,50 +2009,61 @@
 
       function closeEventModal() {
         document.getElementById('eventModal').classList.remove('open');
+        draftAttachments = [];
       }
 
-      function compressImageFile(file) {
+      function readFileAsDataUrl(file) {
         return new Promise(function (resolve, reject) {
           const reader = new FileReader();
-          reader.onerror = function () { reject(new Error('無法讀取圖片')); };
-          reader.onload = function (ev) {
-            const img = new Image();
-            img.onerror = function () { resolve(ev.target.result); };
-            img.onload = function () {
-              const maxSide = 1600;
-              let w = img.width;
-              let h = img.height;
-              if (w > maxSide || h > maxSide) {
-                const ratio = Math.min(maxSide / w, maxSide / h);
-                w = Math.round(w * ratio);
-                h = Math.round(h * ratio);
-              }
-              const canvas = document.createElement('canvas');
-              canvas.width = w;
-              canvas.height = h;
-              const ctx = canvas.getContext('2d');
-              ctx.fillStyle = '#FFFFFF';
-              ctx.fillRect(0, 0, w, h);
-              ctx.drawImage(img, 0, 0, w, h);
-              resolve(canvas.toDataURL('image/jpeg', 0.85));
-            };
-            img.src = ev.target.result;
-          };
+          reader.onload = function (ev) { resolve(ev.target.result); };
+          reader.onerror = function () { reject(new Error('讀取檔案失敗')); };
           reader.readAsDataURL(file);
         });
       }
 
-      function readFileAsDataURL(file) {
-        return new Promise(function (resolve, reject) {
-          const reader = new FileReader();
-          reader.onerror = function () { reject(new Error('無法讀取檔案')); };
-          reader.onload = function (ev) { resolve(ev.target.result); };
-          reader.readAsDataURL(file);
+      function compressImageFile(file) {
+        return readFileAsDataUrl(file).then(function (dataUrl) {
+          return new Promise(function (resolve) {
+            const img = new Image();
+            img.onload = function () {
+              try {
+                const maxSide = 1280;
+                let w = img.width;
+                let h = img.height;
+                if (w > maxSide || h > maxSide) {
+                  if (w >= h) {
+                    h = Math.round((h * maxSide) / w);
+                    w = maxSide;
+                  } else {
+                    w = Math.round((w * maxSide) / h);
+                    h = maxSide;
+                  }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve({
+                  type: 'image/jpeg',
+                  url: canvas.toDataURL('image/jpeg', 0.8)
+                });
+              } catch (err) {
+                resolve({ type: file.type || 'image/jpeg', url: dataUrl });
+              }
+            };
+            img.onerror = function () {
+              resolve({ type: file.type || 'image/jpeg', url: dataUrl });
+            };
+            img.src = dataUrl;
+          });
         });
       }
 
       async function handleFileSelect(e) {
-        const files = Array.from(e.target.files || []);
+        const files = Array.prototype.slice.call(e.target.files || []);
         if (files.length === 0) return;
 
         const procEl = document.getElementById('attProcessing');
@@ -1982,32 +2071,30 @@
 
         try {
           for (let i = 0; i < files.length; i++) {
-            const f = files[i];
-            const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
-            const isImg = f.type.indexOf('image/') === 0;
-
-            if (!isPdf && !isImg) {
-              showToast('僅支援圖片或 PDF 檔案：' + f.name, '⚠️');
-              continue;
+            const file = files[i];
+            const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+            if (isPdf) {
+              const url = await readFileAsDataUrl(file);
+              draftAttachments.push({
+                id: 'att_' + Date.now() + '_' + i,
+                name: file.name,
+                type: 'application/pdf',
+                url: url
+              });
+            } else if (file.type.indexOf('image/') === 0) {
+              const compressed = await compressImageFile(file);
+              draftAttachments.push({
+                id: 'att_' + Date.now() + '_' + i,
+                name: file.name,
+                type: compressed.type,
+                url: compressed.url
+              });
             }
-
-            if (isPdf && f.size > 6 * 1024 * 1024) {
-              showToast('PDF 檔案超過 6MB 建議壓縮後上傳：' + f.name, '⚠️');
-              continue;
-            }
-
-            const dataUrl = isImg ? await compressImageFile(f) : await readFileAsDataURL(f);
-            draftAttachments.push({
-              id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-              name: f.name,
-              type: isPdf ? 'application/pdf' : 'image/jpeg',
-              url: dataUrl
-            });
           }
           renderDraftAttachments();
-          showToast('已加入 ' + files.length + ' 個附件，可按「✨ AI 自動讀通告」！', '📎');
+          showToast('已附加 ' + files.length + ' 個檔案，可按「✨ AI 自動讀通告」！', '📎');
         } catch (err) {
-          showToast('附件處理失敗：' + err.message, '⚠️');
+          showToast('處理附件時發生錯誤：' + err.message, '⚠️');
         } finally {
           procEl.style.display = 'none';
           e.target.value = '';
@@ -2028,12 +2115,11 @@
           card.className = 'att-item-card';
 
           if (att.type === 'application/pdf') {
-            const pdfIcon = document.createElement('div');
-            pdfIcon.className = 'att-thumb-img';
-            pdfIcon.style.cssText = 'display:flex; align-items:center; justify-content:center; background:#FEE2E2; font-size:20px;';
-            pdfIcon.textContent = '📄';
-            pdfIcon.addEventListener('click', function () { openLightbox(att); });
-            card.appendChild(pdfIcon);
+            const icon = document.createElement('div');
+            icon.style.cssText = 'width:40px; height:40px; border-radius:7px; border:1.5px solid var(--ink); background:#FEF2F2; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; cursor:pointer;';
+            icon.textContent = '📄';
+            icon.addEventListener('click', function () { openLightbox(att); });
+            card.appendChild(icon);
           } else {
             const img = document.createElement('img');
             img.className = 'att-thumb-img';
@@ -2053,7 +2139,6 @@
           delBtn.className = 'close-circle';
           delBtn.style.cssText = 'width:22px; height:22px; font-size:11px; flex-shrink:0;';
           delBtn.textContent = '✕';
-          delBtn.title = '移除附件';
           delBtn.addEventListener('click', function () {
             draftAttachments.splice(idx, 1);
             renderDraftAttachments();
@@ -2066,50 +2151,46 @@
 
       function handleSaveEvent(e) {
         e.preventDefault();
-        const editId = document.getElementById('fieldEventId').value.trim();
+        const id = document.getElementById('fieldEventId').value.trim();
         const content = document.getElementById('fieldContent').value.trim();
         const startDate = document.getElementById('fieldStartDate').value;
         let endDate = document.getElementById('fieldEndDate').value;
 
         if (!content) {
-          showToast('請輸入事項內容或先使用 AI 讀取通告', '⚠️');
+          showToast('請輸入事項內容或先使用 AI 讀取通告！', '⚠️');
           return;
         }
         if (!startDate) {
-          showToast('請選擇開始日期', '⚠️');
+          showToast('請選擇開始日期！', '⚠️');
           return;
         }
         if (!endDate || endDate < startDate) {
           endDate = startDate;
         }
 
-        if (editId) {
-          const idx = events.findIndex(function (x) { return x.id === editId; });
+        if (id) {
+          const idx = events.findIndex(function (x) { return x.id === id; });
           if (idx >= 0) {
-            events[idx] = Object.assign({}, events[idx], {
-              content: content,
-              startDate: startDate,
-              endDate: endDate,
-              attachments: draftAttachments.slice()
-            });
+            events[idx].content = content;
+            events[idx].startDate = startDate;
+            events[idx].endDate = endDate;
+            events[idx].attachments = draftAttachments.slice();
           }
           showToast('已更新 1B班事項！', '✅');
         } else {
-          const newEvent = {
+          events.push({
             id: 'evt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
             content: content,
             startDate: startDate,
             endDate: endDate,
             colorIdx: events.length % 6,
             attachments: draftAttachments.slice()
-          };
-          events.push(newEvent);
-          showToast('已加入 1B班事項！', '🎉');
+          });
+          showToast('已加入新的 1B班事項！', '✨');
         }
 
         safeSaveEvents(events);
 
-        // 自動跳轉至該事項所屬月份
         const targetDate = parseYMD(startDate);
         currentYear = targetDate.getFullYear();
         currentMonth = targetDate.getMonth();
@@ -2120,11 +2201,12 @@
       }
 
       // =======================================================================
-      // 7. AI 自動讀通告邏輯（透過 Cloudflare Worker 中轉站，免打 Key）
+      // 7. AI 自動讀通告邏輯（支援單筆填表 + 多日事項一鍵批次匯入）
       // =======================================================================
       function handleAiReadClick() {
-        if (draftAttachments.length === 0) {
-          showToast('請先上傳至少一張通告截圖或 PDF 檔案喔！', '📎');
+        const typedText = document.getElementById('fieldContent').value.trim();
+        if (draftAttachments.length === 0 && !typedText) {
+          showToast('請先上傳通告截圖/PDF，或在上方貼上 WhatsApp 行程文字喔！', '📎');
           return;
         }
         runAiNoticeReader();
@@ -2156,6 +2238,7 @@
 
         try {
           const parts = [];
+          const typedText = document.getElementById('fieldContent').value.trim();
 
           draftAttachments.forEach(function (att) {
             const parsed = parseDataUrl(att.url);
@@ -2169,15 +2252,30 @@
             }
           });
 
-          parts.push({
-            text: '你是一位協助香港小學1B班家長整理學校通告的助手。請仔細閱讀這份通告（圖片或PDF），並以繁體中文回傳純 JSON（不要加 markdown 標記），格式如下：\n' +
-                  '{\n' +
-                  '  "title": "10至15字以內的精簡日曆標題（例如：交聖誕聯歡會回條及$50）",\n' +
-                  '  "summary": "用簡潔條列式列出家長必知重點（例如：截止日期、費用、服飾、需帶物品、注意事項等），省略客套話",\n' +
-                  '  "startDate": "YYYY-MM-DD（如通告有明確活動或開始日期則填寫，否則留空字串）",\n' +
-                  '  "endDate": "YYYY-MM-DD（如通告有截止或完結日期則填寫，否則留空字串）"\n' +
-                  '}'
-          });
+          const promptLines = [
+            '你是一位協助香港小學1B班家長整理學校通告與班級日程的助手。請仔細閱讀提供的圖片、PDF 或文字，將裡面「所有不同日期的事項」逐一拆解出來，並以繁體中文回傳純 JSON（不要加 markdown 標記）。',
+            '重要日期規則：',
+            '1. 本日曆屬於 2026-2027 學年（2026-09-01 至 2027-08-31）。若原文沒有寫年份，9月至12月一律為 2026年，1月至8月一律為 2027年。',
+            '2. 香港習慣用「日/月 (DD/MM)」表示日期，例如「10/12」是 2026-12-10，「21/1」是 2027-01-21，「8-10/12」是 2026-12-08 至 2026-12-10，「10/12-21/1」是 2026-12-10 至 2027-01-21。',
+            '3. 如果內容只包含單一通告或單一事項，events 陣列就只放 1 個物件；如果包含多個不同日期的事項（例如 WhatsApp 行程表、評估表、活動清單），必須拆成多個獨立物件放進 events 陣列，切勿合併成一項。',
+            '請嚴格按照以下 JSON 格式回傳：',
+            '{',
+            '  "events": [',
+            '    {',
+            '      "title": "10至18字以內的精簡日曆標題（保留時間如 0800-0825 及科目/活動重點）",',
+            '      "summary": "簡潔條列式重點備注（例如地點、範圍、費用、需帶物品等；如無額外細節可留空字串）",',
+            '      "startDate": "YYYY-MM-DD（無法判斷時留空字串）",',
+            '      "endDate": "YYYY-MM-DD（單日事項請填與 startDate 相同；無法判斷時留空字串）"',
+            '    }',
+            '  ]',
+            '}'
+          ];
+
+          if (typedText) {
+            promptLines.push('\n以下是家長貼上的文字內容，請一併參考分析：\n' + typedText);
+          }
+
+          parts.push({ text: promptLines.join('\n') });
 
           const payload = {
             contents: [{ parts: parts }]
@@ -2208,35 +2306,227 @@
 
           rawText = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
 
-          const result = JSON.parse(rawText);
-          const title = (result.title || '').trim();
-          const summary = (result.summary || '').trim();
-          const combined = title && summary ? (title + '\n' + summary) : (title || summary);
+          const parsedJson = JSON.parse(rawText);
+          let extracted = [];
+          if (Array.isArray(parsedJson)) {
+            extracted = parsedJson;
+          } else if (parsedJson && Array.isArray(parsedJson.events)) {
+            extracted = parsedJson.events;
+          } else if (parsedJson && (parsedJson.title || parsedJson.summary)) {
+            extracted = [parsedJson];
+          }
 
-          if (combined) {
-            document.getElementById('fieldContent').value = combined;
+          if (extracted.length === 0) {
+            throw new Error('AI 未能從內容中辨識出任何事項');
           }
 
           const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-          const sDate = (result.startDate || '').trim();
-          const eDate = (result.endDate || '').trim();
-          if (dateRegex.test(sDate) && sDate >= '2026-09-01' && sDate <= '2027-08-31') {
-            document.getElementById('fieldStartDate').value = sDate;
-            document.getElementById('fieldEndDate').min = sDate;
-            if (dateRegex.test(eDate) && eDate >= sDate && eDate <= '2027-08-31') {
-              document.getElementById('fieldEndDate').value = eDate;
-            } else {
-              document.getElementById('fieldEndDate').value = sDate;
-            }
-          }
+          const fallbackDate = document.getElementById('fieldStartDate').value || TODAY_STR;
 
-          showToast('🐱 貓咪老師已整理好標題、重點與日期，請確認後儲存！', '✨');
+          const normalized = extracted.map(function (item) {
+            const title = String(item.title || '').trim();
+            const summary = String(item.summary || '').trim();
+            const combined = title && summary ? (title + '\n' + summary) : (title || summary || '未命名事項');
+            let sDate = String(item.startDate || '').trim();
+            let eDate = String(item.endDate || '').trim();
+
+            if (!dateRegex.test(sDate) || sDate < '2026-09-01' || sDate > '2027-08-31') {
+              sDate = fallbackDate;
+            }
+            if (!dateRegex.test(eDate) || eDate < sDate || eDate > '2027-08-31') {
+              eDate = sDate;
+            }
+
+            return {
+              checked: true,
+              content: combined,
+              startDate: sDate,
+              endDate: eDate
+            };
+          });
+
+          if (normalized.length === 1) {
+            // 單一事項：直接填入表單供確認儲存
+            const single = normalized[0];
+            document.getElementById('fieldContent').value = single.content;
+            document.getElementById('fieldStartDate').value = single.startDate;
+            document.getElementById('fieldEndDate').min = single.startDate;
+            document.getElementById('fieldEndDate').value = single.endDate;
+            showToast('🐱 貓咪老師已整理好標題、重點與日期，請確認後儲存！', '✨');
+          } else {
+            // 多筆不同日期的事項：開啟批次匯入預覽視窗
+            openBatchAiModal(normalized);
+            showToast('🎉 AI 一次偵測到 ' + normalized.length + ' 項不同日期的事項！', '✨');
+          }
         } catch (err) {
           showToast('AI 閱讀失敗：' + (err.message || '請檢查中轉站連線或稍後重試'), '⚠️');
         } finally {
           aiBtn.disabled = false;
           loadingBox.classList.remove('show');
         }
+      }
+
+      // =======================================================================
+      // 7.5 批次 AI 匯入預覽視窗邏輯
+      // =======================================================================
+      function openBatchAiModal(items) {
+        pendingBatchEvents = items;
+        document.getElementById('batchAttachOriginals').checked = false;
+        document.getElementById('batchAiTitle').textContent = '✨ AI 偵測到 ' + items.length + ' 項事項';
+        renderBatchAiList();
+        document.getElementById('batchAiModal').classList.add('open');
+      }
+
+      function closeBatchAiModal() {
+        document.getElementById('batchAiModal').classList.remove('open');
+      }
+
+      function updateBatchConfirmButton() {
+        const count = pendingBatchEvents.filter(function (x) { return x.checked; }).length;
+        const btn = document.getElementById('btnConfirmBatchImport');
+        btn.textContent = '✅ 一鍵全部加入日曆 (' + count + '項)';
+        btn.disabled = count === 0;
+      }
+
+      function renderBatchAiList() {
+        const listEl = document.getElementById('batchAiList');
+        listEl.innerHTML = '';
+
+        pendingBatchEvents.forEach(function (item, idx) {
+          const card = document.createElement('div');
+          card.className = 'batch-item-card' + (item.checked ? '' : ' unchecked');
+
+          const topRow = document.createElement('div');
+          topRow.className = 'batch-item-top';
+
+          const chkLabel = document.createElement('label');
+          chkLabel.className = 'batch-check-label';
+
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.checked = item.checked;
+          chk.addEventListener('change', function () {
+            pendingBatchEvents[idx].checked = this.checked;
+            card.classList.toggle('unchecked', !this.checked);
+            updateBatchConfirmButton();
+          });
+
+          const numText = document.createElement('span');
+          numText.textContent = '第 ' + (idx + 1) + ' 項';
+          chkLabel.appendChild(chk);
+          chkLabel.appendChild(numText);
+
+          const spanTag = document.createElement('span');
+          spanTag.className = 'form-hint';
+          spanTag.textContent = item.startDate === item.endDate ? '單日事項' : '跨日長條';
+
+          topRow.appendChild(chkLabel);
+          topRow.appendChild(spanTag);
+
+          const dateRow = document.createElement('div');
+          dateRow.className = 'batch-date-row';
+
+          const sInput = document.createElement('input');
+          sInput.type = 'date';
+          sInput.className = 'batch-input';
+          sInput.min = '2026-09-01';
+          sInput.max = '2027-08-31';
+          sInput.value = item.startDate;
+
+          const toText = document.createElement('span');
+          toText.style.cssText = 'font-size:12px; font-weight:900; color:#64748B; text-align:center;';
+          toText.textContent = '至';
+
+          const eInput = document.createElement('input');
+          eInput.type = 'date';
+          eInput.className = 'batch-input';
+          eInput.min = item.startDate;
+          eInput.max = '2027-08-31';
+          eInput.value = item.endDate;
+
+          sInput.addEventListener('change', function () {
+            pendingBatchEvents[idx].startDate = this.value;
+            eInput.min = this.value || '2026-09-01';
+            if (!eInput.value || eInput.value < this.value) {
+              eInput.value = this.value;
+              pendingBatchEvents[idx].endDate = this.value;
+            }
+            spanTag.textContent = pendingBatchEvents[idx].startDate === pendingBatchEvents[idx].endDate ? '單日事項' : '跨日長條';
+          });
+
+          eInput.addEventListener('change', function () {
+            let val = this.value;
+            if (!val || val < pendingBatchEvents[idx].startDate) {
+              val = pendingBatchEvents[idx].startDate;
+              this.value = val;
+            }
+            pendingBatchEvents[idx].endDate = val;
+            spanTag.textContent = pendingBatchEvents[idx].startDate === pendingBatchEvents[idx].endDate ? '單日事項' : '跨日長條';
+          });
+
+          dateRow.appendChild(sInput);
+          dateRow.appendChild(toText);
+          dateRow.appendChild(eInput);
+
+          const contentInput = document.createElement('textarea');
+          contentInput.className = 'batch-input';
+          contentInput.rows = 2;
+          contentInput.value = item.content;
+          contentInput.placeholder = '第1行為日曆標題，第2行起為備注';
+          contentInput.addEventListener('input', function () {
+            pendingBatchEvents[idx].content = this.value;
+          });
+
+          card.appendChild(topRow);
+          card.appendChild(dateRow);
+          card.appendChild(contentInput);
+          listEl.appendChild(card);
+        });
+
+        updateBatchConfirmButton();
+      }
+
+      function handleConfirmBatchImport() {
+        const selected = pendingBatchEvents.filter(function (x) {
+          return x.checked && String(x.content || '').trim();
+        });
+
+        if (selected.length === 0) {
+          showToast('請至少勾選一項事項喔！', '⚠️');
+          return;
+        }
+
+        const attachOriginals = document.getElementById('batchAttachOriginals').checked;
+        let earliestDate = null;
+
+        selected.forEach(function (item, idx) {
+          const sDate = item.startDate || TODAY_STR;
+          const eDate = (!item.endDate || item.endDate < sDate) ? sDate : item.endDate;
+          if (!earliestDate || sDate < earliestDate) earliestDate = sDate;
+
+          events.push({
+            id: 'evt_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+            content: String(item.content).trim(),
+            startDate: sDate,
+            endDate: eDate,
+            colorIdx: events.length % 6,
+            attachments: attachOriginals ? draftAttachments.slice() : []
+          });
+        });
+
+        safeSaveEvents(events);
+
+        if (earliestDate) {
+          const targetDate = parseYMD(earliestDate);
+          currentYear = targetDate.getFullYear();
+          currentMonth = targetDate.getMonth();
+          syncMonthSelectValue();
+        }
+
+        closeBatchAiModal();
+        closeEventModal();
+        renderAll();
+        showToast('🎉 已一次加入 ' + selected.length + ' 項 1B班事項！', '✨');
       }
 
       // =======================================================================
