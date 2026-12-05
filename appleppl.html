@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>3D 森林大冒險：Chloe & 蘋果人</title>
+  <title>3D 森林大冒險：Chloe 攀爬游泳版</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     html, body {
@@ -54,7 +54,7 @@
     #status-badge {
       position: absolute; top: max(66px, calc(env(safe-area-inset-top) + 56px));
       left: 50%; transform: translateX(-50%);
-      background: rgba(30, 39, 46, 0.72); color: #fff; padding: 6px 16px;
+      background: rgba(30, 39, 46, 0.75); color: #fff; padding: 6px 16px;
       border-radius: 20px; font-size: 13px; font-weight: bold;
       pointer-events: none; white-space: nowrap; max-width: 92vw;
       overflow: hidden; text-overflow: ellipsis; backdrop-filter: blur(4px);
@@ -102,7 +102,7 @@
       pointer-events: none;
     }
 
-    /* 右下角：三鍵動作區 (跳躍 / 衝刺 / Hello) */
+    /* 右下角：三鍵動作區 */
     #action-pad {
       position: absolute;
       bottom: max(22px, env(safe-area-inset-bottom));
@@ -167,14 +167,14 @@
     </div>
 
     <div class="panel">
-      <span id="score-box">⭐ 0/8</span>
+      <span id="score-box">⭐ 0/10</span>
       <button class="icon-btn" id="btn-bgm" onclick="toggleBGM()" title="背景音樂">🔇</button>
       <button class="icon-btn" onclick="zoomCamera(-3.5)" title="放大">➕</button>
       <button class="icon-btn" onclick="zoomCamera(3.5)" title="縮小">➖</button>
     </div>
   </div>
 
-  <div id="status-badge">🕹️ 輕推走路、重推奔跑！按 ⚡ 衝刺，按 👋 打招呼！</div>
+  <div id="status-badge">🧗 試試爬上彩色攀石牆、爬大樹木梯，或跳進藍湖游水！</div>
   <div id="fx-pop">BOING!</div>
 
   <div id="joystick-zone">
@@ -183,7 +183,6 @@
     </div>
   </div>
 
-  <!-- 右側三動作按鈕 -->
   <div id="action-pad">
     <button class="act-btn" id="btn-hello"><span>👋</span><span>Hello</span></button>
     <button class="act-btn" id="btn-sprint"><span>⚡</span><span>衝刺</span></button>
@@ -259,10 +258,7 @@
 
     let audioUnlocked = false;
     window.addEventListener('pointerdown', () => {
-      if (!audioUnlocked) {
-        audioUnlocked = true;
-        startBGM();
-      }
+      if (!audioUnlocked) { audioUnlocked = true; startBGM(); }
     }, { once: true });
 
     function sfxJump() {
@@ -277,6 +273,11 @@
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
       osc.connect(gain); gain.connect(audioCtx.destination);
       osc.start(now); osc.stop(now + 0.25);
+    }
+
+    function sfxClimbTick() {
+      initAudio();
+      playBgmNote(320 + Math.random() * 80, 0.06, 0.08, 'triangle');
     }
 
     function sfxHello() {
@@ -377,10 +378,10 @@
     // ==========================================
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x9be2ff);
-    scene.fog = new THREE.FogExp2(0x9be2ff, 0.015);
+    scene.fog = new THREE.FogExp2(0x9be2ff, 0.014);
 
     const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 180);
-    camera.position.set(0, 8, 14);
+    camera.position.set(0, 8, 15);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -394,7 +395,7 @@
     controls.enableDamping = true;
     controls.maxPolarAngle = Math.PI / 2 - 0.08;
     controls.minDistance = 4.5;
-    controls.maxDistance = 28;
+    controls.maxDistance = 30;
 
     let targetZoomDelta = 0;
     window.zoomCamera = function(delta) {
@@ -408,7 +409,7 @@
     sun.position.set(18, 30, 18);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    const d = 32;
+    const d = 34;
     sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
     sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
     scene.add(sun);
@@ -438,17 +439,18 @@
     }
 
     // ==========================================
-    // 4. 森林地圖、游水湖泊、大樹與彈跳蘑菇
+    // 4. 森林地圖：湖泊、攀石牆、木梯大樹、彈跳蘑菇
     // ==========================================
     const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(70, 64),
+      new THREE.CircleGeometry(75, 64),
       new THREE.MeshStandardMaterial({ color: 0x6ab04c, roughness: 0.9 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    const LAKE = { x: 11, z: 5, radius: 7.2 };
+    // --- 湖泊 ---
+    const LAKE = { x: 11.5, z: 5, radius: 7.2 };
     const lakeMesh = new THREE.Mesh(
       new THREE.CircleGeometry(LAKE.radius, 40),
       new THREE.MeshStandardMaterial({ color: 0x1e90ff, roughness: 0.15, transparent: true, opacity: 0.86 })
@@ -477,10 +479,75 @@
     duck.add(duckBody, duckHead, duckBeak);
     scene.add(duck);
 
-    const platforms = [];
+    // --- 平台、木梯、攀石牆資料陣列 ---
+    const platforms = []; // 圓形或矩形平台
+    const ladders = [];   // { x, z, bottomY, topY, landX, landZ }
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x795548, roughness: 0.9 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0xd3a16a, roughness: 0.8 });
 
-    function createClimbableTree(x, z, height, canopyRadius) {
+    // --- 新增機關 1：彩色攀石牆 (正面朝 +Z) ---
+    const WALL = { x: -2, z: -11, width: 6.4, depth: 2.2, height: 5.4 };
+    const wallFrontZ = WALL.z + WALL.depth / 2;
+    const wallMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(WALL.width, WALL.height, WALL.depth),
+      new THREE.MeshStandardMaterial({ color: 0xdfe4ea, roughness: 0.85 })
+    );
+    wallMesh.position.set(WALL.x, WALL.height / 2, WALL.z);
+    wallMesh.castShadow = true; wallMesh.receiveShadow = true;
+    scene.add(wallMesh);
+
+    // 攀石牆頂部木板平台
+    const wallTop = new THREE.Mesh(
+      new THREE.BoxGeometry(WALL.width + 0.4, 0.3, WALL.depth + 0.4),
+      woodMat
+    );
+    wallTop.position.set(WALL.x, WALL.height + 0.15, WALL.z);
+    wallTop.castShadow = true; wallTop.receiveShadow = true;
+    scene.add(wallTop);
+    platforms.push({
+      type: 'box', minX: WALL.x - WALL.width / 2 - 0.2, maxX: WALL.x + WALL.width / 2 + 0.2,
+      minZ: WALL.z - WALL.depth / 2 - 0.2, maxZ: WALL.z + WALL.depth / 2 + 0.2,
+      topY: WALL.height + 0.3, isBouncy: false
+    });
+
+    // 攀石牆上的彩色抓點
+    const holdColors = [0xff4757, 0xffa502, 0x2ed573, 0x1e90ff, 0x9b59b6];
+    for (let i = 0; i < 24; i++) {
+      const hold = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.24, 0),
+        new THREE.MeshStandardMaterial({ color: holdColors[i % holdColors.length], roughness: 0.5 })
+      );
+      const hx = WALL.x - WALL.width / 2 + 0.6 + (i % 6) * 1.0 + (Math.random() - 0.5) * 0.3;
+      const hy = 0.7 + Math.floor(i / 6) * 1.15 + (Math.random() - 0.5) * 0.25;
+      hold.position.set(hx, hy, wallFrontZ + 0.08);
+      hold.castShadow = true;
+      scene.add(hold);
+    }
+
+    // --- 新增機關 2：帶木梯的大樹 ---
+    function createLadder(x, z, height, landX, landZ) {
+      const group = new THREE.Group();
+      const railGeo = new THREE.CylinderGeometry(0.08, 0.08, height, 8);
+      const leftRail = new THREE.Mesh(railGeo, woodMat);
+      leftRail.position.set(-0.42, height / 2, 0);
+      const rightRail = new THREE.Mesh(railGeo, woodMat);
+      rightRail.position.set(0.42, height / 2, 0);
+      group.add(leftRail, rightRail);
+
+      const rungGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.85, 8);
+      const rungCount = Math.floor(height / 0.55);
+      for (let i = 1; i <= rungCount; i++) {
+        const rung = new THREE.Mesh(rungGeo, woodMat);
+        rung.rotation.z = Math.PI / 2;
+        rung.position.set(0, i * 0.52, 0);
+        group.add(rung);
+      }
+      group.position.set(x, 0, z);
+      scene.add(group);
+      ladders.push({ x, z, bottomY: 0, topY: height, landX, landZ });
+    }
+
+    function createClimbableTree(x, z, height, canopyRadius, withLadder = false) {
       const group = new THREE.Group();
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, height, 10), trunkMat);
       trunk.position.y = height / 2; trunk.castShadow = true;
@@ -495,7 +562,12 @@
 
       group.position.set(x, 0, z);
       scene.add(group);
-      platforms.push({ x, z, radius: canopyRadius + 0.25, topY: height + 1.0, isBouncy: false });
+      const topY = height + 1.0;
+      platforms.push({ type: 'circle', x, z, radius: canopyRadius + 0.25, topY, isBouncy: false });
+
+      if (withLadder) {
+        createLadder(x, z + canopyRadius + 0.15, topY, x, z);
+      }
     }
 
     function createStump(x, z, height, radius = 1.15) {
@@ -505,7 +577,7 @@
       );
       stump.position.set(x, height / 2, z); stump.castShadow = true; stump.receiveShadow = true;
       scene.add(stump);
-      platforms.push({ x, z, radius: radius + 0.2, topY: height, isBouncy: false });
+      platforms.push({ type: 'circle', x, z, radius: radius + 0.2, topY: height, isBouncy: false });
     }
 
     function createBouncyMushroom(x, z) {
@@ -517,25 +589,23 @@
       group.add(stem, cap);
       group.position.set(x, 0, z);
       scene.add(group);
-      platforms.push({ x, z, radius: 1.35, topY: 1.08, isBouncy: true, mesh: group });
+      platforms.push({ type: 'circle', x, z, radius: 1.35, topY: 1.08, isBouncy: true });
     }
 
-    createStump(-5, -2, 1.0);
-    createStump(-6.8, -4, 2.0);
-    createClimbableTree(-9, -6, 2.4, 2.5);
+    // 擺放地圖機關
+    createClimbableTree(-9.5, -5, 3.2, 2.6, true);  // 帶木梯的大樹 1
+    createClimbableTree(6.5, -7.5, 4.0, 2.8, true); // 帶木梯的高樹 2
 
-    createBouncyMushroom(3, -5);
-    createClimbableTree(3, -9.5, 4.2, 2.9);
+    createBouncyMushroom(-6.5, 5.5);
+    createClimbableTree(-11.5, 7.5, 3.8, 2.7, false); // 蘑菇飛躍大樹
 
-    createBouncyMushroom(-8, 6);
-    createClimbableTree(-12, 8, 3.8, 2.7);
+    createStump(LAKE.x - LAKE.radius - 0.3, LAKE.z, 1.3, 1.25); // 湖邊跳水台
 
-    createStump(LAKE.x - LAKE.radius - 0.3, LAKE.z, 1.3, 1.25);
-
+    // 背景樹林
     const leafColors = [0x2d6a4f, 0x40916c, 0x52b788];
     for (let i = 0; i < 40; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const dist = 14 + Math.random() * 26;
+      const dist = 16 + Math.random() * 26;
       const x = Math.cos(angle) * dist;
       const z = Math.sin(angle) * dist;
       if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.radius + 3.5) continue;
@@ -551,11 +621,19 @@
       scene.add(tree);
     }
 
+    // 10 顆收集星星 (包含攀石牆頂、木梯大樹頂、湖中央)
     const stars = [];
     const starPositions = [
-      [-9, 4.4, -6], [3, 6.2, -9.5], [-12, 5.8, 8],
-      [LAKE.x, 1.0, LAKE.z], [LAKE.x - 3, 1.0, LAKE.z + 3], [LAKE.x + 3, 1.0, LAKE.z - 1],
-      [-5, 2.0, -2], [0, 1.0, -4]
+      [WALL.x, WALL.height + 1.3, WALL.z],         // 攀石牆頂！
+      [WALL.x - 1.5, 3.2, wallFrontZ + 0.6],       // 攀石牆半空中！
+      [-9.5, 5.2, -5],                             // 木梯大樹 1 頂
+      [6.5, 6.0, -7.5],                            // 木梯高樹 2 頂
+      [-11.5, 5.8, 7.5],                           // 蘑菇大樹頂
+      [LAKE.x, 1.0, LAKE.z],                       // 湖中央
+      [LAKE.x - 3, 1.0, LAKE.z + 3],               // 湖中 2
+      [LAKE.x + 3, 1.0, LAKE.z - 1],               // 湖中 3
+      [0, 1.0, -4],                                // 草地
+      [-5, 1.0, 2]                                 // 草地 2
     ];
     let collectedCount = 0;
     const starMat = new THREE.MeshStandardMaterial({ color: 0xffd32a, emissive: 0xffa801, emissiveIntensity: 0.45 });
@@ -579,7 +657,7 @@
     }
 
     // ==========================================
-    // 5. 載入雙角色與 Meshy AI 四動作智慧配對
+    // 5. 載入雙角色與 11 動作智慧配對
     // ==========================================
     const playerContainer = new THREE.Group();
     scene.add(playerContainer);
@@ -614,45 +692,65 @@
           characters[key] = pivot;
 
           if (gltf.animations && gltf.animations.length > 0) {
-            console.log(`[${key}] 偵測到的動畫清單:`, gltf.animations.map(a => a.name));
+            console.log(`[${key}] 偵測到的動畫清單 (${gltf.animations.length}個):`, gltf.animations.map((a, i) => `${i}:${a.name}`));
             const mixer = new THREE.AnimationMixer(model);
+            const allActs = gltf.animations.map(c => mixer.clipAction(c));
 
-            let walkAct = null;
-            let runAct = null;
-            let sprintAct = null;
-            let helloAct = null;
+            let casualWalk = null, hello = null, sprint = null, swim = null;
+            let climbWall = null, run = null, jumpDown = null, climbLadder = null;
+            let wallHang = null, walk = null;
 
-            // 自動比對 Meshy AI 中英文動畫名稱
-            gltf.animations.forEach((clip) => {
+            // 中英文關鍵字比對
+            gltf.animations.forEach((clip, idx) => {
               const n = clip.name.toLowerCase();
-              const act = mixer.clipAction(clip);
-              if (n.includes('sprint') || n.includes('dash') || n.includes('lean') || n.includes('衝刺') || n.includes('前傾')) {
-                sprintAct = act;
-              } else if (n.includes('run') || n.includes('奔跑') || n.includes('跑')) {
-                runAct = act;
-              } else if (n.includes('walk') || n.includes('走路') || n.includes('走')) {
-                walkAct = act;
-              } else if (n.includes('hello') || n.includes('wave') || n.includes('greet') || n.includes('gesture') || n.includes('手勢') || n.includes('個人化')) {
-                helloAct = act;
-              }
+              const act = allActs[idx];
+              if (n.includes('casual') || n.includes('休閒')) casualWalk = act;
+              else if (n.includes('hello') || n.includes('wave') || n.includes('gesture') || n.includes('手勢') || n.includes('個人化')) hello = act;
+              else if (n.includes('sprint') || n.includes('dash') || n.includes('lean') || n.includes('衝刺') || n.includes('前傾')) sprint = act;
+              else if (n.includes('swim') || n.includes('游')) swim = act;
+              else if (n.includes('ladder') || n.includes('梯')) climbLadder = act;
+              else if (n.includes('hang') || n.includes('push') || n.includes('懸掛') || n.includes('腳推')) wallHang = act;
+              else if (n.includes('climb') || n.includes('攀爬') || n.includes('四肢')) climbWall = act;
+              else if (n.includes('jump') || n.includes('drop') || n.includes('跳')) jumpDown = act;
+              else if (n.includes('run') || n.includes('奔跑')) run = act;
+              else if (n.includes('walk') || n.includes('走路')) walk = act;
             });
 
-            // 若名稱為系統編號，依 Meshy 順序自動補齊 (0:手勢, 1:衝刺, 2:奔跑, 3:走路)
-            const allActs = gltf.animations.map(c => mixer.clipAction(c));
-            if (!helloAct && allActs.length >= 4) helloAct = allActs[0];
-            if (!sprintAct && allActs.length >= 4) sprintAct = allActs[1];
-            if (!runAct) runAct = allActs[2] || allActs[0];
-            if (!walkAct) walkAct = allActs[3] || runAct;
+            // 若有 11 個動作且名稱無法辨識，依截圖順序精準補齊
+            if (allActs.length >= 11) {
+              if (!casualWalk)  casualWalk  = allActs[0];
+              if (!hello)       hello       = allActs[1];
+              if (!sprint)      sprint      = allActs[2];
+              if (!swim)        swim        = allActs[4];
+              if (!climbWall)   climbWall   = allActs[5];
+              if (!run)         run         = allActs[6];
+              if (!jumpDown)    jumpDown    = allActs[7];
+              if (!climbLadder) climbLadder = allActs[8];
+              if (!wallHang)    wallHang    = allActs[9];
+              if (!walk)        walk        = allActs[10];
+            } else {
+              // 兼容少數動作模型 (如 apple.glb)
+              if (!walk) walk = allActs[0];
+              if (!run) run = allActs[0];
+            }
 
-            walkAct.play();
-            walkAct.paused = true; // 預設站立不動
+            const defaultAct = casualWalk || walk || run;
+            defaultAct.play();
+            defaultAct.paused = true;
+
             animData[key] = {
               mixer,
-              walk: walkAct,
-              run: runAct,
-              sprint: sprintAct || runAct,
-              hello: helloAct,
-              current: walkAct
+              casualWalk:  casualWalk  || walk || run,
+              walk:        walk        || casualWalk || run,
+              run:         run         || walk,
+              sprint:      sprint      || run || walk,
+              hello:       hello,
+              swim:        swim        || walk,
+              climbLadder: climbLadder || walk,
+              climbWall:   climbWall   || climbLadder || walk,
+              wallHang:    wallHang    || climbWall || walk,
+              jumpDown:    jumpDown    || run,
+              current:     defaultAct
             };
           }
         },
@@ -670,7 +768,7 @@
     loadCharacter('chloe', 'chloe.glb');
     loadCharacter('apple', 'apple.glb');
 
-    function fadeToAction(data, nextAction, duration = 0.18) {
+    function fadeToAction(data, nextAction, duration = 0.16) {
       if (!nextAction) return;
       nextAction.paused = false;
       if (data.current === nextAction) return;
@@ -692,7 +790,7 @@
     };
 
     // ==========================================
-    // 6. 360度虛擬方向桿 + 三動作按鈕 + 鍵盤控制
+    // 6. 360度虛擬方向桿 + 三動作按鈕 + 鍵盤
     // ==========================================
     const joyVector = { x: 0, y: 0 };
     const keyInput = { up: false, down: false, left: false, right: false, shift: false };
@@ -742,7 +840,6 @@
     joyZone.addEventListener('pointerup', resetJoy);
     joyZone.addEventListener('pointercancel', resetJoy);
 
-    // 跳躍鍵
     const jumpBtn = document.getElementById('btn-jump');
     jumpBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -752,9 +849,9 @@
     jumpBtn.addEventListener('pointerup', () => jumpBtn.classList.remove('pressed'));
     jumpBtn.addEventListener('pointercancel', () => jumpBtn.classList.remove('pressed'));
 
-    // 衝刺鍵 (按住持續衝刺，輕點也會自動衝刺 1.2 秒！)
     const sprintBtn = document.getElementById('btn-sprint');
     function triggerSprintStart() {
+      if (climbMode !== 'none') return;
       sprintBtnHeld = true;
       sprintBoostTimer = 1.2;
       helloTimer = 0;
@@ -771,9 +868,9 @@
     sprintBtn.addEventListener('pointerup', endSprintBtn);
     sprintBtn.addEventListener('pointercancel', endSprintBtn);
 
-    // Hello 打招呼鍵
     const helloBtn = document.getElementById('btn-hello');
     function triggerHello() {
+      if (climbMode !== 'none') return;
       helloTimer = 2.2;
       sprintBoostTimer = 0;
       sfxHello();
@@ -789,7 +886,6 @@
     helloBtn.addEventListener('pointerup', () => helloBtn.classList.remove('pressed'));
     helloBtn.addEventListener('pointercancel', () => helloBtn.classList.remove('pressed'));
 
-    // 鍵盤支援 (Shift=衝刺, H=Hello, Space=跳躍)
     window.addEventListener('keydown', (e) => {
       if (['ArrowUp', 'KeyW'].includes(e.code)) keyInput.up = true;
       if (['ArrowDown', 'KeyS'].includes(e.code)) keyInput.down = true;
@@ -811,11 +907,15 @@
     });
 
     // ==========================================
-    // 7. 物理移動與四動作主迴圈
+    // 7. 物理移動、攀爬狀態機與主迴圈
     // ==========================================
     let velY = 0;
     let isGrounded = true;
     let isSwimming = false;
+    let climbMode = 'none'; // 'none' | 'ladder' | 'wall'
+    let activeLadder = null;
+    let climbCooldown = 0;
+    let climbSoundTimer = 0;
     let walkTime = 0;
     let rippleTimer = 0;
     let dashParticleTimer = 0;
@@ -823,6 +923,22 @@
     const statusBadge = document.getElementById('status-badge');
 
     function triggerJump() {
+      if (climbMode === 'wall' || climbMode === 'ladder') {
+        // 從牆上或梯上帥氣跳下！
+        climbMode = 'none';
+        activeLadder = null;
+        climbCooldown = 0.6;
+        velY = 9.5;
+        playerContainer.position.z += 0.9; // 往後彈離牆面
+        playerContainer.rotation.y = 0;    // 面向鏡頭跳下
+        isGrounded = false;
+        squashY = 1.3;
+        sfxJump();
+        showPopText('🤸 帥氣跳落!', '#ffa502');
+        statusBadge.textContent = '🤸 從高處帥氣跳下！';
+        spawnBurst(playerContainer.position.x, playerContainer.position.y + 0.5, playerContainer.position.z, 0xffffff, 12, 4.5);
+        return;
+      }
       if (isGrounded || isSwimming) {
         velY = isSwimming ? 9.0 : 11.2;
         isGrounded = false;
@@ -839,6 +955,7 @@
       requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
+      if (climbCooldown > 0) climbCooldown -= delta;
 
       if (Math.abs(targetZoomDelta) > 0.05) {
         const step = targetZoomDelta * 0.18;
@@ -865,101 +982,191 @@
       const clampedMag = Math.min(1, mag);
       const isInputMoving = mag > 0.12;
 
-      if (isInputMoving) helloTimer = 0; // 推動方向桿立刻結束打招呼
+      if (isInputMoving) helloTimer = 0;
       if (helloTimer > 0) helloTimer -= delta;
       if (sprintBoostTimer > 0) sprintBoostTimer -= delta;
 
-      const isSprinting = (sprintBtnHeld || keyInput.shift || sprintBoostTimer > 0) && !isSwimming;
+      const isSprinting = (sprintBtnHeld || keyInput.shift || sprintBoostTimer > 0) && !isSwimming && climbMode === 'none';
       const isMoving = isInputMoving || isSprinting;
 
-      if (isMoving) {
-        let moveAngle = playerContainer.rotation.y;
-        if (isInputMoving) {
-          const camAngle = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
-          const inputAngle = Math.atan2(moveX, moveZ);
-          moveAngle = camAngle + inputAngle;
+      // ==========================================
+      // 狀態 A：爬木梯模式 (慢速爬梯)
+      // ==========================================
+      if (climbMode === 'ladder' && activeLadder) {
+        const climbInput = -moveZ; // 往上推方向桿 = 往上爬
+        playerContainer.position.x = activeLadder.x;
+        playerContainer.position.z = activeLadder.z + 0.35;
+        playerContainer.rotation.y = Math.PI; // 面向木梯
+        velY = 0;
 
-          let diff = moveAngle - playerContainer.rotation.y;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          playerContainer.rotation.y += diff * Math.min(1, delta * 14);
+        if (Math.abs(climbInput) > 0.15) {
+          playerContainer.position.y += climbInput * 2.8 * delta;
+          climbSoundTimer += delta;
+          if (climbSoundTimer > 0.32) { sfxClimbTick(); climbSoundTimer = 0; }
         }
 
-        // 速度分級：衝刺 > 奔跑 > 走路 > 游水
-        let speed = 3.8;
-        if (isSwimming) speed = 4.2 * clampedMag;
-        else if (isSprinting) speed = 11.8;
-        else if (clampedMag > 0.65) speed = 7.4 * clampedMag;
-        else speed = 4.5 * clampedMag;
+        // 爬到頂部自動踏上樹頂！
+        if (playerContainer.position.y >= activeLadder.topY - 0.2) {
+          playerContainer.position.set(activeLadder.landX, activeLadder.topY + 0.1, activeLadder.landZ);
+          climbMode = 'none'; activeLadder = null; climbCooldown = 0.6;
+          showPopText('🌳 爬上樹頂啦!', '#2ed573');
+          statusBadge.textContent = '🌳 成功爬上大樹頂！按跳躍可以帥氣跳落！';
+        } else if (playerContainer.position.y <= 0 && climbInput < -0.15) {
+          playerContainer.position.y = 0;
+          climbMode = 'none'; activeLadder = null; climbCooldown = 0.5;
+        }
+      }
+      // ==========================================
+      // 狀態 B：彩色攀石牆模式 (向左攀爬 / 懸掛腳推)
+      // ==========================================
+      else if (climbMode === 'wall') {
+        const climbUp = -moveZ;
+        const climbSide = moveX;
+        playerContainer.position.z = wallFrontZ + 0.45;
+        playerContainer.rotation.y = Math.PI; // 面向攀石牆
+        velY = 0;
 
-        playerContainer.position.x += Math.sin(moveAngle) * speed * delta;
-        playerContainer.position.z += Math.cos(moveAngle) * speed * delta;
+        if (Math.hypot(climbUp, climbSide) > 0.15) {
+          playerContainer.position.y += climbUp * 2.6 * delta;
+          playerContainer.position.x += climbSide * 2.6 * delta;
+          playerContainer.position.x = THREE.MathUtils.clamp(playerContainer.position.x, WALL.x - WALL.width / 2 + 0.5, WALL.x + WALL.width / 2 - 0.5);
+          climbSoundTimer += delta;
+          if (climbSoundTimer > 0.35) { sfxClimbTick(); climbSoundTimer = 0; }
+        }
 
-        // 衝刺加速粒子尾跡
-        if (isSprinting && isGrounded) {
-          dashParticleTimer += delta;
-          if (dashParticleTimer > 0.08) {
-            spawnBurst(playerContainer.position.x, playerContainer.position.y + 0.3, playerContainer.position.z, 0xffeaa7, 3, 2.5);
-            dashParticleTimer = 0;
+        // 爬到牆頂踏上平台
+        if (playerContainer.position.y >= WALL.height - 0.1) {
+          playerContainer.position.set(playerContainer.position.x, WALL.height + 0.35, WALL.z);
+          climbMode = 'none'; climbCooldown = 0.6;
+          showPopText('🧗 登頂成功!', '#ffa502');
+          statusBadge.textContent = '🏆 爬上攀石牆頂了！按跳躍可以從牆上跳下！';
+        } else if (playerContainer.position.y <= 0 && climbUp < -0.15) {
+          playerContainer.position.y = 0;
+          climbMode = 'none'; climbCooldown = 0.5;
+        }
+      }
+      // ==========================================
+      // 狀態 C：一般地面移動 / 游泳 / 跳躍
+      // ==========================================
+      else {
+        if (isMoving) {
+          let moveAngle = playerContainer.rotation.y;
+          if (isInputMoving) {
+            const camAngle = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
+            const inputAngle = Math.atan2(moveX, moveZ);
+            moveAngle = camAngle + inputAngle;
+
+            let diff = moveAngle - playerContainer.rotation.y;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            playerContainer.rotation.y += diff * Math.min(1, delta * 14);
+          }
+
+          let speed = 3.2;
+          if (isSwimming) speed = 4.4 * clampedMag;
+          else if (isSprinting) speed = 11.8;
+          else if (clampedMag > 0.72) speed = 7.6 * clampedMag;
+          else if (clampedMag > 0.38) speed = 4.8 * clampedMag;
+          else speed = 2.8 * clampedMag;
+
+          playerContainer.position.x += Math.sin(moveAngle) * speed * delta;
+          playerContainer.position.z += Math.cos(moveAngle) * speed * delta;
+
+          if (isSprinting && isGrounded) {
+            dashParticleTimer += delta;
+            if (dashParticleTimer > 0.08) {
+              spawnBurst(playerContainer.position.x, playerContainer.position.y + 0.3, playerContainer.position.z, 0xffeaa7, 3, 2.5);
+              dashParticleTimer = 0;
+            }
           }
         }
-      }
 
-      const distToLake = Math.hypot(playerContainer.position.x - LAKE.x, playerContainer.position.z - LAKE.z);
-      const wasSwimming = isSwimming;
-      isSwimming = (distToLake < LAKE.radius - 0.3) && (playerContainer.position.y <= 0.15);
-
-      if (isSwimming && !wasSwimming) {
-        sfxSplash();
-        showPopText('💦 撲通游水!', '#1e90ff');
-        spawnRipple(playerContainer.position.x, playerContainer.position.z);
-        spawnBurst(playerContainer.position.x, 0.2, playerContainer.position.z, 0x70a1ff, 18, 6.5);
-        statusBadge.textContent = '🏊 正在藍色湖泊中快樂游水！';
-      }
-
-      let floorY = 0;
-      let landedPlatform = null;
-      for (const p of platforms) {
-        const distP = Math.hypot(playerContainer.position.x - p.x, playerContainer.position.z - p.z);
-        if (distP < p.radius && playerContainer.position.y >= p.topY - 0.6) {
-          if (p.topY > floorY) { floorY = p.topY; landedPlatform = p; }
-        }
-      }
-
-      const wasGrounded = isGrounded;
-      if (isSwimming) {
-        velY = Math.max(velY - 12 * delta, -2);
-        playerContainer.position.y += velY * delta;
-        if (playerContainer.position.y < -0.55) { playerContainer.position.y = -0.55; velY = 0; }
-        isGrounded = false;
-      } else {
-        velY -= 26 * delta;
-        playerContainer.position.y += velY * delta;
-
-        if (playerContainer.position.y <= floorY) {
-          playerContainer.position.y = floorY;
-          if (landedPlatform && landedPlatform.isBouncy) {
-            velY = 17.5;
-            isGrounded = false;
-            squashY = 1.55;
-            sfxBoing();
-            showPopText('🍄 BOING!!', '#ff4757');
-            spawnBurst(playerContainer.position.x, floorY, playerContainer.position.z, 0xff4757, 20, 7.5);
-            statusBadge.textContent = '🚀 彈跳蘑菇發射！飛上大樹啦！';
-          } else {
-            if (!wasGrounded && velY < -6) squashY = 0.68;
-            velY = 0;
-            isGrounded = true;
-            if (floorY >= 2.2) statusBadge.textContent = '🌳 好厲害！你跳上大樹頂了！';
-            else if (wasSwimming) statusBadge.textContent = '🌿 回到草地上了！';
+        // 偵測是否觸碰木梯 (開始爬梯)
+        if (climbCooldown <= 0 && moveZ < -0.25) {
+          for (const lad of ladders) {
+            if (Math.hypot(playerContainer.position.x - lad.x, playerContainer.position.z - lad.z) < 1.15 && playerContainer.position.y < lad.topY - 0.5) {
+              climbMode = 'ladder';
+              activeLadder = lad;
+              statusBadge.textContent = '🪜 正在爬木梯！繼續往上推方向桿！';
+              break;
+            }
           }
-        } else {
+        }
+
+        // 偵測是否觸碰攀石牆正面 (開始攀石)
+        if (climbMode === 'none' && climbCooldown <= 0 && moveZ < -0.25) {
+          const onWallX = Math.abs(playerContainer.position.x - WALL.x) < WALL.width / 2 - 0.2;
+          const onWallZ = Math.abs(playerContainer.position.z - (wallFrontZ + 0.45)) < 0.85;
+          if (onWallX && onWallZ && playerContainer.position.y < WALL.height - 0.4) {
+            climbMode = 'wall';
+            showPopText('🧗 開始攀石!', '#2ed573');
+            statusBadge.textContent = '🧗 攀石中！推動方向桿上下左右爬，按跳躍可跳下！';
+          }
+        }
+
+        // 湖泊游泳判定
+        const distToLake = Math.hypot(playerContainer.position.x - LAKE.x, playerContainer.position.z - LAKE.z);
+        const wasSwimming = isSwimming;
+        isSwimming = (distToLake < LAKE.radius - 0.3) && (playerContainer.position.y <= 0.15);
+
+        if (isSwimming && !wasSwimming) {
+          sfxSplash();
+          showPopText('💦 撲通游水!', '#1e90ff');
+          spawnRipple(playerContainer.position.x, playerContainer.position.z);
+          spawnBurst(playerContainer.position.x, 0.2, playerContainer.position.z, 0x70a1ff, 18, 6.5);
+          statusBadge.textContent = '🏊 正在藍色湖泊中快樂游水！';
+        }
+
+        // 平台高度判定 (圓形樹頂 + 矩形攀石牆頂)
+        let floorY = 0;
+        let landedPlatform = null;
+        for (const p of platforms) {
+          let onPlat = false;
+          if (p.type === 'circle') {
+            onPlat = Math.hypot(playerContainer.position.x - p.x, playerContainer.position.z - p.z) < p.radius;
+          } else if (p.type === 'box') {
+            onPlat = playerContainer.position.x >= p.minX && playerContainer.position.x <= p.maxX &&
+                     playerContainer.position.z >= p.minZ && playerContainer.position.z <= p.maxZ;
+          }
+          if (onPlat && playerContainer.position.y >= p.topY - 0.6) {
+            if (p.topY > floorY) { floorY = p.topY; landedPlatform = p; }
+          }
+        }
+
+        const wasGrounded = isGrounded;
+        if (isSwimming) {
+          velY = Math.max(velY - 12 * delta, -2);
+          playerContainer.position.y += velY * delta;
+          if (playerContainer.position.y < -0.45) { playerContainer.position.y = -0.45; velY = 0; }
           isGrounded = false;
+        } else {
+          velY -= 26 * delta;
+          playerContainer.position.y += velY * delta;
+
+          if (playerContainer.position.y <= floorY) {
+            playerContainer.position.y = floorY;
+            if (landedPlatform && landedPlatform.isBouncy) {
+              velY = 17.5;
+              isGrounded = false;
+              squashY = 1.55;
+              sfxBoing();
+              showPopText('🍄 BOING!!', '#ff4757');
+              spawnBurst(playerContainer.position.x, floorY, playerContainer.position.z, 0xff4757, 20, 7.5);
+              statusBadge.textContent = '🚀 彈跳蘑菇發射！飛上大樹啦！';
+            } else {
+              if (!wasGrounded && velY < -6) squashY = 0.68;
+              velY = 0;
+              isGrounded = true;
+              if (wasSwimming) statusBadge.textContent = '🌿 回到草地上了！';
+            }
+          } else {
+            isGrounded = false;
+          }
         }
       }
 
       // ==========================================
-      // 8. 智慧切換四大動作 (Hello / 衝刺 / 奔跑 / 走路)
+      // 8. 智慧切換 11 種動畫狀態
       // ==========================================
       squashY += (1.0 - squashY) * Math.min(1, delta * 12);
       const squashXZ = 1 / Math.sqrt(squashY);
@@ -970,34 +1177,52 @@
         activeChar.scale.set(squashXZ, squashY, squashXZ);
 
         if (activeAnim) {
-          if (helloTimer > 0 && activeAnim.hello) {
+          if (climbMode === 'ladder') {
+            fadeToAction(activeAnim, activeAnim.climbLadder, 0.15);
+            activeAnim.climbLadder.paused = Math.abs(moveZ) < 0.15;
+            activeAnim.climbLadder.timeScale = moveZ < 0 ? 1.15 : -1.0;
+          } else if (climbMode === 'wall') {
+            if (isInputMoving) {
+              fadeToAction(activeAnim, activeAnim.climbWall, 0.15);
+              activeAnim.climbWall.timeScale = 1.15;
+            } else {
+              fadeToAction(activeAnim, activeAnim.wallHang, 0.2);
+              activeAnim.wallHang.timeScale = 0.85;
+            }
+          } else if (helloTimer > 0 && activeAnim.hello) {
             fadeToAction(activeAnim, activeAnim.hello, 0.15);
             activeAnim.hello.timeScale = 1.0;
           } else if (isSwimming) {
-            fadeToAction(activeAnim, activeAnim.walk, 0.2);
-            activeAnim.walk.timeScale = isInputMoving ? 0.9 : 0.4;
+            fadeToAction(activeAnim, activeAnim.swim, 0.2);
+            activeAnim.swim.timeScale = isInputMoving ? 1.1 : 0.45;
+          } else if (!isGrounded && (velY < -2 || playerContainer.position.y > 0.6)) {
+            // 跳躍或從牆/樹上落下 -> 從牆上跳下動畫
+            fadeToAction(activeAnim, activeAnim.jumpDown, 0.12);
+            activeAnim.jumpDown.timeScale = 1.0;
           } else if (isSprinting) {
             fadeToAction(activeAnim, activeAnim.sprint, 0.12);
-            activeAnim.sprint.timeScale = 1.35;
+            activeAnim.sprint.timeScale = 1.3;
           } else if (isInputMoving) {
-            if (clampedMag > 0.65) {
-              fadeToAction(activeAnim, activeAnim.run, 0.18);
-              activeAnim.run.timeScale = 0.85 + clampedMag * 0.35;
+            if (clampedMag > 0.72) {
+              fadeToAction(activeAnim, activeAnim.run, 0.16);
+              activeAnim.run.timeScale = 0.9 + clampedMag * 0.3;
+            } else if (clampedMag > 0.38) {
+              fadeToAction(activeAnim, activeAnim.walk, 0.16);
+              activeAnim.walk.timeScale = 0.85 + clampedMag * 0.4;
             } else {
-              fadeToAction(activeAnim, activeAnim.walk, 0.18);
-              activeAnim.walk.timeScale = 0.75 + clampedMag * 0.6;
+              fadeToAction(activeAnim, activeAnim.casualWalk, 0.16);
+              activeAnim.casualWalk.timeScale = 0.9;
             }
           } else {
-            // 靜止不動時暫停在站姿
             if (activeAnim.current) activeAnim.current.paused = true;
           }
           activeAnim.mixer.update(delta);
         }
 
+        // 水波紋與靜態角色(蘋果人)備用動態
         if (isSwimming) {
-          activeChar.rotation.x += (0.55 - activeChar.rotation.x) * 0.15;
-          activeChar.position.y = Math.sin(elapsed * 5.5) * 0.1;
-          activeChar.rotation.z = Math.sin(elapsed * 6.5) * 0.14;
+          activeChar.position.y = Math.sin(elapsed * 5.5) * 0.08;
+          if (!activeAnim) activeChar.rotation.x += (0.55 - activeChar.rotation.x) * 0.15;
           rippleTimer += delta;
           if (rippleTimer > (isMoving ? 0.22 : 0.65)) {
             spawnRipple(playerContainer.position.x, playerContainer.position.z);
@@ -1005,7 +1230,7 @@
           }
         } else {
           activeChar.rotation.x += (0 - activeChar.rotation.x) * 0.2;
-          if (isMoving && isGrounded && !activeAnim) {
+          if (isMoving && isGrounded && !activeAnim && climbMode === 'none') {
             walkTime += delta * (isSprinting ? 18 : 13);
             activeChar.position.y = Math.abs(Math.sin(walkTime)) * 0.22;
             activeChar.rotation.z = Math.sin(walkTime) * 0.13;
@@ -1016,6 +1241,7 @@
         }
       }
 
+      // 更新粒子與水波紋
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.life -= delta;
@@ -1035,6 +1261,7 @@
         if (r.age > 0.75) { scene.remove(r.mesh); ripples.splice(i, 1); }
       }
 
+      // 收集星星判定
       stars.forEach(s => {
         if (!s.collected) {
           const dist = Math.hypot(
@@ -1042,7 +1269,7 @@
             (playerContainer.position.y + 0.9) - s.mesh.position.y,
             playerContainer.position.z - s.mesh.position.z
           );
-          if (dist < 1.45) {
+          if (dist < 1.55) {
             s.collected = true;
             s.mesh.visible = false;
             collectedCount++;
@@ -1050,9 +1277,9 @@
             document.getElementById('score-box').textContent = `⭐ ${collectedCount}/${stars.length}`;
             if (collectedCount === stars.length) {
               sfxWin();
-              triggerHello(); // 收集完畢自動揮手慶祝！
+              if (climbMode === 'none') triggerHello();
               showPopText('🎉 全部收集完成!!', '#ffa502');
-              statusBadge.textContent = '🏆 恭喜！你是森林大冒險冠軍！';
+              statusBadge.textContent = '🏆 恭喜！你是森林攀爬大冒險冠軍！';
             } else {
               sfxStar();
               showPopText('⭐ +1 好棒!', '#ffa502');
@@ -1061,9 +1288,10 @@
         }
       });
 
+      // 相機平滑跟隨
       const targetCamFocus = new THREE.Vector3(
         playerContainer.position.x,
-        playerContainer.position.y + 1.2,
+        playerContainer.position.y + 1.3,
         playerContainer.position.z
       );
       const camOffset = camera.position.clone().sub(controls.target);
