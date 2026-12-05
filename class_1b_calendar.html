@@ -1102,7 +1102,14 @@
       </div>
       <div class="modal-body">
         <div style="font-size:13px; font-weight:700; line-height:1.5; color:#334155;">
-          已內建 1B 班專屬 <strong>Cloudflare AI 中轉站</strong>，全班家長無需輸入任何 API Key 即可直接使用 AI 讀通告。如需更換中轉站網址，可在此修改：
+          已內建 1B 班專屬 <strong>Google 美國伺服器 AI 中轉站</strong>，香港家長免開 VPN、無需輸入任何 API Key 即可直接使用 AI 讀通告。如需更換中轉站網址，可在此修改：
+        </div>
+        <div>
+          <label class="form-label" for="modalProxyUrlInput">
+            <span>中轉站網址 (Web App URL)</span>
+            <span class="form-hint" style="color:#059669;">✅ 已自動接通</span>
+          </label>
+          <input type="url" id="modalProxyUrlInput" class="form-input" placeholder="https://script.google.com/macros/s/.../exec" />
         </div>
         <div>
           <label class="form-label" for="modalProxyUrlInput">
@@ -1159,8 +1166,8 @@
       // 1. 安全儲存層（try/catch localStorage + 自動記憶體備援）
       // =======================================================================
       const STORAGE_KEY = 'class_1b_2026_2027_calendar_v6';
-      const DEFAULT_AI_PROXY_URL = 'https://class-1b-ai.cat123teacher-f98.workers.dev/';
-      const PROXY_URL_STORAGE = 'class_1b_ai_proxy_url_v1';
+      const DEFAULT_AI_PROXY_URL = 'https://script.google.com/macros/s/AKfycby5w8EwLf0Pwp3B5GC_glXHc2H-ysF-QTYAFp4cuhEN52c6TF9xlf_FdpbDntN38WMx/exec';
+      const PROXY_URL_STORAGE = 'class_1b_ai_proxy_url_v2';
       let memoryStore = null;
       let memoryProxyUrl = DEFAULT_AI_PROXY_URL;
 
@@ -2177,14 +2184,16 @@
           };
 
           const proxyUrl = safeLoadProxyUrl();
+          const isGasProxy = proxyUrl.indexOf('script.google.com') !== -1;
           const res = await fetchWithBackoff(proxyUrl, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            redirect: 'follow',
+            headers: { 'Content-Type': isGasProxy ? 'text/plain;charset=utf-8' : 'application/json' },
             body: JSON.stringify(payload)
           }, 2);
 
           const json = await res.json();
-          if (!res.ok) {
+          if (!res.ok || (json && json.error)) {
             const errMsg = (json && json.error && (json.error.message || json.error))
               ? (json.error.message || json.error)
               : ('HTTP ' + res.status);
