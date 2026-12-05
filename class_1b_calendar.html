@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>1B班 2026-2027 快樂日曆</title>
+  <!-- 手機主畫面 App 圖示與名稱設定（支援 iPhone Safari 與 Android Chrome） -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="1B班日曆" />
+  <meta name="application-name" content="1B班日曆" />
+  <meta name="theme-color" content="#FFF4CC" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.jpg?v=2" />
+  <link rel="icon" type="image/jpeg" href="icon.jpg?v=2" />
+  <link id="appManifest" rel="manifest" href="" />
   <style>
     /* =========================================================================
        1. 全域滿版設定與卡通動畫風格變數（零外部 CDN 依賴，100% 沙盒可預覽）
@@ -2815,8 +2824,37 @@
         });
       }
 
+      // =======================================================================
+      // 13. 動態生成 1B 班可愛貓咪 App 主畫面圖示 (512x512 PNG + Manifest)
+      // =======================================================================
+      // 13. 設定 Android / PWA Web App Manifest（使用自訂相片 icon.jpg）
+      // =======================================================================
+      function setupAppManifest() {
+        try {
+          const iconUrl = new URL('icon.jpg?v=2', window.location.href).href;
+          const manifestObj = {
+            name: '1B班 2026-2027 快樂日曆',
+            short_name: '1B班日曆',
+            start_url: window.location.href,
+            display: 'standalone',
+            background_color: '#FFFDF5',
+            theme_color: '#FFF4CC',
+            icons: [
+              { src: iconUrl, sizes: '192x192', type: 'image/jpeg' },
+              { src: iconUrl, sizes: '512x512', type: 'image/jpeg' }
+            ]
+          };
+          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+          const manifestLink = document.getElementById('appManifest');
+          if (manifestLink) manifestLink.setAttribute('href', URL.createObjectURL(manifestBlob));
+        } catch (err) {
+          console.warn('設定主畫面 Manifest 失敗：', err);
+        }
+      }
+
       // 啟動應用程式
       function init() {
+        setupAppManifest();
         events = loadLocalEvents();
         initMonthSelect();
         bindEvents();
