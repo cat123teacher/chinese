@@ -1440,10 +1440,24 @@
       function saveLocalEvents() {
         memoryStore = events;
         try {
+          // 自動清理先前舊版本殘留的本機暫存，釋放 iPhone Safari 5MB 空間
+          for (let i = localStorage.length - 1; i >= 0; i--) {
+            const k = localStorage.key(i);
+            if (k && k.indexOf('class_1b_') === 0 && k !== STORAGE_KEY) {
+              localStorage.removeItem(k);
+            }
+          }
           localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
         } catch (err) {
-          console.warn('本機儲存空間不足，已保留於記憶體並持續同步至雲端：', err);
-          showToast('本機空間較滿，事項將直接同步至雲端！', '⚠️');
+          // 若附件較多超過 5MB，改存不含大型圖片的輕量文字版於本機（完整附件由 Google Drive 雲端保存）
+          try {
+            const liteEvents = events.map(function (ev) {
+              return Object.assign({}, ev, { attachments: [] });
+            });
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(liteEvents));
+          } catch (liteErr) {
+            console.warn('本機空間已滿，改以記憶體與雲端同步運作：', liteErr);
+          }
         }
       }
 
@@ -1470,17 +1484,17 @@
           if (data.isNew || !Array.isArray(data.events)) {
             // 雲端尚未建立資料庫：若本機有真實事項則自動上傳初始化
             if (!isSampleOnly && events.length > 0) {
-              await pushToCloud(false);
+              await pushToCloud(true);
             }
           } else if (data.events.length === 0 && !isSampleOnly && events.length > 0) {
             // 雲端為空陣列但本機有真實資料時，同步上傳本機資料
-            await pushToCloud(false);
+            await pushToCloud(true);
           } else if (data.events.length > 0 || !isSampleOnly) {
             events = data.events;
             isSampleOnly = false;
             saveLocalEvents();
             renderAll();
-            if (showFeedback) showToast('已從雲端同步最新 1B 班日曆！', '☁️');
+            if (showFeedback) showToast('☁️ 已同步最新雲端日曆（共 ' + events.length + ' 項）', '☁️');
           }
         } catch (err) {
           console.error('雲端讀取失敗：', err);
@@ -1507,7 +1521,7 @@
             const errMsg = (data && data.error && data.error.message) ? data.error.message : '雲端寫入失敗';
             throw new Error(errMsg);
           }
-          if (showFeedback) showToast('☁️ 已成功同步至全班雲端！', '☁️');
+          if (showFeedback) showToast('☁️ 已成功同步至全班雲端（共 ' + events.length + ' 項）！', '☁️');
         } catch (err) {
           console.error('雲端寫入失敗：', err);
           showToast('雲端同步失敗（請檢查 Apps Script 授權）：' + err.message, '⚠️');
@@ -2098,7 +2112,7 @@
             const img = new Image();
             img.onerror = function () { reject(new Error('圖片格式不支援')); };
             img.onload = function () {
-              const maxEdge = 1280;
+              const maxEdge = 1000;
               let w = img.width;
               let h = img.height;
               if (w > maxEdge || h > maxEdge) {
@@ -2117,7 +2131,7 @@
               ctx.fillStyle = '#FFFFFF';
               ctx.fillRect(0, 0, w, h);
               ctx.drawImage(img, 0, 0, w, h);
-              const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.68);
               resolve({
                 name: file.name || 'image.jpg',
                 type: 'image/jpeg',
@@ -2808,7 +2822,7 @@
         bindEvents();
         renderAll();
         // 背景自動從 Google Drive 雲端同步全班最新事項
-        syncFromCloud(false);
+        syncFromCloud(true);
       }
 
       init();
