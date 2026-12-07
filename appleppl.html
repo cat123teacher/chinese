@@ -6,7 +6,7 @@
   <title>3D 森林山坡大冒險：Chloe & 蘋果人</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #9fd3c7; font-family: "Microsoft JhengHei", "PingFang HK", sans-serif; touch-action: none; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #bfe3e8; font-family: "Microsoft JhengHei", "PingFang HK", sans-serif; touch-action: none; }
     #top-bar { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; gap: 8px; }
     .panel { background: rgba(255, 255, 255, 0.94); padding: 6px 10px; border-radius: 22px; box-shadow: 0 3px 10px rgba(0,0,0,0.16); pointer-events: auto; display: flex; gap: 6px; align-items: center; }
     .char-btn { border: 2px solid #e0e0e0; background: #fff; border-radius: 16px; padding: 6px 12px; font-size: 15px; font-weight: bold; cursor: pointer; transition: transform 0.12s; color: #333; white-space: nowrap; }
@@ -38,7 +38,6 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 </head>
 <body>
@@ -54,7 +53,7 @@
       <button class="icon-btn" onclick="zoomCamera(3.5)" title="縮小">➖</button>
     </div>
   </div>
-  <div id="status-badge">⛰️ 沿著山坡小徑奔跑！樹影、湖泊、攀石牆與魔法蘑菇等你探索！</div>
+  <div id="status-badge">☀️ 晴朗藍天山坡大冒險！沿小徑奔跑、爬木梯、攀石與落湖游水！</div>
   <div id="fx-pop">BOING!</div>
   <div id="joystick-zone"><div id="joystick-base"><div id="joystick-knob"></div></div></div>
   <div id="action-pad">
@@ -102,12 +101,13 @@
     const fxPopEl = document.getElementById('fx-pop');
     function showPopText(text, color = '#ff4757') { fxPopEl.textContent = text; fxPopEl.style.textShadow = `0 4px 0 ${color}, 0 8px 18px rgba(0,0,0,0.35)`; fxPopEl.classList.remove('pop-anim'); void fxPopEl.offsetWidth; fxPopEl.classList.add('pop-anim'); }
 
-    // 2. 場景、HDRI 與動態跟隨太陽樹影
+    // 2. 場景、程式化晴朗藍天漸層穹頂與漂浮白雲 (方案 A)
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xaed9e0);
-    scene.fog = new THREE.FogExp2(0xb8d8d0, 0.014);
+    scene.background = new THREE.Color(0xc5e6e8);
+    // 霧氣顏色與天空地平線完全一致，自然融合遠處山巒
+    scene.fog = new THREE.FogExp2(0xc5e6e8, 0.0135);
 
-    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 160);
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 220);
     camera.position.set(0, 9, 15);
 
     const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
@@ -117,26 +117,63 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.96;
+    renderer.toneMappingExposure = 1.05;
     document.body.appendChild(renderer.domElement);
 
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    pmremGenerator.compileEquirectangularShader();
-    new THREE.RGBELoader().setDataType(THREE.UnsignedByteType).load('forest.hdr', (texture) => {
-      texture.mapping = THREE.EquirectangularReflectionMapping;
-      scene.background = texture;
-      scene.environment = pmremGenerator.fromEquirectangular(texture).texture;
-      pmremGenerator.dispose();
-    }, undefined, (err) => console.warn('forest.hdr 未找到:', err));
+    // 2.1 漸層藍天天空穹頂 (Sky Dome)
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 2; skyCanvas.height = 256;
+    const sCtx = skyCanvas.getContext('2d');
+    const skyGrad = sCtx.createLinearGradient(0, 0, 0, 256);
+    skyGrad.addColorStop(0.0, '#2e86de');  // 天頂深晴藍
+    skyGrad.addColorStop(0.35, '#70c1f5'); // 中段亮天藍
+    skyGrad.addColorStop(0.54, '#c5e6e8'); // 地平線與霧氣無縫接軌
+    skyGrad.addColorStop(1.0, '#c5e6e8');
+    sCtx.fillStyle = skyGrad; sCtx.fillRect(0, 0, 2, 256);
+    const skyTex = new THREE.CanvasTexture(skyCanvas);
+    skyTex.encoding = THREE.sRGBEncoding;
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(160, 24, 16),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
+    );
+    scene.add(skyDome);
+
+    // 柔和太陽發光球
+    const sunDisc = new THREE.Mesh(
+      new THREE.SphereGeometry(5.5, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfff8dc, fog: false })
+    );
+    sunDisc.position.set(78, 88, 55);
+    scene.add(sunDisc);
+
+    // 2.2 漂浮立體白雲群
+    const clouds = [];
+    const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xdff2ff, emissiveIntensity: 0.35, fog: false });
+    const puffGeo = new THREE.SphereGeometry(1, 10, 8);
+    for (let i = 0; i < 16; i++) {
+      const cloud = new THREE.Group();
+      const puffCount = 3 + Math.floor(Math.random() * 3);
+      for (let j = 0; j < puffCount; j++) {
+        const puff = new THREE.Mesh(puffGeo, cloudMat);
+        const r = 2.0 + Math.random() * 2.2;
+        puff.scale.set(r * 1.45, r * 0.72, r * 1.1);
+        puff.position.set((j - puffCount / 2) * 2.6, (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 1.8);
+        cloud.add(puff);
+      }
+      cloud.position.set((Math.random() - 0.5) * 170, 28 + Math.random() * 14, (Math.random() - 0.5) * 170);
+      scene.add(cloud);
+      clouds.push({ group: cloud, speed: 0.4 + Math.random() * 0.55 });
+    }
 
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true; controls.maxPolarAngle = Math.PI / 2 - 0.05; controls.minDistance = 4.5; controls.maxDistance = 30;
+    controls.enableDamping = true; controls.maxPolarAngle = Math.PI / 2 - 0.04; controls.minDistance = 4.5; controls.maxDistance = 32;
 
     let targetZoomDelta = 0;
     window.zoomCamera = (delta) => { initAudio(); playBgmNote(delta < 0 ? 660 : 440, 0.08, 0.08, 'sine'); targetZoomDelta += delta; };
 
-    scene.add(new THREE.HemisphereLight(0xdff6ff, 0x3b6630, 0.65));
-    const sun = new THREE.DirectionalLight(0xfff4d6, 1.45);
+    // 自然陽光 + 天空藍綠補光
+    scene.add(new THREE.HemisphereLight(0xdff6ff, 0x437035, 0.78));
+    const sun = new THREE.DirectionalLight(0xfff6dc, 1.5);
     sun.position.set(22, 28, 16);
     sun.castShadow = true;
     const shadowSize = isMobile ? 1024 : 2048;
@@ -189,7 +226,7 @@
     terrainMesh.receiveShadow = true;
     scene.add(terrainMesh);
 
-    // 4. 立體小草叢 (InstancedMesh 接收樹影)
+    // 4. 立體小草叢 (接收樹影)
     (function buildGrassTufts() {
       const bladeGeo = new THREE.ConeGeometry(0.11, 0.55, 3); bladeGeo.translate(0, 0.25, 0);
       const count = isMobile ? 750 : 1600;
@@ -214,7 +251,10 @@
     })();
 
     // 5. 湖泊、小鴨、攀石牆與樹屋
-    const lakeMesh = new THREE.Mesh(new THREE.CircleGeometry(LAKE.radius + 1.8, 36), new THREE.MeshStandardMaterial({ color: 0x2b8cbe, roughness: 0.1, metalness: 0.22, transparent: true, opacity: 0.84, envMapIntensity: 1.4 }));
+    const lakeMesh = new THREE.Mesh(
+      new THREE.CircleGeometry(LAKE.radius + 1.8, 36),
+      new THREE.MeshPhongMaterial({ color: 0x38a3d1, specular: 0xdff6ff, shininess: 90, transparent: true, opacity: 0.84 })
+    );
     lakeMesh.rotation.x = -Math.PI / 2; lakeMesh.position.set(LAKE.x, WATER_LEVEL, LAKE.z); scene.add(lakeMesh);
 
     const duck = new THREE.Group(), duckMat = new THREE.MeshLambertMaterial({ color: 0xffdd59 });
@@ -268,7 +308,7 @@
       const box = new THREE.Box3().setFromObject(clone), size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
       const scale = targetHeight / (size.y || 1);
       clone.scale.multiplyScalar(scale); clone.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-      clone.traverse(c => { if (c.isMesh) { c.castShadow = castShadow; c.receiveShadow = false; if (c.material) c.material.envMapIntensity = 0.55; } });
+      clone.traverse(c => { if (c.isMesh) { c.castShadow = castShadow; c.receiveShadow = false; } });
       wrapper.add(clone); return wrapper;
     }
 
@@ -421,7 +461,7 @@
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keyInput.shift = false;
     });
 
-    // 9. 斜坡物理、動態樹影與主迴圈
+    // 9. 斜坡物理、動態樹影、白雲飄動與主迴圈
     let velY = 0, isGrounded = true, isSwimming = false, climbMode = 'none', activeLadder = null, climbCooldown = 0, climbSoundTimer = 0, walkTime = 0, rippleTimer = 0, dashParticleTimer = 0, squashY = 1.0;
     const statusBadge = document.getElementById('status-badge'), targetCamFocus = new THREE.Vector3(), camOffset = new THREE.Vector3(), clock = new THREE.Clock();
 
@@ -438,6 +478,12 @@
       requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.05), elapsed = clock.getElapsedTime();
       if (climbCooldown > 0) climbCooldown -= delta;
+
+      // 白雲緩慢飄動
+      for (const c of clouds) {
+        c.group.position.x += c.speed * delta;
+        if (c.group.position.x > 95) c.group.position.x = -95;
+      }
 
       if (Math.abs(targetZoomDelta) > 0.05) {
         const step = targetZoomDelta * 0.18; targetZoomDelta -= step;
