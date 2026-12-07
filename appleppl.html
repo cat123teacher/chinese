@@ -3,153 +3,37 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>3D 寫實森林大冒險：極速流暢版</title>
+  <title>3D 森林山坡大冒險：Chloe & 蘋果人</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-    html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%;
-      overflow: hidden; background: #87CEEB;
-      font-family: "Microsoft JhengHei", "PingFang HK", sans-serif;
-      touch-action: none;
-    }
-
-    /* 頂部工具列 */
-    #top-bar {
-      position: absolute;
-      top: max(12px, env(safe-area-inset-top));
-      left: max(12px, env(safe-area-inset-left));
-      right: max(12px, env(safe-area-inset-right));
-      display: flex; justify-content: space-between; align-items: flex-start;
-      pointer-events: none; z-index: 10; gap: 8px;
-    }
-    .panel {
-      background: rgba(255, 255, 255, 0.94); padding: 6px 10px; border-radius: 22px;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.16); pointer-events: auto;
-      display: flex; gap: 6px; align-items: center;
-    }
-    .char-btn {
-      border: 2px solid #e0e0e0; background: #fff; border-radius: 16px;
-      padding: 6px 12px; font-size: 15px; font-weight: bold; cursor: pointer;
-      transition: transform 0.12s; color: #333; white-space: nowrap;
-    }
-    .char-btn.active {
-      background: linear-gradient(135deg, #ff7675, #ff4757);
-      color: white; border-color: #ff4757; transform: scale(1.05);
-    }
-    #score-box {
-      font-size: 17px; font-weight: 900; color: #e67e22; padding: 0 6px; white-space: nowrap;
-    }
-    .icon-btn {
-      width: 38px; height: 38px; border-radius: 50%; border: none;
-      background: #f1f2f6; font-size: 18px; font-weight: bold; color: #2f3542;
-      display: flex; justify-content: center; align-items: center;
-      cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.12);
-    }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #9fd3c7; font-family: "Microsoft JhengHei", "PingFang HK", sans-serif; touch-action: none; }
+    #top-bar { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; gap: 8px; }
+    .panel { background: rgba(255, 255, 255, 0.94); padding: 6px 10px; border-radius: 22px; box-shadow: 0 3px 10px rgba(0,0,0,0.16); pointer-events: auto; display: flex; gap: 6px; align-items: center; }
+    .char-btn { border: 2px solid #e0e0e0; background: #fff; border-radius: 16px; padding: 6px 12px; font-size: 15px; font-weight: bold; cursor: pointer; transition: transform 0.12s; color: #333; white-space: nowrap; }
+    .char-btn.active { background: linear-gradient(135deg, #ff7675, #ff4757); color: white; border-color: #ff4757; transform: scale(1.05); }
+    #score-box { font-size: 17px; font-weight: 900; color: #e67e22; padding: 0 6px; white-space: nowrap; }
+    .icon-btn { width: 38px; height: 38px; border-radius: 50%; border: none; background: #f1f2f6; font-size: 18px; font-weight: bold; color: #2f3542; display: flex; justify-content: center; align-items: center; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.12); }
     .icon-btn:active { transform: scale(0.88); background: #dfe4ea; }
     .icon-btn.bgm-on { background: #ffeaa7; color: #d35400; }
-
-    /* 中央狀態提示條 */
-    #status-badge {
-      position: absolute; top: max(66px, calc(env(safe-area-inset-top) + 56px));
-      left: 50%; transform: translateX(-50%);
-      background: rgba(20, 30, 38, 0.78); color: #fff; padding: 6px 16px;
-      border-radius: 20px; font-size: 13px; font-weight: bold;
-      pointer-events: none; white-space: nowrap; max-width: 92vw;
-      overflow: hidden; text-overflow: ellipsis;
-    }
-
-    /* 誇張彈出特效字 */
-    #fx-pop {
-      position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%) scale(0);
-      font-size: 38px; font-weight: 900; color: #fff;
-      text-shadow: 0 4px 0 #ff4757, 0 8px 18px rgba(0,0,0,0.35);
-      pointer-events: none; z-index: 15; opacity: 0; white-space: nowrap;
-    }
-    .pop-anim {
-      animation: popBounce 0.9s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-    }
-    @keyframes popBounce {
-      0%   { transform: translate(-50%, -30%) scale(0.2); opacity: 0; }
-      35%  { transform: translate(-50%, -60%) scale(1.25); opacity: 1; }
-      70%  { transform: translate(-50%, -75%) scale(1.0); opacity: 1; }
-      100% { transform: translate(-50%, -110%) scale(0.9); opacity: 0; }
-    }
-
-    /* 左下角：360度虛擬方向桿 */
-    #joystick-zone {
-      position: absolute;
-      bottom: max(22px, env(safe-area-inset-bottom));
-      left: max(22px, env(safe-area-inset-left));
-      width: 144px; height: 144px; z-index: 10;
-      display: flex; justify-content: center; align-items: center;
-    }
-    #joystick-base {
-      width: 136px; height: 136px; border-radius: 50%;
-      background: rgba(255, 255, 255, 0.35);
-      border: 3px solid rgba(255, 255, 255, 0.8);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.18);
-      position: relative;
-    }
-    #joystick-knob {
-      width: 62px; height: 62px; border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #ffffff, #ffeaa7);
-      border: 3px solid #fdcb6e;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.28);
-      position: absolute; top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-    }
-
-    /* 右下角：三鍵動作區 */
-    #action-pad {
-      position: absolute;
-      bottom: max(22px, env(safe-area-inset-bottom));
-      right: max(20px, env(safe-area-inset-right));
-      width: 190px; height: 190px; z-index: 10;
-      pointer-events: none;
-    }
-    .act-btn {
-      position: absolute; border-radius: 50%; border: 4px solid #fff;
-      color: white; font-weight: 900; cursor: pointer; pointer-events: auto;
-      display: flex; flex-direction: column; justify-content: center; align-items: center;
-      line-height: 1.1; transition: transform 0.08s;
-    }
+    #status-badge { position: absolute; top: max(66px, calc(env(safe-area-inset-top) + 56px)); left: 50%; transform: translateX(-50%); background: rgba(20, 30, 38, 0.78); color: #fff; padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: bold; pointer-events: none; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+    #fx-pop { position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%) scale(0); font-size: 38px; font-weight: 900; color: #fff; text-shadow: 0 4px 0 #ff4757, 0 8px 18px rgba(0,0,0,0.35); pointer-events: none; z-index: 15; opacity: 0; white-space: nowrap; }
+    .pop-anim { animation: popBounce 0.9s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+    @keyframes popBounce { 0% { transform: translate(-50%, -30%) scale(0.2); opacity: 0; } 35% { transform: translate(-50%, -60%) scale(1.25); opacity: 1; } 70% { transform: translate(-50%, -75%) scale(1.0); opacity: 1; } 100% { transform: translate(-50%, -110%) scale(0.9); opacity: 0; } }
+    #joystick-zone { position: absolute; bottom: max(22px, env(safe-area-inset-bottom)); left: max(22px, env(safe-area-inset-left)); width: 144px; height: 144px; z-index: 10; display: flex; justify-content: center; align-items: center; }
+    #joystick-base { width: 136px; height: 136px; border-radius: 50%; background: rgba(255, 255, 255, 0.35); border: 3px solid rgba(255, 255, 255, 0.8); box-shadow: 0 4px 12px rgba(0,0,0,0.18); position: relative; }
+    #joystick-knob { width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffffff, #ffeaa7); border: 3px solid #fdcb6e; box-shadow: 0 4px 10px rgba(0,0,0,0.28); position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+    #action-pad { position: absolute; bottom: max(22px, env(safe-area-inset-bottom)); right: max(20px, env(safe-area-inset-right)); width: 190px; height: 190px; z-index: 10; pointer-events: none; }
+    .act-btn { position: absolute; border-radius: 50%; border: 4px solid #fff; color: white; font-weight: 900; cursor: pointer; pointer-events: auto; display: flex; flex-direction: column; justify-content: center; align-items: center; line-height: 1.1; transition: transform 0.08s; }
     .act-btn:active, .act-btn.pressed { transform: scale(0.88); }
-
-    #btn-jump {
-      bottom: 4px; right: 4px; width: 96px; height: 96px; font-size: 20px;
-      background: linear-gradient(145deg, #ffa502, #ff4757);
-      box-shadow: 0 6px 14px rgba(255, 71, 87, 0.45);
-    }
-    #btn-sprint {
-      bottom: 12px; left: 4px; width: 76px; height: 76px; font-size: 15px;
-      background: linear-gradient(145deg, #1e90ff, #5352ed);
-      box-shadow: 0 5px 12px rgba(83, 82, 237, 0.45);
-    }
-    #btn-hello {
-      top: 4px; right: 16px; width: 72px; height: 72px; font-size: 14px;
-      background: linear-gradient(145deg, #ff9ff3, #f368e0);
-      box-shadow: 0 5px 12px rgba(243, 104, 224, 0.45);
-    }
-
+    #btn-jump { bottom: 4px; right: 4px; width: 96px; height: 96px; font-size: 20px; background: linear-gradient(145deg, #ffa502, #ff4757); box-shadow: 0 6px 14px rgba(255, 71, 87, 0.45); }
+    #btn-sprint { bottom: 12px; left: 4px; width: 76px; height: 76px; font-size: 15px; background: linear-gradient(145deg, #1e90ff, #5352ed); box-shadow: 0 5px 12px rgba(83, 82, 237, 0.45); }
+    #btn-hello { top: 4px; right: 16px; width: 72px; height: 72px; font-size: 14px; background: linear-gradient(145deg, #ff9ff3, #f368e0); box-shadow: 0 5px 12px rgba(243, 104, 224, 0.45); }
     @media (max-width: 480px) {
-      .char-btn { padding: 5px 9px; font-size: 13px; }
-      #score-box { font-size: 14px; }
-      .icon-btn { width: 34px; height: 34px; font-size: 16px; }
-      #joystick-zone { width: 124px; height: 124px; }
-      #joystick-base { width: 118px; height: 118px; }
-      #joystick-knob { width: 52px; height: 52px; }
-      #action-pad { width: 168px; height: 168px; }
-      #btn-jump { width: 84px; height: 84px; font-size: 18px; }
-      #btn-sprint { width: 68px; height: 68px; font-size: 13px; }
-      #btn-hello { width: 64px; height: 64px; font-size: 13px; }
+      .char-btn { padding: 5px 9px; font-size: 13px; } #score-box { font-size: 14px; } .icon-btn { width: 34px; height: 34px; font-size: 16px; }
+      #joystick-zone { width: 124px; height: 124px; } #joystick-base { width: 118px; height: 118px; } #joystick-knob { width: 52px; height: 52px; }
+      #action-pad { width: 168px; height: 168px; } #btn-jump { width: 84px; height: 84px; font-size: 18px; } #btn-sprint { width: 68px; height: 68px; font-size: 13px; } #btn-hello { width: 64px; height: 64px; font-size: 13px; }
     }
-
-    #error-msg {
-      display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      background: rgba(220, 53, 69, 0.95); color: white; padding: 20px 28px;
-      border-radius: 16px; text-align: center; max-width: 85%; z-index: 20; line-height: 1.6;
-    }
+    #error-msg { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(220, 53, 69, 0.95); color: white; padding: 20px 28px; border-radius: 16px; text-align: center; max-width: 85%; z-index: 20; line-height: 1.6; }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -158,13 +42,11 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 </head>
 <body>
-
   <div id="top-bar">
     <div class="panel">
       <button class="char-btn active" onclick="switchCharacter('chloe', this)">👧 Chloe</button>
       <button class="char-btn" onclick="switchCharacter('apple', this)">🍎 蘋果人</button>
     </div>
-
     <div class="panel">
       <span id="score-box">⭐ 0/10</span>
       <button class="icon-btn" id="btn-bgm" onclick="toggleBGM()" title="背景音樂">🔇</button>
@@ -172,734 +54,389 @@
       <button class="icon-btn" onclick="zoomCamera(3.5)" title="縮小">➖</button>
     </div>
   </div>
-
-  <div id="status-badge">🌲 歡迎來到真實森林！踩紫色魔法蘑菇、爬木梯、攀石、落湖游水！</div>
+  <div id="status-badge">⛰️ 沿著山坡小徑奔跑！樹影、湖泊、攀石牆與魔法蘑菇等你探索！</div>
   <div id="fx-pop">BOING!</div>
-
-  <div id="joystick-zone">
-    <div id="joystick-base">
-      <div id="joystick-knob"></div>
-    </div>
-  </div>
-
+  <div id="joystick-zone"><div id="joystick-base"><div id="joystick-knob"></div></div></div>
   <div id="action-pad">
     <button class="act-btn" id="btn-hello"><span>👋</span><span>Hello</span></button>
     <button class="act-btn" id="btn-sprint"><span>⚡</span><span>衝刺</span></button>
     <button class="act-btn" id="btn-jump"><span>🚀</span><span>跳躍</span></button>
   </div>
-
   <div id="error-msg"></div>
 
   <script>
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 900;
 
-    // ==========================================
-    // 1. 誇張卡通音效 & 歡樂背景音樂 (Web Audio API)
-    // ==========================================
+    // 1. 音效與背景音樂
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null, bgmPlaying = false, bgmTimer = null, bgmStep = 0;
-
-    function initAudio() {
-      if (!audioCtx) audioCtx = new AudioCtx();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-    }
-
-    const melodyNotes = [
-      523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33,
-      523.25, 587.33, 659.25, 783.99, 1046.5, 880.00, 783.99, 0
-    ];
-    const bassNotes = [261.63, 0, 196.00, 0, 220.00, 0, 196.00, 0];
-
+    function initAudio() { if (!audioCtx) audioCtx = new AudioCtx(); if (audioCtx.state === 'suspended') audioCtx.resume(); }
+    const melodyNotes = [523.25,659.25,783.99,659.25,880,783.99,659.25,587.33,523.25,587.33,659.25,783.99,1046.5,880,783.99,0];
+    const bassNotes = [261.63,0,196,0,220,0,196,0];
     function playBgmNote(freq, dur, vol, type = 'triangle') {
       if (!audioCtx || freq <= 0) return;
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
       osc.type = type; osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(vol, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      osc.connect(gain); gain.connect(audioCtx.destination);
-      osc.start(now); osc.stop(now + dur);
+      gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(vol, now + 0.02); gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + dur);
     }
-
     function startBGM() {
-      initAudio();
-      if (bgmPlaying) return;
-      bgmPlaying = true;
-      const btn = document.getElementById('btn-bgm');
-      btn.textContent = '🎵'; btn.classList.add('bgm-on');
-      bgmTimer = setInterval(() => {
-        if (!bgmPlaying) return;
-        playBgmNote(melodyNotes[bgmStep % melodyNotes.length], 0.22, 0.055, 'triangle');
-        playBgmNote(bassNotes[bgmStep % bassNotes.length], 0.35, 0.045, 'sine');
-        bgmStep++;
-      }, 240);
+      initAudio(); if (bgmPlaying) return; bgmPlaying = true;
+      const btn = document.getElementById('btn-bgm'); btn.textContent = '🎵'; btn.classList.add('bgm-on');
+      bgmTimer = setInterval(() => { if (!bgmPlaying) return; playBgmNote(melodyNotes[bgmStep % melodyNotes.length], 0.22, 0.055, 'triangle'); playBgmNote(bassNotes[bgmStep % bassNotes.length], 0.35, 0.045, 'sine'); bgmStep++; }, 240);
     }
-
-    function stopBGM() {
-      bgmPlaying = false; clearInterval(bgmTimer);
-      const btn = document.getElementById('btn-bgm');
-      btn.textContent = '🔇'; btn.classList.remove('bgm-on');
-    }
-
+    function stopBGM() { bgmPlaying = false; clearInterval(bgmTimer); const btn = document.getElementById('btn-bgm'); btn.textContent = '🔇'; btn.classList.remove('bgm-on'); }
     window.toggleBGM = () => bgmPlaying ? stopBGM() : startBGM();
-
     let audioUnlocked = false;
-    window.addEventListener('pointerdown', () => {
-      if (!audioUnlocked) { audioUnlocked = true; startBGM(); }
-    }, { once: true });
+    window.addEventListener('pointerdown', () => { if (!audioUnlocked) { audioUnlocked = true; startBGM(); } }, { once: true });
 
-    function sfxJump() {
-      initAudio();
-      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-      osc.type = 'sine'; osc.frequency.setValueAtTime(220, now); osc.frequency.exponentialRampToValueAtTime(780, now + 0.22);
-      gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-      osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.25);
-    }
+    function sfxJump() { initAudio(); const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain(); osc.type = 'sine'; osc.frequency.setValueAtTime(220, now); osc.frequency.exponentialRampToValueAtTime(780, now + 0.22); gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24); osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.25); }
     function sfxClimbTick() { initAudio(); playBgmNote(320 + Math.random() * 80, 0.06, 0.08, 'triangle'); }
-    function sfxHello() {
-      initAudio();
-      playBgmNote(587.33, 0.14, 0.2, 'sine');
-      setTimeout(() => playBgmNote(880.00, 0.22, 0.2, 'sine'), 110);
-      setTimeout(() => playBgmNote(1174.66, 0.28, 0.18, 'triangle'), 220);
-    }
-    function sfxDash() {
-      initAudio();
-      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(160, now); osc.frequency.exponentialRampToValueAtTime(920, now + 0.28);
-      gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-      osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.31);
-    }
-    function sfxBoing() {
-      initAudio();
-      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), lfo = audioCtx.createOscillator();
-      const lfoGain = audioCtx.createGain(), gain = audioCtx.createGain();
-      osc.type = 'triangle'; osc.frequency.setValueAtTime(180, now); osc.frequency.exponentialRampToValueAtTime(680, now + 0.55);
-      lfo.frequency.setValueAtTime(24, now); lfoGain.gain.setValueAtTime(90, now);
-      lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
-      gain.gain.setValueAtTime(0.28, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-      osc.connect(gain); gain.connect(audioCtx.destination);
-      osc.start(now); lfo.start(now); osc.stop(now + 0.6); lfo.stop(now + 0.6);
-    }
-    function sfxSplash() {
-      initAudio();
-      const now = audioCtx.currentTime, bufferSize = audioCtx.sampleRate * 0.3;
-      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate), data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-      const noise = audioCtx.createBufferSource(); noise.buffer = buffer;
-      const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(900, now); filter.frequency.exponentialRampToValueAtTime(250, now + 0.3);
-      const nGain = audioCtx.createGain(); nGain.gain.setValueAtTime(0.26, now); nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-      noise.connect(filter); filter.connect(nGain); nGain.connect(audioCtx.destination); noise.start(now);
-    }
-    function sfxStar() {
-      initAudio();
-      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => setTimeout(() => playBgmNote(f, 0.22, 0.16, 'sine'), idx * 55));
-    }
-    function sfxWin() {
-      initAudio();
-      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
-      [0, 120, 240, 360, 520, 660].forEach((d, i) => setTimeout(() => playBgmNote(notes[i], 0.35, 0.2, 'triangle'), d));
-    }
+    function sfxHello() { initAudio(); playBgmNote(587.33, 0.14, 0.2, 'sine'); setTimeout(() => playBgmNote(880, 0.22, 0.2, 'sine'), 110); setTimeout(() => playBgmNote(1174.66, 0.28, 0.18, 'triangle'), 220); }
+    function sfxDash() { initAudio(); const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain(); osc.type = 'sawtooth'; osc.frequency.setValueAtTime(160, now); osc.frequency.exponentialRampToValueAtTime(920, now + 0.28); gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3); osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.31); }
+    function sfxBoing() { initAudio(); const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), lfo = audioCtx.createOscillator(), lfoGain = audioCtx.createGain(), gain = audioCtx.createGain(); osc.type = 'triangle'; osc.frequency.setValueAtTime(180, now); osc.frequency.exponentialRampToValueAtTime(680, now + 0.55); lfo.frequency.setValueAtTime(24, now); lfoGain.gain.setValueAtTime(90, now); lfo.connect(lfoGain); lfoGain.connect(osc.frequency); gain.gain.setValueAtTime(0.28, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6); osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); lfo.start(now); osc.stop(now + 0.6); lfo.stop(now + 0.6); }
+    function sfxSplash() { initAudio(); const now = audioCtx.currentTime, bufferSize = audioCtx.sampleRate * 0.3, buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate), data = buffer.getChannelData(0); for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1; const noise = audioCtx.createBufferSource(); noise.buffer = buffer; const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.setValueAtTime(900, now); filter.frequency.exponentialRampToValueAtTime(250, now + 0.3); const nGain = audioCtx.createGain(); nGain.gain.setValueAtTime(0.26, now); nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3); noise.connect(filter); filter.connect(nGain); nGain.connect(audioCtx.destination); noise.start(now); }
+    function sfxStar() { initAudio(); [523.25,659.25,783.99,1046.5,1318.5].forEach((f, idx) => setTimeout(() => playBgmNote(f, 0.22, 0.16, 'sine'), idx * 55)); }
+    function sfxWin() { initAudio(); const notes = [523.25,659.25,783.99,1046.5,783.99,1046.5]; [0,120,240,360,520,660].forEach((d, i) => setTimeout(() => playBgmNote(notes[i], 0.35, 0.2, 'triangle'), d)); }
 
     const fxPopEl = document.getElementById('fx-pop');
-    function showPopText(text, color = '#ff4757') {
-      fxPopEl.textContent = text;
-      fxPopEl.style.textShadow = `0 4px 0 ${color}, 0 8px 18px rgba(0,0,0,0.35)`;
-      fxPopEl.classList.remove('pop-anim'); void fxPopEl.offsetWidth; fxPopEl.classList.add('pop-anim');
-    }
+    function showPopText(text, color = '#ff4757') { fxPopEl.textContent = text; fxPopEl.style.textShadow = `0 4px 0 ${color}, 0 8px 18px rgba(0,0,0,0.35)`; fxPopEl.classList.remove('pop-anim'); void fxPopEl.offsetWidth; fxPopEl.classList.add('pop-anim'); }
 
-    // ==========================================
-    // 2. 高效能渲染器、PMREM HDRI 與陰影優化
-    // ==========================================
+    // 2. 場景、HDRI 與動態跟隨太陽樹影
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x9be2ff);
-    scene.fog = new THREE.FogExp2(0xcde8f5, 0.013);
+    scene.background = new THREE.Color(0xaed9e0);
+    scene.fog = new THREE.FogExp2(0xb8d8d0, 0.014);
 
-    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 140);
-    camera.position.set(0, 8, 15);
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 160);
+    camera.position.set(0, 9, 15);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isMobile,
-      powerPreference: 'high-performance'
-    });
+    const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.15 : 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.2 : 1.6));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.95;
+    renderer.toneMappingExposure = 0.96;
     document.body.appendChild(renderer.domElement);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     pmremGenerator.compileEquirectangularShader();
-    new THREE.RGBELoader()
-      .setDataType(THREE.UnsignedByteType)
-      .load('forest.hdr', (texture) => {
-        const envMap = pmremGenerator.fromEquirectangular(texture).texture;
-        scene.background = envMap;
-        scene.environment = envMap;
-        texture.dispose();
-        pmremGenerator.dispose();
-      }, undefined, (err) => console.warn('forest.hdr 未找到:', err));
+    new THREE.RGBELoader().setDataType(THREE.UnsignedByteType).load('forest.hdr', (texture) => {
+      texture.mapping = THREE.EquirectangularReflectionMapping;
+      scene.background = texture;
+      scene.environment = pmremGenerator.fromEquirectangular(texture).texture;
+      pmremGenerator.dispose();
+    }, undefined, (err) => console.warn('forest.hdr 未找到:', err));
 
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.maxPolarAngle = Math.PI / 2 - 0.06;
-    controls.minDistance = 4.5;
-    controls.maxDistance = 28;
+    controls.enableDamping = true; controls.maxPolarAngle = Math.PI / 2 - 0.05; controls.minDistance = 4.5; controls.maxDistance = 30;
 
     let targetZoomDelta = 0;
-    window.zoomCamera = function(delta) {
-      initAudio();
-      playBgmNote(delta < 0 ? 660 : 440, 0.08, 0.08, 'sine');
-      targetZoomDelta += delta;
-    };
+    window.zoomCamera = (delta) => { initAudio(); playBgmNote(delta < 0 ? 660 : 440, 0.08, 0.08, 'sine'); targetZoomDelta += delta; };
 
-    scene.add(new THREE.HemisphereLight(0xdff9fb, 0x3b6e22, 0.5));
-    const sun = new THREE.DirectionalLight(0xfff4d6, 1.3);
-    sun.position.set(16, 24, 14);
+    scene.add(new THREE.HemisphereLight(0xdff6ff, 0x3b6630, 0.65));
+    const sun = new THREE.DirectionalLight(0xfff4d6, 1.45);
+    sun.position.set(22, 28, 16);
     sun.castShadow = true;
-    const shadowSize = isMobile ? 512 : 1024;
+    const shadowSize = isMobile ? 1024 : 2048;
     sun.shadow.mapSize.set(shadowSize, shadowSize);
-    sun.shadow.bias = -0.001;
-    const d = 24;
-    sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
-    sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
-    sun.shadow.camera.near = 2; sun.shadow.camera.far = 65;
-    scene.add(sun);
+    sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.06;
+    const d = 28;
+    sun.shadow.camera.left = -d; sun.shadow.camera.right = d; sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
+    sun.shadow.camera.near = 2; sun.shadow.camera.far = 85;
+    scene.add(sun); scene.add(sun.target);
 
-    // ==========================================
-    // 3. 粒子池與草地紋理
-    // ==========================================
-    const particles = [];
-    const particleGeo = new THREE.SphereGeometry(0.16, 6, 6);
-    const particleMatCache = {};
-    function getParticleMat(color) {
-      if (!particleMatCache[color]) particleMatCache[color] = new THREE.MeshBasicMaterial({ color });
-      return particleMatCache[color];
+    // 3. 3D 起伏山坡地形與泥土小徑
+    const LAKE = { x: 12.5, z: 5.5, radius: 8.2 };
+    const WATER_LEVEL = 0.0;
+    const WALL = { x: -2.5, z: -13.5, width: 6.4, depth: 2.2, height: 5.4 };
+
+    function getPathDist(x, z) { return Math.abs(z - (Math.sin(x * 0.14) * 3.8 + 2.2)); }
+
+    function getTerrainHeight(x, z) {
+      let h = Math.sin(x * 0.065) * Math.cos(z * 0.065) * 2.4 + Math.sin(x * 0.13 + 1.2) * 0.85 + Math.cos(z * 0.11 - 0.5) * 0.95;
+      const dHill1 = Math.hypot(x + 15, z + 8); h += Math.exp(-(dHill1 * dHill1) / 140) * 4.8;
+      const dHill2 = Math.hypot(x - 16, z - 19); h += Math.exp(-(dHill2 * dHill2) / 150) * 5.2;
+      const dHill3 = Math.hypot(x + 14, z - 16); h += Math.exp(-(dHill3 * dHill3) / 160) * 4.2;
+      const distCenter = Math.hypot(x, z);
+      if (distCenter > 30) h += (distCenter - 30) * 0.28 + Math.sin(Math.atan2(z, x) * 5) * 1.4 * Math.min(1, (distCenter - 30) / 15);
+      const dWall = Math.hypot(x - WALL.x, z - WALL.z);
+      if (dWall < 7.5) { const t = Math.max(0, 1 - dWall / 7.5), s = t * t * (3 - 2 * t); h = h * (1 - s * 0.75) + 1.0 * (s * 0.75); }
+      const dLake = Math.hypot(x - LAKE.x, z - LAKE.z);
+      if (dLake < LAKE.radius + 4.5) { const t = Math.max(0, 1 - dLake / (LAKE.radius + 4.5)), s = t * t * (3 - 2 * t); h = h * (1 - s) + (-1.75) * s; }
+      return h;
     }
-    function spawnBurst(x, y, z, color, count = 8, speed = 6) {
-      const actualCount = isMobile ? Math.ceil(count * 0.6) : count;
-      const mat = getParticleMat(color);
-      for (let i = 0; i < actualCount; i++) {
-        const mesh = new THREE.Mesh(particleGeo, mat);
-        mesh.position.set(x, y, z);
-        const angle = Math.random() * Math.PI * 2;
-        const spd = (0.4 + Math.random() * 0.8) * speed;
-        scene.add(mesh);
-        particles.push({
-          mesh, vx: Math.cos(angle) * spd, vy: (0.6 + Math.random() * 0.9) * speed,
-          vz: Math.sin(angle) * spd, life: 0.6 + Math.random() * 0.25
-        });
+
+    const terrainSegs = isMobile ? 76 : 110;
+    const terrainGeo = new THREE.PlaneGeometry(130, 130, terrainSegs, terrainSegs);
+    terrainGeo.rotateX(-Math.PI / 2);
+    const posAttr = terrainGeo.attributes.position, colors = [];
+    const cGrassLow = new THREE.Color(0x558b3c), cGrassHigh = new THREE.Color(0x78ad48), cPath = new THREE.Color(0xa6835c), cSand = new THREE.Color(0xd5c08a), tmpColor = new THREE.Color();
+
+    for (let i = 0; i < posAttr.count; i++) {
+      const vx = posAttr.getX(i), vz = posAttr.getZ(i), vy = getTerrainHeight(vx, vz);
+      posAttr.setY(i, vy);
+      tmpColor.copy(cGrassLow).lerp(cGrassHigh, THREE.MathUtils.clamp((vy + 0.5) / 5.5, 0, 1));
+      tmpColor.offsetHSL(0, 0, (Math.sin(vx * 0.4) * Math.cos(vz * 0.4)) * 0.04);
+      if (vy < 0.42) tmpColor.lerp(cSand, THREE.MathUtils.clamp((0.42 - vy) / 0.55, 0, 1));
+      else { const pDist = getPathDist(vx, vz); if (pDist < 2.2 && Math.hypot(vx, vz) < 34) { const pt = THREE.MathUtils.clamp(1 - (pDist / 2.2), 0, 1); tmpColor.lerp(cPath, pt * pt * 0.88); } }
+      colors.push(tmpColor.r, tmpColor.g, tmpColor.b);
+    }
+    terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    terrainGeo.computeVertexNormals();
+    const terrainMesh = new THREE.Mesh(terrainGeo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    terrainMesh.receiveShadow = true;
+    scene.add(terrainMesh);
+
+    // 4. 立體小草叢 (InstancedMesh 接收樹影)
+    (function buildGrassTufts() {
+      const bladeGeo = new THREE.ConeGeometry(0.11, 0.55, 3); bladeGeo.translate(0, 0.25, 0);
+      const count = isMobile ? 750 : 1600;
+      const inst = new THREE.InstancedMesh(bladeGeo, new THREE.MeshLambertMaterial({ color: 0x6ba640 }), count);
+      inst.receiveShadow = true;
+      const dummy = new THREE.Object3D(), col = new THREE.Color();
+      let placed = 0, attempts = 0;
+      while (placed < count && attempts < count * 4) {
+        attempts++;
+        const gx = (Math.random() - 0.5) * 68, gz = (Math.random() - 0.5) * 68, gy = getTerrainHeight(gx, gz);
+        if (gy < 0.48 || getPathDist(gx, gz) < 1.8) continue;
+        dummy.position.set(gx, gy - 0.06, gz);
+        dummy.rotation.set((Math.random() - 0.5) * 0.35, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.35);
+        const s = 0.7 + Math.random() * 0.9; dummy.scale.set(s, s * (0.8 + Math.random() * 0.6), s);
+        dummy.updateMatrix(); inst.setMatrixAt(placed, dummy.matrix);
+        col.setHSL(0.25 + (Math.random() - 0.5) * 0.04, 0.48, 0.38 + Math.random() * 0.14);
+        inst.setColorAt(placed, col); placed++;
       }
-    }
+      inst.count = placed; inst.instanceMatrix.needsUpdate = true;
+      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      scene.add(inst);
+    })();
 
-    function createGrassTexture() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 256; canvas.height = 256;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#5a8f3d'; ctx.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 6000; i++) {
-        const shade = Math.random();
-        ctx.fillStyle = shade > 0.6 ? '#6da347' : (shade > 0.25 ? '#4c7c32' : '#7eb552');
-        ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 3 + Math.random() * 3);
-      }
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(24, 24);
-      tex.encoding = THREE.sRGBEncoding;
-      return tex;
-    }
+    // 5. 湖泊、小鴨、攀石牆與樹屋
+    const lakeMesh = new THREE.Mesh(new THREE.CircleGeometry(LAKE.radius + 1.8, 36), new THREE.MeshStandardMaterial({ color: 0x2b8cbe, roughness: 0.1, metalness: 0.22, transparent: true, opacity: 0.84, envMapIntensity: 1.4 }));
+    lakeMesh.rotation.x = -Math.PI / 2; lakeMesh.position.set(LAKE.x, WATER_LEVEL, LAKE.z); scene.add(lakeMesh);
 
-    const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(65, 40),
-      new THREE.MeshLambertMaterial({ map: createGrassTexture() })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    scene.add(ground);
-
-    // ==========================================
-    // 4. 湖泊、攀石牆與樹屋平台
-    // ==========================================
-    const LAKE = { x: 11.5, z: 5, radius: 7.2 };
-    const lakeMesh = new THREE.Mesh(
-      new THREE.CircleGeometry(LAKE.radius, 32),
-      new THREE.MeshStandardMaterial({
-        color: 0x1976a8, roughness: 0.12, metalness: 0.2,
-        transparent: true, opacity: 0.85, envMapIntensity: 1.3
-      })
-    );
-    lakeMesh.rotation.x = -Math.PI / 2;
-    lakeMesh.position.set(LAKE.x, 0.05, LAKE.z);
-    scene.add(lakeMesh);
-
-    const beachMesh = new THREE.Mesh(
-      new THREE.RingGeometry(LAKE.radius - 0.3, LAKE.radius + 1.5, 32),
-      new THREE.MeshLambertMaterial({ color: 0xd8c38a })
-    );
-    beachMesh.rotation.x = -Math.PI / 2;
-    beachMesh.position.set(LAKE.x, 0.02, LAKE.z);
-    beachMesh.receiveShadow = true;
-    scene.add(beachMesh);
-
-    // 小鴨子
-    const duck = new THREE.Group();
-    const duckMat = new THREE.MeshLambertMaterial({ color: 0xffdd59 });
+    const duck = new THREE.Group(), duckMat = new THREE.MeshLambertMaterial({ color: 0xffdd59 });
     const duckBody = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 12), duckMat); duckBody.scale.set(1, 0.75, 1.3);
     const duckHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), duckMat); duckHead.position.set(0, 0.38, 0.35);
-    const duckBeak = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.22, 6), new THREE.MeshLambertMaterial({ color: 0xff7f50 }));
-    duckBeak.rotation.x = Math.PI / 2; duckBeak.position.set(0, 0.35, 0.65);
-    duck.add(duckBody, duckHead, duckBeak);
-    scene.add(duck);
+    const duckBeak = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.22, 6), new THREE.MeshLambertMaterial({ color: 0xff7f50 })); duckBeak.rotation.x = Math.PI / 2; duckBeak.position.set(0, 0.35, 0.65);
+    duck.add(duckBody, duckHead, duckBeak); duck.position.y = WATER_LEVEL + 0.05; scene.add(duck);
 
-    const platforms = [], ladders = [];
-    const woodMat = new THREE.MeshLambertMaterial({ color: 0xa67c52 });
-
-    // 彩色攀石牆
-    const WALL = { x: -2, z: -11, width: 6.4, depth: 2.2, height: 5.4 };
-    const wallFrontZ = WALL.z + WALL.depth / 2;
-    const wallMesh = new THREE.Mesh(new THREE.BoxGeometry(WALL.width, WALL.height, WALL.depth), new THREE.MeshLambertMaterial({ color: 0x8c969e }));
-    wallMesh.position.set(WALL.x, WALL.height / 2, WALL.z);
-    wallMesh.receiveShadow = true;
-    scene.add(wallMesh);
-
+    const platforms = [], ladders = [], woodMat = new THREE.MeshLambertMaterial({ color: 0xa67c52 }), pillarMat = new THREE.MeshLambertMaterial({ color: 0x5c4033 });
+    const wallBaseY = getTerrainHeight(WALL.x, WALL.z), wallFrontZ = WALL.z + WALL.depth / 2, wallTopY = wallBaseY + WALL.height + 0.3;
+    const wallMesh = new THREE.Mesh(new THREE.BoxGeometry(WALL.width, WALL.height + 1.2, WALL.depth), new THREE.MeshLambertMaterial({ color: 0x8c969e }));
+    wallMesh.position.set(WALL.x, wallBaseY + WALL.height / 2 - 0.6, WALL.z); wallMesh.castShadow = true; wallMesh.receiveShadow = true; scene.add(wallMesh);
     const wallTop = new THREE.Mesh(new THREE.BoxGeometry(WALL.width + 0.4, 0.3, WALL.depth + 0.4), woodMat);
-    wallTop.position.set(WALL.x, WALL.height + 0.15, WALL.z);
-    wallTop.receiveShadow = true;
-    scene.add(wallTop);
-    platforms.push({
-      type: 'box', minX: WALL.x - WALL.width / 2 - 0.2, maxX: WALL.x + WALL.width / 2 + 0.2,
-      minZ: WALL.z - WALL.depth / 2 - 0.2, maxZ: WALL.z + WALL.depth / 2 + 0.2,
-      topY: WALL.height + 0.3, isBouncy: false
-    });
+    wallTop.position.set(WALL.x, wallBaseY + WALL.height + 0.15, WALL.z); wallTop.castShadow = true; wallTop.receiveShadow = true; scene.add(wallTop);
+    platforms.push({ type: 'box', minX: WALL.x - WALL.width / 2 - 0.2, maxX: WALL.x + WALL.width / 2 + 0.2, minZ: WALL.z - WALL.depth / 2 - 0.2, maxZ: WALL.z + WALL.depth / 2 + 0.2, topY: wallTopY, isBouncy: false });
 
-    const holdColors = [0xff4757, 0xffa502, 0x2ed573, 0x1e90ff, 0x9b59b6];
-    const holdGeo = new THREE.DodecahedronGeometry(0.24, 0);
-    const holdMats = holdColors.map(c => new THREE.MeshLambertMaterial({ color: c }));
+    const holdGeo = new THREE.DodecahedronGeometry(0.24, 0), holdMats = [0xff4757,0xffa502,0x2ed573,0x1e90ff,0x9b59b6].map(c => new THREE.MeshLambertMaterial({ color: c }));
     for (let i = 0; i < 20; i++) {
       const hold = new THREE.Mesh(holdGeo, holdMats[i % holdMats.length]);
-      const hx = WALL.x - WALL.width / 2 + 0.7 + (i % 5) * 1.2 + (Math.random() - 0.5) * 0.25;
-      const hy = 0.7 + Math.floor(i / 5) * 1.15 + (Math.random() - 0.5) * 0.2;
-      hold.position.set(hx, hy, wallFrontZ + 0.08);
+      hold.position.set(WALL.x - WALL.width / 2 + 0.7 + (i % 5) * 1.2 + (Math.random() - 0.5) * 0.25, wallBaseY + 0.7 + Math.floor(i / 5) * 1.15 + (Math.random() - 0.5) * 0.2, wallFrontZ + 0.08);
       scene.add(hold);
     }
 
-    function createLadder(x, z, height, landX, landZ) {
-      const group = new THREE.Group();
-      const railGeo = new THREE.CylinderGeometry(0.08, 0.08, height, 6);
-      const leftRail = new THREE.Mesh(railGeo, woodMat); leftRail.position.set(-0.42, height / 2, 0);
-      const rightRail = new THREE.Mesh(railGeo, woodMat); rightRail.position.set(0.42, height / 2, 0);
-      group.add(leftRail, rightRail);
+    function createLadder(x, z, bottomY, topY, landX, landZ) {
+      const h = topY - bottomY, group = new THREE.Group(), railGeo = new THREE.CylinderGeometry(0.08, 0.08, h, 6);
+      const l = new THREE.Mesh(railGeo, woodMat); l.position.set(-0.42, h / 2, 0);
+      const r = new THREE.Mesh(railGeo, woodMat); r.position.set(0.42, h / 2, 0);
+      group.add(l, r);
       const rungGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.85, 6);
-      for (let i = 1; i <= Math.floor(height / 0.55); i++) {
-        const rung = new THREE.Mesh(rungGeo, woodMat);
-        rung.rotation.z = Math.PI / 2; rung.position.set(0, i * 0.52, 0);
-        group.add(rung);
-      }
-      group.position.set(x, 0, z);
-      scene.add(group);
-      ladders.push({ x, z, bottomY: 0, topY: height, landX, landZ });
+      for (let i = 1; i <= Math.floor(h / 0.55); i++) { const rung = new THREE.Mesh(rungGeo, woodMat); rung.rotation.z = Math.PI / 2; rung.position.set(0, i * 0.52, 0); group.add(rung); }
+      group.position.set(x, bottomY, z); scene.add(group);
+      ladders.push({ x, z, bottomY, topY, landX, landZ });
     }
-
-    const pillarMat = new THREE.MeshLambertMaterial({ color: 0x5c4033 });
-    function createTreehousePlatform(x, z, height, radius, withLadder = false) {
-      const deck = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 1.05, 0.4, 12), woodMat);
-      deck.position.set(x, height, z); deck.receiveShadow = true;
-      scene.add(deck);
-      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.75, height, 8), pillarMat);
-      pillar.position.set(x, height / 2, z);
-      scene.add(pillar);
-      platforms.push({ type: 'circle', x, z, radius: radius + 0.2, topY: height + 0.2, isBouncy: false });
-      if (withLadder) createLadder(x, z + radius + 0.12, height + 0.2, x, z);
+    function createTreehousePlatform(x, z, relHeight, radius, withLadder = false) {
+      const baseY = getTerrainHeight(x, z), deckY = baseY + relHeight;
+      const deck = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 1.05, 0.4, 12), woodMat); deck.position.set(x, deckY, z); deck.castShadow = true; deck.receiveShadow = true; scene.add(deck);
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.75, relHeight + 1.5, 8), pillarMat); pillar.position.set(x, baseY + relHeight / 2 - 0.75, z); pillar.castShadow = true; scene.add(pillar);
+      platforms.push({ type: 'circle', x, z, radius: radius + 0.2, topY: deckY + 0.2, isBouncy: false });
+      if (withLadder) { const ladZ = z + radius + 0.12; createLadder(x, ladZ, getTerrainHeight(x, ladZ), deckY + 0.2, x, z); }
     }
+    createTreehousePlatform(-10.5, -5.5, 3.6, 2.4, true);
+    createTreehousePlatform(7.0, -9.0, 4.2, 2.6, true);
+    createTreehousePlatform(-11.5, 9.0, 3.8, 2.5, false);
 
-    createTreehousePlatform(-9.5, -5, 3.6, 2.4, true);
-    createTreehousePlatform(6.5, -7.5, 4.4, 2.6, true);
-    createTreehousePlatform(-11.5, 7.5, 4.0, 2.5, false);
+    // 6. 載入環境 GLB (開啟樹影並貼合山坡)
+    const dracoLoader = new THREE.DRACOLoader(); dracoLoader.setDecoderPath('https://www.gstatic.com/draco/v1/decoders/');
+    const loader = new THREE.GLTFLoader(); loader.setDRACOLoader(dracoLoader);
 
-    // ==========================================
-    // 5. 高效能載入環境 GLB (已適配新版單棵 tree.glb)
-    // ==========================================
-    const dracoLoader = new THREE.DRACOLoader();
-    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/v1/decoders/');
-    const loader = new THREE.GLTFLoader();
-    loader.setDRACOLoader(dracoLoader);
-
-    function normalizeAsset(obj, targetHeight, castShadow = false) {
-      const wrapper = new THREE.Group();
-      const clone = obj.clone();
-      clone.position.set(0, 0, 0);
-      clone.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(clone);
-      const size = box.getSize(new THREE.Vector3());
-      const center = box.getCenter(new THREE.Vector3());
+    function normalizeAsset(obj, targetHeight, castShadow = true) {
+      const wrapper = new THREE.Group(), clone = obj.clone(); clone.position.set(0, 0, 0); clone.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(clone), size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
       const scale = targetHeight / (size.y || 1);
-      clone.scale.multiplyScalar(scale);
-      clone.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-      clone.traverse(c => {
-        if (c.isMesh) {
-          c.castShadow = castShadow;
-          c.receiveShadow = false;
-          if (c.material) c.material.envMapIntensity = 0.5;
-        }
-      });
-      wrapper.add(clone);
-      return wrapper;
+      clone.scale.multiplyScalar(scale); clone.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+      clone.traverse(c => { if (c.isMesh) { c.castShadow = castShadow; c.receiveShadow = false; if (c.material) c.material.envMapIntensity = 0.55; } });
+      wrapper.add(clone); return wrapper;
     }
 
-    // 5.1 載入新版單棵 tree.glb (完整保留樹幹、樹葉與底部石頭)
     loader.load('tree.glb', (gltf) => {
-      const baseTree = normalizeAsset(gltf.scene, 1.0, false);
-
-      // 3 棵樹屋大樹
-      [[-9.5, -5, 9.2], [6.5, -7.5, 10.5], [-11.5, 7.5, 9.8]].forEach(([x, z, h]) => {
-        const t = baseTree.clone();
-        t.scale.set(h * 1.05, h, h * 1.05);
-        t.position.set(x, -0.1, z); // 樹底微沉自然融入草地
-        t.rotation.y = Math.random() * Math.PI * 2;
-        scene.add(t);
+      const baseTree = normalizeAsset(gltf.scene, 1.0, true);
+      [[-10.5, -5.5, 9.2], [7.0, -9.0, 10.5], [-11.5, 9.0, 9.8]].forEach(([x, z, h]) => {
+        const t = baseTree.clone(); t.scale.set(h * 1.05, h, h * 1.05); t.position.set(x, getTerrainHeight(x, z) - 0.25, z); t.rotation.y = Math.random() * Math.PI * 2; scene.add(t);
       });
-
-      // 外圍樹林 (隨機高矮、胖瘦與角度，營造豐富森林感)
-      const outerTreeCount = isMobile ? 14 : 22;
-      for (let i = 0; i < outerTreeCount; i++) {
-        const angle = (i / outerTreeCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.28;
-        const dist = 15.5 + Math.random() * 17;
-        const x = Math.cos(angle) * dist, z = Math.sin(angle) * dist;
-        if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.radius + 3.5) continue;
-        if (Math.hypot(x - WALL.x, z - WALL.z) < 6.5) continue;
-
-        const t = baseTree.clone();
-        const h = 6.2 + Math.random() * 4.5;
-        const w = h * (0.85 + Math.random() * 0.3);
-        t.scale.set(w, h, w);
-        t.rotation.y = Math.random() * Math.PI * 2;
-        t.position.set(x, -0.12, z);
-        scene.add(t);
-      }
+      [[-6,4,7.8],[-15,-1,9.5],[-17,-10,8.8],[-8,-16,8.5],[4,-17,9.2],[14,-13,8.5],[19,-5,9.0],[22,6,8.2],[18,17,9.4],[10,18,8.6],[1,16,7.6],[-7,15,8.8],[-17,14,9.5],[-20,5,8.4],[15,22,10.0],[-14,-18,9.2],[6,12,7.2],[-3,9,6.8]].forEach(([x, z, h]) => {
+        const y = getTerrainHeight(x, z); if (y < 0.35) return;
+        const t = baseTree.clone(), w = h * (0.88 + Math.random() * 0.26); t.scale.set(w, h, w); t.rotation.y = Math.random() * Math.PI * 2; t.position.set(x, y - 0.3, z); scene.add(t);
+      });
     }, undefined, (err) => console.warn('tree.glb 載入失敗:', err));
 
-    // 5.2 stump.glb
-    const stumpSpots = [
-      { x: LAKE.x - LAKE.radius - 0.2, z: LAKE.z, h: 1.35, r: 1.35 },
-      { x: -5.5, z: -1.5, h: 1.1, r: 1.2 },
-      { x: 4.5, z: -2.0, h: 1.0, r: 1.15 }
-    ];
-    stumpSpots.forEach(s => platforms.push({ type: 'circle', x: s.x, z: s.z, radius: s.r, topY: s.h, isBouncy: false }));
+    const stumpSpots = [{ x: 4.2, z: 5.2, h: 1.3, r: 1.3 }, { x: -5.5, z: -1.5, h: 1.1, r: 1.2 }, { x: 4.5, z: -2.5, h: 1.0, r: 1.15 }];
+    stumpSpots.forEach(s => { s.baseY = getTerrainHeight(s.x, s.z); platforms.push({ type: 'circle', x: s.x, z: s.z, radius: s.r, topY: s.baseY + s.h, isBouncy: false }); });
     loader.load('stump.glb', (gltf) => {
-      const base = normalizeAsset(gltf.scene, 1.0, false);
-      stumpSpots.forEach(s => {
-        const mesh = base.clone();
-        mesh.scale.setScalar(s.h); mesh.position.set(s.x, 0, s.z);
-        mesh.rotation.y = Math.random() * Math.PI * 2;
-        scene.add(mesh);
-      });
-    }, undefined, (err) => console.warn('stump.glb 載入失敗:', err));
-
-    // 5.3 rock.glb
-    loader.load('rock.glb', (gltf) => {
-      const base = normalizeAsset(gltf.scene, 1.0, false);
-      [
-        { x: WALL.x - 4.2, z: WALL.z + 0.5, h: 4.5 },
-        { x: WALL.x + 4.2, z: WALL.z + 0.5, h: 4.2 },
-        { x: LAKE.x + 6.5, z: LAKE.z - 4.5, h: 2.8 },
-        { x: LAKE.x - 4.8, z: LAKE.z + 6.2, h: 2.2 },
-        { x: 10, z: -10, h: 3.4 }
-      ].forEach(r => {
-        const mesh = base.clone();
-        mesh.scale.setScalar(r.h); mesh.position.set(r.x, 0, r.z);
-        mesh.rotation.y = Math.random() * Math.PI * 2;
-        scene.add(mesh);
-      });
-    }, undefined, (err) => console.warn('rock.glb 載入失敗:', err));
-
-    // 5.4 mushroom.glb
-    const mushroomSpots = [
-      { x: -6.5, z: 5.5, h: 1.6, r: 1.45 },
-      { x: 2.5, z: -5.5, h: 1.5, r: 1.4 },
-      { x: 4.0, z: 6.5, h: 1.4, r: 1.35 }
-    ];
-    mushroomSpots.forEach(m => platforms.push({ type: 'circle', x: m.x, z: m.z, radius: m.r, topY: m.h * 0.85, isBouncy: true }));
-    loader.load('mushroom.glb', (gltf) => {
-      const base = normalizeAsset(gltf.scene, 1.0, false);
-      mushroomSpots.forEach(m => {
-        const mesh = base.clone();
-        mesh.scale.setScalar(m.h); mesh.position.set(m.x, 0, m.z);
-        mesh.rotation.y = Math.random() * Math.PI * 2;
-        scene.add(mesh);
-      });
-    }, undefined, (err) => console.warn('mushroom.glb 載入失敗:', err));
-
-    // 10 顆收集星星
-    const stars = [];
-    const starPositions = [
-      [WALL.x, WALL.height + 1.3, WALL.z], [WALL.x - 1.5, 3.2, wallFrontZ + 0.6],
-      [-9.5, 5.0, -5], [6.5, 5.8, -7.5], [-11.5, 5.4, 7.5],
-      [LAKE.x, 1.0, LAKE.z], [LAKE.x - 3, 1.0, LAKE.z + 3], [LAKE.x + 3, 1.0, LAKE.z - 1],
-      [0, 1.0, -4], [-5.5, 2.2, -1.5]
-    ];
-    let collectedCount = 0;
-    const starGeo = new THREE.OctahedronGeometry(0.48, 0);
-    const starMat = new THREE.MeshLambertMaterial({ color: 0xffd32a, emissive: 0xffa801, emissiveIntensity: 0.5 });
-    starPositions.forEach(([x, y, z]) => {
-      const star = new THREE.Mesh(starGeo, starMat);
-      star.position.set(x, y, z);
-      scene.add(star);
-      stars.push({ mesh: star, collected: false, baseY: y });
+      const base = normalizeAsset(gltf.scene, 1.0, true);
+      stumpSpots.forEach(s => { const m = base.clone(); m.scale.setScalar(s.h); m.position.set(s.x, s.baseY - 0.15, s.z); m.rotation.y = Math.random() * Math.PI * 2; scene.add(m); });
     });
 
-    const ripples = [];
-    const rippleGeo = new THREE.RingGeometry(0.2, 0.38, 16);
+    loader.load('rock.glb', (gltf) => {
+      const base = normalizeAsset(gltf.scene, 1.0, true);
+      [{ x: WALL.x - 4.2, z: WALL.z + 0.5, h: 4.5 }, { x: WALL.x + 4.2, z: WALL.z + 0.5, h: 4.2 }, { x: LAKE.x + 7.2, z: LAKE.z - 5.0, h: 2.8 }, { x: LAKE.x - 5.2, z: LAKE.z + 7.0, h: 2.3 }, { x: 11, z: -11, h: 3.5 }].forEach(r => {
+        const m = base.clone(); m.scale.setScalar(r.h); m.position.set(r.x, getTerrainHeight(r.x, r.z) - 0.35, r.z); m.rotation.y = Math.random() * Math.PI * 2; scene.add(m);
+      });
+    });
+
+    const mushroomSpots = [{ x: -6.5, z: 6.5, h: 1.6, r: 1.45 }, { x: 2.5, z: -6.5, h: 1.5, r: 1.4 }, { x: 4.5, z: 8.5, h: 1.4, r: 1.35 }];
+    mushroomSpots.forEach(m => { m.baseY = getTerrainHeight(m.x, m.z); platforms.push({ type: 'circle', x: m.x, z: m.z, radius: m.r, topY: m.baseY + m.h * 0.85, isBouncy: true }); });
+    loader.load('mushroom.glb', (gltf) => {
+      const base = normalizeAsset(gltf.scene, 1.0, true);
+      mushroomSpots.forEach(m => { const mesh = base.clone(); mesh.scale.setScalar(m.h); mesh.position.set(m.x, m.baseY - 0.15, m.z); mesh.rotation.y = Math.random() * Math.PI * 2; scene.add(mesh); });
+    });
+
+    const stars = [], starGeo = new THREE.OctahedronGeometry(0.48, 0), starMat = new THREE.MeshLambertMaterial({ color: 0xffd32a, emissive: 0xffa801, emissiveIntensity: 0.5 });
+    let collectedCount = 0;
+    [[WALL.x, wallTopY + 1.0, WALL.z], [WALL.x - 1.5, wallBaseY + 3.2, wallFrontZ + 0.6], [-10.5, getTerrainHeight(-10.5, -5.5) + 5.0, -5.5], [7.0, getTerrainHeight(7.0, -9.0) + 5.6, -9.0], [-11.5, getTerrainHeight(-11.5, 9.0) + 5.2, 9.0], [LAKE.x, WATER_LEVEL + 1.0, LAKE.z], [LAKE.x - 3.5, WATER_LEVEL + 1.0, LAKE.z + 3], [-15, getTerrainHeight(-15, -8) + 1.2, -8], [15, getTerrainHeight(15, 18) + 1.2, 18], [-5.5, getTerrainHeight(-5.5, -1.5) + 2.2, -1.5]].forEach(([x, y, z]) => {
+      const star = new THREE.Mesh(starGeo, starMat); star.position.set(x, y, z); scene.add(star); stars.push({ mesh: star, collected: false, baseY: y });
+    });
+
+    const particles = [], particleGeo = new THREE.SphereGeometry(0.16, 6, 6), particleMatCache = {};
+    function spawnBurst(x, y, z, color, count = 8, speed = 6) {
+      if (!particleMatCache[color]) particleMatCache[color] = new THREE.MeshBasicMaterial({ color });
+      const mat = particleMatCache[color], n = isMobile ? Math.ceil(count * 0.6) : count;
+      for (let i = 0; i < n; i++) {
+        const mesh = new THREE.Mesh(particleGeo, mat); mesh.position.set(x, y, z);
+        const a = Math.random() * Math.PI * 2, spd = (0.4 + Math.random() * 0.8) * speed;
+        scene.add(mesh); particles.push({ mesh, vx: Math.cos(a) * spd, vy: (0.6 + Math.random() * 0.9) * speed, vz: Math.sin(a) * spd, life: 0.6 + Math.random() * 0.25 });
+      }
+    }
+    const ripples = [], rippleGeo = new THREE.RingGeometry(0.2, 0.38, 16);
     function spawnRipple(x, z) {
-      const ring = new THREE.Mesh(
-        rippleGeo,
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, side: THREE.DoubleSide })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.set(x, 0.09, z);
-      scene.add(ring);
-      ripples.push({ mesh: ring, age: 0 });
+      const ring = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2; ring.position.set(x, WATER_LEVEL + 0.06, z); scene.add(ring); ripples.push({ mesh: ring, age: 0 });
     }
 
-    // ==========================================
-    // 6. 載入雙角色 (主角保留陰影)
-    // ==========================================
+    // 7. 載入雙角色 (chloe.glb 11動作 & apple.glb)
     const playerContainer = new THREE.Group();
+    playerContainer.position.set(0, getTerrainHeight(0, 2), 2);
     scene.add(playerContainer);
-
-    const characters = { chloe: null, apple: null };
-    const animData = { chloe: null, apple: null };
+    const characters = { chloe: null, apple: null }, animData = { chloe: null, apple: null };
     let currentCharKey = 'chloe';
 
     function loadCharacter(key, filename) {
-      loader.load(
-        filename,
-        (gltf) => {
-          const model = gltf.scene;
-          const box = new THREE.Box3().setFromObject(model);
-          const size = box.getSize(new THREE.Vector3());
-          const center = box.getCenter(new THREE.Vector3());
-          const scale = 1.9 / (size.y || 1);
+      loader.load(filename, (gltf) => {
+        const model = gltf.scene, box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3()), scale = 1.9 / (size.y || 1);
+        model.scale.setScalar(scale); model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+        model.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+        const pivot = new THREE.Group(); pivot.add(model); pivot.visible = (key === currentCharKey); playerContainer.add(pivot); characters[key] = pivot;
 
-          model.scale.setScalar(scale);
-          model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-          model.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = false; } });
-
-          const pivot = new THREE.Group();
-          pivot.add(model);
-          pivot.visible = (key === currentCharKey);
-          playerContainer.add(pivot);
-          characters[key] = pivot;
-
-          if (gltf.animations && gltf.animations.length > 0) {
-            const mixer = new THREE.AnimationMixer(model);
-            const allActs = gltf.animations.map(c => mixer.clipAction(c));
-            let casualWalk = null, hello = null, sprint = null, swim = null;
-            let climbWall = null, run = null, jumpDown = null, climbLadder = null;
-            let wallHang = null, walk = null;
-
-            gltf.animations.forEach((clip, idx) => {
-              const n = clip.name.toLowerCase();
-              const act = allActs[idx];
-              if (n.includes('casual') || n.includes('休閒')) casualWalk = act;
-              else if (n.includes('hello') || n.includes('wave') || n.includes('gesture') || n.includes('手勢') || n.includes('個人化')) hello = act;
-              else if (n.includes('sprint') || n.includes('dash') || n.includes('lean') || n.includes('衝刺') || n.includes('前傾')) sprint = act;
-              else if (n.includes('swim') || n.includes('游')) swim = act;
-              else if (n.includes('ladder') || n.includes('梯')) climbLadder = act;
-              else if (n.includes('hang') || n.includes('push') || n.includes('懸掛') || n.includes('腳推')) wallHang = act;
-              else if (n.includes('climb') || n.includes('攀爬') || n.includes('四肢')) climbWall = act;
-              else if (n.includes('jump') || n.includes('drop') || n.includes('跳')) jumpDown = act;
-              else if (n.includes('run') || n.includes('奔跑')) run = act;
-              else if (n.includes('walk') || n.includes('走路')) walk = act;
-            });
-
-            if (allActs.length >= 11) {
-              if (!casualWalk)  casualWalk  = allActs[0];
-              if (!hello)       hello       = allActs[1];
-              if (!sprint)      sprint      = allActs[2];
-              if (!swim)        swim        = allActs[4];
-              if (!climbWall)   climbWall   = allActs[5];
-              if (!run)         run         = allActs[6];
-              if (!jumpDown)    jumpDown    = allActs[7];
-              if (!climbLadder) climbLadder = allActs[8];
-              if (!wallHang)    wallHang    = allActs[9];
-              if (!walk)        walk        = allActs[10];
-            } else {
-              if (!walk) walk = allActs[0];
-              if (!run) run = allActs[0];
-            }
-
-            const defaultAct = casualWalk || walk || run;
-            defaultAct.play(); defaultAct.paused = true;
-
-            animData[key] = {
-              mixer,
-              casualWalk: casualWalk || walk || run, walk: walk || casualWalk || run,
-              run: run || walk, sprint: sprint || run || walk, hello,
-              swim: swim || walk, climbLadder: climbLadder || walk,
-              climbWall: climbWall || climbLadder || walk, wallHang: wallHang || climbWall || walk,
-              jumpDown: jumpDown || run, current: defaultAct
-            };
-          }
-        },
-        undefined,
-        (err) => {
-          console.warn(`載入 ${filename} 失敗:`, err);
-          if (key === currentCharKey) {
-            const box = document.getElementById('error-msg');
-            box.style.display = 'block';
-            box.innerHTML = `找不到 <b>${filename}</b><br>請確認檔案與 index.html 在同一資料夾。`;
-          }
+        if (gltf.animations && gltf.animations.length > 0) {
+          const mixer = new THREE.AnimationMixer(model), allActs = gltf.animations.map(c => mixer.clipAction(c));
+          let casualWalk = null, hello = null, sprint = null, swim = null, climbWall = null, run = null, jumpDown = null, climbLadder = null, wallHang = null, walk = null;
+          gltf.animations.forEach((clip, idx) => {
+            const n = clip.name.toLowerCase(), act = allActs[idx];
+            if (n.includes('casual') || n.includes('休閒')) casualWalk = act;
+            else if (n.includes('hello') || n.includes('wave') || n.includes('gesture') || n.includes('手勢') || n.includes('個人化')) hello = act;
+            else if (n.includes('sprint') || n.includes('dash') || n.includes('lean') || n.includes('衝刺') || n.includes('前傾')) sprint = act;
+            else if (n.includes('swim') || n.includes('游')) swim = act;
+            else if (n.includes('ladder') || n.includes('梯')) climbLadder = act;
+            else if (n.includes('hang') || n.includes('push') || n.includes('懸掛') || n.includes('腳推')) wallHang = act;
+            else if (n.includes('climb') || n.includes('攀爬') || n.includes('四肢')) climbWall = act;
+            else if (n.includes('jump') || n.includes('drop') || n.includes('跳')) jumpDown = act;
+            else if (n.includes('run') || n.includes('奔跑')) run = act;
+            else if (n.includes('walk') || n.includes('走路')) walk = act;
+          });
+          if (allActs.length >= 11) {
+            if (!casualWalk) casualWalk = allActs[0]; if (!hello) hello = allActs[1]; if (!sprint) sprint = allActs[2]; if (!swim) swim = allActs[4];
+            if (!climbWall) climbWall = allActs[5]; if (!run) run = allActs[6]; if (!jumpDown) jumpDown = allActs[7];
+            if (!climbLadder) climbLadder = allActs[8]; if (!wallHang) wallHang = allActs[9]; if (!walk) walk = allActs[10];
+          } else { if (!walk) walk = allActs[0]; if (!run) run = allActs[0]; }
+          const defaultAct = casualWalk || walk || run; defaultAct.play(); defaultAct.paused = true;
+          animData[key] = { mixer, casualWalk: casualWalk || walk || run, walk: walk || casualWalk || run, run: run || walk, sprint: sprint || run || walk, hello, swim: swim || walk, climbLadder: climbLadder || walk, climbWall: climbWall || climbLadder || walk, wallHang: wallHang || climbWall || walk, jumpDown: jumpDown || run, current: defaultAct };
         }
-      );
+      }, undefined, (err) => {
+        if (key === currentCharKey) { const box = document.getElementById('error-msg'); box.style.display = 'block'; box.innerHTML = `找不到 <b>${filename}</b><br>請確認檔案與 index.html 在同一資料夾。`; }
+      });
     }
-    loadCharacter('chloe', 'chloe.glb');
-    loadCharacter('apple', 'apple.glb');
+    loadCharacter('chloe', 'chloe.glb'); loadCharacter('apple', 'apple.glb');
 
     function fadeToAction(data, nextAction, duration = 0.16) {
-      if (!nextAction) return;
-      nextAction.paused = false;
-      if (data.current === nextAction) return;
+      if (!nextAction) return; nextAction.paused = false; if (data.current === nextAction) return;
       nextAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
       if (data.current) data.current.crossFadeTo(nextAction, duration, true);
       data.current = nextAction;
     }
-
-    window.switchCharacter = function(key, btnEl) {
-      initAudio();
-      currentCharKey = key;
-      document.querySelectorAll('.char-btn').forEach(b => b.classList.remove('active'));
-      if (btnEl) btnEl.classList.add('active');
+    window.switchCharacter = (key, btnEl) => {
+      initAudio(); currentCharKey = key;
+      document.querySelectorAll('.char-btn').forEach(b => b.classList.remove('active')); if (btnEl) btnEl.classList.add('active');
       Object.keys(characters).forEach(k => { if (characters[k]) characters[k].visible = (k === key); });
       document.getElementById('error-msg').style.display = 'none';
-      playBgmNote(523, 0.1, 0.14, 'sine');
-      setTimeout(() => playBgmNote(784, 0.14, 0.14, 'sine'), 80);
+      playBgmNote(523, 0.1, 0.14, 'sine'); setTimeout(() => playBgmNote(784, 0.14, 0.14, 'sine'), 80);
       spawnBurst(playerContainer.position.x, playerContainer.position.y + 1, playerContainer.position.z, 0xffdd59, 8, 5);
     };
 
-    // ==========================================
-    // 7. 虛擬方向桿 + 三鍵控制
-    // ==========================================
-    const joyVector = { x: 0, y: 0 };
-    const keyInput = { up: false, down: false, left: false, right: false, shift: false };
-    let sprintBtnHeld = false, sprintBoostTimer = 0, helloTimer = 0;
-
-    const joyZone = document.getElementById('joystick-zone');
-    const joyBase = document.getElementById('joystick-base');
-    const joyKnob = document.getElementById('joystick-knob');
-    let joyPointerId = null;
-    const maxRadius = 42;
-
-    function updateJoystick(clientX, clientY) {
-      const rect = joyBase.getBoundingClientRect();
-      let dx = clientX - (rect.left + rect.width / 2);
-      let dy = clientY - (rect.top + rect.height / 2);
-      const dist = Math.hypot(dx, dy);
+    // 8. 虛擬方向桿與按鍵
+    const joyVector = { x: 0, y: 0 }, keyInput = { up: false, down: false, left: false, right: false, shift: false };
+    let sprintBtnHeld = false, sprintBoostTimer = 0, helloTimer = 0, joyPointerId = null;
+    const joyZone = document.getElementById('joystick-zone'), joyBase = document.getElementById('joystick-base'), joyKnob = document.getElementById('joystick-knob'), maxRadius = 42;
+    function updateJoystick(cx, cy) {
+      const rect = joyBase.getBoundingClientRect(); let dx = cx - (rect.left + rect.width / 2), dy = cy - (rect.top + rect.height / 2), dist = Math.hypot(dx, dy);
       if (dist > maxRadius) { dx = (dx / dist) * maxRadius; dy = (dy / dist) * maxRadius; }
-      joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-      joyVector.x = dx / maxRadius; joyVector.y = dy / maxRadius;
+      joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`; joyVector.x = dx / maxRadius; joyVector.y = dy / maxRadius;
     }
+    joyZone.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); joyPointerId = e.pointerId; joyZone.setPointerCapture(e.pointerId); updateJoystick(e.clientX, e.clientY); });
+    joyZone.addEventListener('pointermove', (e) => { if (e.pointerId !== joyPointerId) return; e.preventDefault(); updateJoystick(e.clientX, e.clientY); });
+    const resetJoy = (e) => { if (e.pointerId !== joyPointerId) return; joyPointerId = null; joyKnob.style.transform = 'translate(-50%, -50%)'; joyVector.x = 0; joyVector.y = 0; };
+    joyZone.addEventListener('pointerup', resetJoy); joyZone.addEventListener('pointercancel', resetJoy);
 
-    joyZone.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      joyPointerId = e.pointerId; joyZone.setPointerCapture(e.pointerId);
-      updateJoystick(e.clientX, e.clientY);
-    });
-    joyZone.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== joyPointerId) return;
-      e.preventDefault(); updateJoystick(e.clientX, e.clientY);
-    });
-    const resetJoy = (e) => {
-      if (e.pointerId !== joyPointerId) return;
-      joyPointerId = null; joyKnob.style.transform = 'translate(-50%, -50%)';
-      joyVector.x = 0; joyVector.y = 0;
-    };
-    joyZone.addEventListener('pointerup', resetJoy);
-    joyZone.addEventListener('pointercancel', resetJoy);
-
-    const jumpBtn = document.getElementById('btn-jump');
+    const jumpBtn = document.getElementById('btn-jump'), sprintBtn = document.getElementById('btn-sprint'), helloBtn = document.getElementById('btn-hello');
     jumpBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); jumpBtn.classList.add('pressed'); triggerJump(); });
-    jumpBtn.addEventListener('pointerup', () => jumpBtn.classList.remove('pressed'));
-    jumpBtn.addEventListener('pointercancel', () => jumpBtn.classList.remove('pressed'));
-
-    const sprintBtn = document.getElementById('btn-sprint');
-    function triggerSprintStart() {
-      if (climbMode !== 'none') return;
-      sprintBtnHeld = true; sprintBoostTimer = 1.2; helloTimer = 0;
-      sfxDash(); showPopText('⚡ 超級衝刺!!', '#5352ed');
-      statusBadge.textContent = '⚡ 前傾衝刺加速中！衝呀！';
-    }
+    jumpBtn.addEventListener('pointerup', () => jumpBtn.classList.remove('pressed')); jumpBtn.addEventListener('pointercancel', () => jumpBtn.classList.remove('pressed'));
+    function triggerSprintStart() { if (climbMode !== 'none') return; sprintBtnHeld = true; sprintBoostTimer = 1.2; helloTimer = 0; sfxDash(); showPopText('⚡ 超級衝刺!!', '#5352ed'); statusBadge.textContent = '⚡ 前傾衝刺加速中！衝上山坡！'; }
     sprintBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); sprintBtn.classList.add('pressed'); triggerSprintStart(); });
-    const endSprintBtn = () => { sprintBtnHeld = false; sprintBtn.classList.remove('pressed'); };
-    sprintBtn.addEventListener('pointerup', endSprintBtn);
-    sprintBtn.addEventListener('pointercancel', endSprintBtn);
-
-    const helloBtn = document.getElementById('btn-hello');
-    function triggerHello() {
-      if (climbMode !== 'none') return;
-      helloTimer = 2.2; sprintBoostTimer = 0;
-      sfxHello(); showPopText('👋 Hello!!', '#f368e0');
-      statusBadge.textContent = '👋 Chloe 正在開心地跟大家打招呼！';
-      spawnBurst(playerContainer.position.x, playerContainer.position.y + 1.8, playerContainer.position.z, 0xff9ff3, 10, 5);
-    }
+    const endSprintBtn = () => { sprintBtnHeld = false; sprintBtn.classList.remove('pressed'); }; sprintBtn.addEventListener('pointerup', endSprintBtn); sprintBtn.addEventListener('pointercancel', endSprintBtn);
+    function triggerHello() { if (climbMode !== 'none') return; helloTimer = 2.2; sprintBoostTimer = 0; sfxHello(); showPopText('👋 Hello!!', '#f368e0'); statusBadge.textContent = '👋 Chloe 正在開心地跟大家打招呼！'; spawnBurst(playerContainer.position.x, playerContainer.position.y + 1.8, playerContainer.position.z, 0xff9ff3, 10, 5); }
     helloBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); helloBtn.classList.add('pressed'); triggerHello(); });
-    helloBtn.addEventListener('pointerup', () => helloBtn.classList.remove('pressed'));
-    helloBtn.addEventListener('pointercancel', () => helloBtn.classList.remove('pressed'));
+    helloBtn.addEventListener('pointerup', () => helloBtn.classList.remove('pressed')); helloBtn.addEventListener('pointercancel', () => helloBtn.classList.remove('pressed'));
 
     window.addEventListener('keydown', (e) => {
-      if (['ArrowUp', 'KeyW'].includes(e.code)) keyInput.up = true;
-      if (['ArrowDown', 'KeyS'].includes(e.code)) keyInput.down = true;
-      if (['ArrowLeft', 'KeyA'].includes(e.code)) keyInput.left = true;
-      if (['ArrowRight', 'KeyD'].includes(e.code)) keyInput.right = true;
+      if (['ArrowUp','KeyW'].includes(e.code)) keyInput.up = true; if (['ArrowDown','KeyS'].includes(e.code)) keyInput.down = true;
+      if (['ArrowLeft','KeyA'].includes(e.code)) keyInput.left = true; if (['ArrowRight','KeyD'].includes(e.code)) keyInput.right = true;
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { if (!keyInput.shift) triggerSprintStart(); keyInput.shift = true; }
-      if (e.code === 'KeyH') triggerHello();
-      if (e.code === 'Space') triggerJump();
+      if (e.code === 'KeyH') triggerHello(); if (e.code === 'Space') triggerJump();
     });
     window.addEventListener('keyup', (e) => {
-      if (['ArrowUp', 'KeyW'].includes(e.code)) keyInput.up = false;
-      if (['ArrowDown', 'KeyS'].includes(e.code)) keyInput.down = false;
-      if (['ArrowLeft', 'KeyA'].includes(e.code)) keyInput.left = false;
-      if (['ArrowRight', 'KeyD'].includes(e.code)) keyInput.right = false;
+      if (['ArrowUp','KeyW'].includes(e.code)) keyInput.up = false; if (['ArrowDown','KeyS'].includes(e.code)) keyInput.down = false;
+      if (['ArrowLeft','KeyA'].includes(e.code)) keyInput.left = false; if (['ArrowRight','KeyD'].includes(e.code)) keyInput.right = false;
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keyInput.shift = false;
     });
 
-    // ==========================================
-    // 8. 物理移動與主動畫迴圈
-    // ==========================================
-    let velY = 0, isGrounded = true, isSwimming = false;
-    let climbMode = 'none', activeLadder = null, climbCooldown = 0, climbSoundTimer = 0;
-    let walkTime = 0, rippleTimer = 0, dashParticleTimer = 0, squashY = 1.0;
-    const statusBadge = document.getElementById('status-badge');
-    const targetCamFocus = new THREE.Vector3();
-    const camOffset = new THREE.Vector3();
+    // 9. 斜坡物理、動態樹影與主迴圈
+    let velY = 0, isGrounded = true, isSwimming = false, climbMode = 'none', activeLadder = null, climbCooldown = 0, climbSoundTimer = 0, walkTime = 0, rippleTimer = 0, dashParticleTimer = 0, squashY = 1.0;
+    const statusBadge = document.getElementById('status-badge'), targetCamFocus = new THREE.Vector3(), camOffset = new THREE.Vector3(), clock = new THREE.Clock();
 
     function triggerJump() {
       if (climbMode === 'wall' || climbMode === 'ladder') {
-        climbMode = 'none'; activeLadder = null; climbCooldown = 0.6;
-        velY = 9.5; playerContainer.position.z += 0.9; playerContainer.rotation.y = 0;
-        isGrounded = false; squashY = 1.3;
-        sfxJump(); showPopText('🤸 帥氣跳落!', '#ffa502');
-        statusBadge.textContent = '🤸 從高處帥氣跳下！';
-        spawnBurst(playerContainer.position.x, playerContainer.position.y + 0.5, playerContainer.position.z, 0xffffff, 8, 4.5);
-        return;
+        climbMode = 'none'; activeLadder = null; climbCooldown = 0.6; velY = 9.5; playerContainer.position.z += 0.9; playerContainer.rotation.y = 0; isGrounded = false; squashY = 1.3;
+        sfxJump(); showPopText('🤸 帥氣跳落!', '#ffa502'); statusBadge.textContent = '🤸 從高處帥氣跳下！';
+        spawnBurst(playerContainer.position.x, playerContainer.position.y + 0.5, playerContainer.position.z, 0xffffff, 8, 4.5); return;
       }
-      if (isGrounded || isSwimming) {
-        velY = isSwimming ? 9.0 : 11.2;
-        isGrounded = false; helloTimer = 0; squashY = 1.38;
-        sfxJump();
-        spawnBurst(playerContainer.position.x, playerContainer.position.y + 0.1, playerContainer.position.z, isSwimming ? 0x70a1ff : 0xffffff, 6, 3.5);
-      }
+      if (isGrounded || isSwimming) { velY = isSwimming ? 9.0 : 11.2; isGrounded = false; helloTimer = 0; squashY = 1.38; sfxJump(); spawnBurst(playerContainer.position.x, playerContainer.position.y + 0.1, playerContainer.position.z, isSwimming ? 0x70a1ff : 0xffffff, 6, 3.5); }
     }
-
-    const clock = new THREE.Clock();
 
     function animate() {
       requestAnimationFrame(animate);
-      const delta = Math.min(clock.getDelta(), 0.05);
-      const elapsed = clock.getElapsedTime();
+      const delta = Math.min(clock.getDelta(), 0.05), elapsed = clock.getElapsedTime();
       if (climbCooldown > 0) climbCooldown -= delta;
 
       if (Math.abs(targetZoomDelta) > 0.05) {
@@ -909,63 +446,24 @@
         camera.position.copy(controls.target).add(camOffset);
       }
 
-      duck.position.x = LAKE.x + Math.cos(elapsed * 0.6) * 2.5;
-      duck.position.z = LAKE.z + Math.sin(elapsed * 0.6) * 2.5;
-      duck.rotation.y = -elapsed * 0.6;
-      stars.forEach(s => {
-        if (!s.collected) {
-          s.mesh.rotation.y += delta * 2.8;
-          s.mesh.position.y = s.baseY + Math.sin(elapsed * 3.5) * 0.2;
-        }
-      });
+      duck.position.x = LAKE.x + Math.cos(elapsed * 0.6) * 2.5; duck.position.z = LAKE.z + Math.sin(elapsed * 0.6) * 2.5; duck.rotation.y = -elapsed * 0.6;
+      stars.forEach(s => { if (!s.collected) { s.mesh.rotation.y += delta * 2.8; s.mesh.position.y = s.baseY + Math.sin(elapsed * 3.5) * 0.2; } });
 
-      let moveX = joyVector.x + (keyInput.right ? 1 : 0) - (keyInput.left ? 1 : 0);
-      let moveZ = joyVector.y + (keyInput.down ? 1 : 0) - (keyInput.up ? 1 : 0);
+      let moveX = joyVector.x + (keyInput.right ? 1 : 0) - (keyInput.left ? 1 : 0), moveZ = joyVector.y + (keyInput.down ? 1 : 0) - (keyInput.up ? 1 : 0);
       const mag = Math.hypot(moveX, moveZ), clampedMag = Math.min(1, mag), isInputMoving = mag > 0.12;
-
-      if (isInputMoving) helloTimer = 0;
-      if (helloTimer > 0) helloTimer -= delta;
-      if (sprintBoostTimer > 0) sprintBoostTimer -= delta;
-
-      const isSprinting = (sprintBtnHeld || keyInput.shift || sprintBoostTimer > 0) && !isSwimming && climbMode === 'none';
-      const isMoving = isInputMoving || isSprinting;
+      if (isInputMoving) helloTimer = 0; if (helloTimer > 0) helloTimer -= delta; if (sprintBoostTimer > 0) sprintBoostTimer -= delta;
+      const isSprinting = (sprintBtnHeld || keyInput.shift || sprintBoostTimer > 0) && !isSwimming && climbMode === 'none', isMoving = isInputMoving || isSprinting;
 
       if (climbMode === 'ladder' && activeLadder) {
-        const climbInput = -moveZ;
-        playerContainer.position.x = activeLadder.x;
-        playerContainer.position.z = activeLadder.z + 0.35;
-        playerContainer.rotation.y = Math.PI; velY = 0;
-        if (Math.abs(climbInput) > 0.15) {
-          playerContainer.position.y += climbInput * 2.8 * delta;
-          climbSoundTimer += delta;
-          if (climbSoundTimer > 0.32) { sfxClimbTick(); climbSoundTimer = 0; }
-        }
-        if (playerContainer.position.y >= activeLadder.topY - 0.2) {
-          playerContainer.position.set(activeLadder.landX, activeLadder.topY + 0.1, activeLadder.landZ);
-          climbMode = 'none'; activeLadder = null; climbCooldown = 0.6;
-          showPopText('🌳 爬上樹屋啦!', '#2ed573');
-          statusBadge.textContent = '🌳 成功爬上樹屋！按跳躍可以帥氣跳落！';
-        } else if (playerContainer.position.y <= 0 && climbInput < -0.15) {
-          playerContainer.position.y = 0; climbMode = 'none'; activeLadder = null; climbCooldown = 0.5;
-        }
+        const climbInput = -moveZ; playerContainer.position.x = activeLadder.x; playerContainer.position.z = activeLadder.z + 0.35; playerContainer.rotation.y = Math.PI; velY = 0;
+        if (Math.abs(climbInput) > 0.15) { playerContainer.position.y += climbInput * 2.8 * delta; climbSoundTimer += delta; if (climbSoundTimer > 0.32) { sfxClimbTick(); climbSoundTimer = 0; } }
+        if (playerContainer.position.y >= activeLadder.topY - 0.2) { playerContainer.position.set(activeLadder.landX, activeLadder.topY + 0.1, activeLadder.landZ); climbMode = 'none'; activeLadder = null; climbCooldown = 0.6; showPopText('🌳 爬上樹屋啦!', '#2ed573'); statusBadge.textContent = '🌳 成功爬上樹屋！按跳躍可以帥氣跳落！'; }
+        else if (playerContainer.position.y <= activeLadder.bottomY && climbInput < -0.15) { playerContainer.position.y = activeLadder.bottomY; climbMode = 'none'; activeLadder = null; climbCooldown = 0.5; }
       } else if (climbMode === 'wall') {
-        const climbUp = -moveZ, climbSide = moveX;
-        playerContainer.position.z = wallFrontZ + 0.45;
-        playerContainer.rotation.y = Math.PI; velY = 0;
-        if (Math.hypot(climbUp, climbSide) > 0.15) {
-          playerContainer.position.y += climbUp * 2.6 * delta;
-          playerContainer.position.x = THREE.MathUtils.clamp(playerContainer.position.x + climbSide * 2.6 * delta, WALL.x - WALL.width / 2 + 0.5, WALL.x + WALL.width / 2 - 0.5);
-          climbSoundTimer += delta;
-          if (climbSoundTimer > 0.35) { sfxClimbTick(); climbSoundTimer = 0; }
-        }
-        if (playerContainer.position.y >= WALL.height - 0.1) {
-          playerContainer.position.set(playerContainer.position.x, WALL.height + 0.35, WALL.z);
-          climbMode = 'none'; climbCooldown = 0.6;
-          showPopText('🧗 登頂成功!', '#ffa502');
-          statusBadge.textContent = '🏆 爬上攀石牆頂了！按跳躍可以從牆上跳下！';
-        } else if (playerContainer.position.y <= 0 && climbUp < -0.15) {
-          playerContainer.position.y = 0; climbMode = 'none'; climbCooldown = 0.5;
-        }
+        const climbUp = -moveZ, climbSide = moveX; playerContainer.position.z = wallFrontZ + 0.45; playerContainer.rotation.y = Math.PI; velY = 0;
+        if (Math.hypot(climbUp, climbSide) > 0.15) { playerContainer.position.y += climbUp * 2.6 * delta; playerContainer.position.x = THREE.MathUtils.clamp(playerContainer.position.x + climbSide * 2.6 * delta, WALL.x - WALL.width / 2 + 0.5, WALL.x + WALL.width / 2 - 0.5); climbSoundTimer += delta; if (climbSoundTimer > 0.35) { sfxClimbTick(); climbSoundTimer = 0; } }
+        if (playerContainer.position.y >= wallTopY - 0.3) { playerContainer.position.set(playerContainer.position.x, wallTopY + 0.05, WALL.z); climbMode = 'none'; climbCooldown = 0.6; showPopText('🧗 登頂成功!', '#ffa502'); statusBadge.textContent = '🏆 爬上攀石牆頂了！按跳躍可以從牆上跳下！'; }
+        else if (playerContainer.position.y <= wallBaseY && climbUp < -0.15) { playerContainer.position.y = wallBaseY; climbMode = 'none'; climbCooldown = 0.5; }
       } else {
         if (isMoving) {
           let moveAngle = playerContainer.rotation.y;
@@ -973,174 +471,93 @@
             const camAngle = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
             moveAngle = camAngle + Math.atan2(moveX, moveZ);
             let diff = moveAngle - playerContainer.rotation.y;
-            while (diff > Math.PI) diff -= Math.PI * 2;
-            while (diff < -Math.PI) diff += Math.PI * 2;
+            while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
             playerContainer.rotation.y += diff * Math.min(1, delta * 14);
           }
-          let speed = 3.2;
-          if (isSwimming) speed = 4.4 * clampedMag;
-          else if (isSprinting) speed = 11.8;
-          else if (clampedMag > 0.72) speed = 7.6 * clampedMag;
-          else if (clampedMag > 0.38) speed = 4.8 * clampedMag;
-          else speed = 2.8 * clampedMag;
-
-          playerContainer.position.x += Math.sin(moveAngle) * speed * delta;
-          playerContainer.position.z += Math.cos(moveAngle) * speed * delta;
-
-          if (isSprinting && isGrounded) {
-            dashParticleTimer += delta;
-            if (dashParticleTimer > 0.12) {
-              spawnBurst(playerContainer.position.x, playerContainer.position.y + 0.3, playerContainer.position.z, 0xffeaa7, 2, 2.5);
-              dashParticleTimer = 0;
-            }
-          }
+          let speed = isSwimming ? 4.4 * clampedMag : (isSprinting ? 11.8 : (clampedMag > 0.72 ? 7.6 * clampedMag : (clampedMag > 0.38 ? 4.8 * clampedMag : 2.8 * clampedMag)));
+          playerContainer.position.x = THREE.MathUtils.clamp(playerContainer.position.x + Math.sin(moveAngle) * speed * delta, -42, 42);
+          playerContainer.position.z = THREE.MathUtils.clamp(playerContainer.position.z + Math.cos(moveAngle) * speed * delta, -42, 42);
+          if (isSprinting && isGrounded) { dashParticleTimer += delta; if (dashParticleTimer > 0.12) { spawnBurst(playerContainer.position.x, playerContainer.position.y + 0.3, playerContainer.position.z, 0xffeaa7, 2, 2.5); dashParticleTimer = 0; } }
         }
-
         if (climbCooldown <= 0 && moveZ < -0.25) {
-          for (const lad of ladders) {
-            if (Math.hypot(playerContainer.position.x - lad.x, playerContainer.position.z - lad.z) < 1.15 && playerContainer.position.y < lad.topY - 0.5) {
-              climbMode = 'ladder'; activeLadder = lad;
-              statusBadge.textContent = '🪜 正在爬木梯！繼續往上推方向桿！';
-              break;
-            }
-          }
+          for (const lad of ladders) { if (Math.hypot(playerContainer.position.x - lad.x, playerContainer.position.z - lad.z) < 1.15 && playerContainer.position.y < lad.topY - 0.5) { climbMode = 'ladder'; activeLadder = lad; statusBadge.textContent = '🪜 正在爬木梯！繼續往上推方向桿！'; break; } }
         }
-
         if (climbMode === 'none' && climbCooldown <= 0 && moveZ < -0.25) {
-          if (Math.abs(playerContainer.position.x - WALL.x) < WALL.width / 2 - 0.2 && Math.abs(playerContainer.position.z - (wallFrontZ + 0.45)) < 0.85 && playerContainer.position.y < WALL.height - 0.4) {
-            climbMode = 'wall'; showPopText('🧗 開始攀石!', '#2ed573');
-            statusBadge.textContent = '🧗 攀石中！推動方向桿上下左右爬，按跳躍可跳下！';
-          }
+          if (Math.abs(playerContainer.position.x - WALL.x) < WALL.width / 2 - 0.2 && Math.abs(playerContainer.position.z - (wallFrontZ + 0.45)) < 0.85 && playerContainer.position.y < wallTopY - 0.6) { climbMode = 'wall'; showPopText('🧗 開始攀石!', '#2ed573'); statusBadge.textContent = '🧗 攀石中！推動方向桿上下左右爬，按跳躍可跳下！'; }
         }
 
-        const distToLake = Math.hypot(playerContainer.position.x - LAKE.x, playerContainer.position.z - LAKE.z);
-        const wasSwimming = isSwimming;
-        isSwimming = (distToLake < LAKE.radius - 0.3) && (playerContainer.position.y <= 0.15);
-
-        if (isSwimming && !wasSwimming) {
-          sfxSplash(); showPopText('💦 撲通游水!', '#1e90ff');
-          spawnRipple(playerContainer.position.x, playerContainer.position.z);
-          spawnBurst(playerContainer.position.x, 0.2, playerContainer.position.z, 0x70a1ff, 12, 6);
-          statusBadge.textContent = '🏊 正在藍色湖泊中快樂游水！';
-        }
-
-        let floorY = 0, landedPlatform = null;
+        const terrainY = getTerrainHeight(playerContainer.position.x, playerContainer.position.z);
+        let floorY = terrainY, landedPlatform = null;
         for (const p of platforms) {
-          let onPlat = false;
-          if (p.type === 'circle') onPlat = Math.hypot(playerContainer.position.x - p.x, playerContainer.position.z - p.z) < p.radius;
-          else if (p.type === 'box') onPlat = playerContainer.position.x >= p.minX && playerContainer.position.x <= p.maxX && playerContainer.position.z >= p.minZ && playerContainer.position.z <= p.maxZ;
-          if (onPlat && playerContainer.position.y >= p.topY - 0.65) {
-            if (p.topY > floorY) { floorY = p.topY; landedPlatform = p; }
-          }
+          const onPlat = p.type === 'circle' ? Math.hypot(playerContainer.position.x - p.x, playerContainer.position.z - p.z) < p.radius : (playerContainer.position.x >= p.minX && playerContainer.position.x <= p.maxX && playerContainer.position.z >= p.minZ && playerContainer.position.z <= p.maxZ);
+          if (onPlat && playerContainer.position.y >= p.topY - 0.65 && p.topY > floorY) { floorY = p.topY; landedPlatform = p; }
         }
+
+        const wasSwimming = isSwimming;
+        isSwimming = (terrainY < WATER_LEVEL - 0.35) && (playerContainer.position.y <= WATER_LEVEL + 0.15) && !landedPlatform;
+        if (isSwimming && !wasSwimming) { sfxSplash(); showPopText('💦 撲通游水!', '#1e90ff'); spawnRipple(playerContainer.position.x, playerContainer.position.z); spawnBurst(playerContainer.position.x, WATER_LEVEL + 0.2, playerContainer.position.z, 0x70a1ff, 12, 6); statusBadge.textContent = '🏊 正在山谷湖泊中快樂游水！'; }
 
         const wasGrounded = isGrounded;
         if (isSwimming) {
-          velY = Math.max(velY - 12 * delta, -2);
-          playerContainer.position.y += velY * delta;
-          if (playerContainer.position.y < -0.45) { playerContainer.position.y = -0.45; velY = 0; }
+          velY = Math.max(velY - 12 * delta, -2); playerContainer.position.y += velY * delta;
+          const swimDepth = Math.max(terrainY + 0.1, WATER_LEVEL - 0.55);
+          if (playerContainer.position.y < swimDepth) { playerContainer.position.y = swimDepth; velY = 0; }
           isGrounded = false;
+        } else if (wasGrounded && velY <= 0 && !landedPlatform && playerContainer.position.y > floorY && (playerContainer.position.y - floorY) < 0.45) {
+          playerContainer.position.y = floorY; velY = 0; isGrounded = true;
         } else {
-          velY -= 26 * delta;
-          playerContainer.position.y += velY * delta;
+          velY -= 26 * delta; playerContainer.position.y += velY * delta;
           if (playerContainer.position.y <= floorY) {
             playerContainer.position.y = floorY;
-            if (landedPlatform && landedPlatform.isBouncy) {
-              velY = 18.0; isGrounded = false; squashY = 1.55;
-              sfxBoing(); showPopText('🍄 魔法彈跳!!', '#9b59b6');
-              spawnBurst(playerContainer.position.x, floorY, playerContainer.position.z, 0xa29bfe, 12, 8);
-              statusBadge.textContent = '✨ 紫色魔法蘑菇發射！飛高高啦！';
-            } else {
-              if (!wasGrounded && velY < -6) squashY = 0.68;
-              velY = 0; isGrounded = true;
-              if (wasSwimming) statusBadge.textContent = '🌿 回到草地上了！';
-            }
-          } else {
-            isGrounded = false;
-          }
+            if (landedPlatform && landedPlatform.isBouncy) { velY = 18.0; isGrounded = false; squashY = 1.55; sfxBoing(); showPopText('🍄 魔法彈跳!!', '#9b59b6'); spawnBurst(playerContainer.position.x, floorY, playerContainer.position.z, 0xa29bfe, 12, 8); statusBadge.textContent = '✨ 紫色魔法蘑菇發射！飛高高啦！'; }
+            else { if (!wasGrounded && velY < -6) squashY = 0.68; velY = 0; isGrounded = true; if (wasSwimming) statusBadge.textContent = '🌿 游上岸回到山坡上了！'; }
+          } else { isGrounded = false; }
         }
       }
 
-      squashY += (1.0 - squashY) * Math.min(1, delta * 12);
-      const squashXZ = 1 / Math.sqrt(squashY);
-      const activeChar = characters[currentCharKey];
-      const activeAnim = animData[currentCharKey];
+      // 太陽陰影即時跟隨主角
+      sun.target.position.set(playerContainer.position.x, playerContainer.position.y, playerContainer.position.z);
+      sun.position.set(playerContainer.position.x + 22, playerContainer.position.y + 28, playerContainer.position.z + 16);
+      sun.target.updateMatrixWorld();
 
+      squashY += (1.0 - squashY) * Math.min(1, delta * 12);
+      const squashXZ = 1 / Math.sqrt(squashY), activeChar = characters[currentCharKey], activeAnim = animData[currentCharKey];
       if (activeChar) {
         activeChar.scale.set(squashXZ, squashY, squashXZ);
         if (activeAnim) {
-          if (climbMode === 'ladder') {
-            fadeToAction(activeAnim, activeAnim.climbLadder, 0.15);
-            activeAnim.climbLadder.paused = Math.abs(moveZ) < 0.15;
-            activeAnim.climbLadder.timeScale = moveZ < 0 ? 1.15 : -1.0;
-          } else if (climbMode === 'wall') {
-            if (isInputMoving) { fadeToAction(activeAnim, activeAnim.climbWall, 0.15); activeAnim.climbWall.timeScale = 1.15; }
-            else { fadeToAction(activeAnim, activeAnim.wallHang, 0.2); activeAnim.wallHang.timeScale = 0.85; }
-          } else if (helloTimer > 0 && activeAnim.hello) {
-            fadeToAction(activeAnim, activeAnim.hello, 0.15); activeAnim.hello.timeScale = 1.0;
-          } else if (isSwimming) {
-            fadeToAction(activeAnim, activeAnim.swim, 0.2); activeAnim.swim.timeScale = isInputMoving ? 1.1 : 0.45;
-          } else if (!isGrounded && (velY < -2 || playerContainer.position.y > 0.6)) {
-            fadeToAction(activeAnim, activeAnim.jumpDown, 0.12); activeAnim.jumpDown.timeScale = 1.0;
-          } else if (isSprinting) {
-            fadeToAction(activeAnim, activeAnim.sprint, 0.12); activeAnim.sprint.timeScale = 1.3;
-          } else if (isInputMoving) {
+          if (climbMode === 'ladder') { fadeToAction(activeAnim, activeAnim.climbLadder, 0.15); activeAnim.climbLadder.paused = Math.abs(moveZ) < 0.15; activeAnim.climbLadder.timeScale = moveZ < 0 ? 1.15 : -1.0; }
+          else if (climbMode === 'wall') { if (isInputMoving) { fadeToAction(activeAnim, activeAnim.climbWall, 0.15); activeAnim.climbWall.timeScale = 1.15; } else { fadeToAction(activeAnim, activeAnim.wallHang, 0.2); activeAnim.wallHang.timeScale = 0.85; } }
+          else if (helloTimer > 0 && activeAnim.hello) { fadeToAction(activeAnim, activeAnim.hello, 0.15); activeAnim.hello.timeScale = 1.0; }
+          else if (isSwimming) { fadeToAction(activeAnim, activeAnim.swim, 0.2); activeAnim.swim.timeScale = isInputMoving ? 1.1 : 0.45; }
+          else if (!isGrounded && (velY < -3 || (playerContainer.position.y - getTerrainHeight(playerContainer.position.x, playerContainer.position.z)) > 0.7)) { fadeToAction(activeAnim, activeAnim.jumpDown, 0.12); activeAnim.jumpDown.timeScale = 1.0; }
+          else if (isSprinting) { fadeToAction(activeAnim, activeAnim.sprint, 0.12); activeAnim.sprint.timeScale = 1.3; }
+          else if (isInputMoving) {
             if (clampedMag > 0.72) { fadeToAction(activeAnim, activeAnim.run, 0.16); activeAnim.run.timeScale = 0.9 + clampedMag * 0.3; }
             else if (clampedMag > 0.38) { fadeToAction(activeAnim, activeAnim.walk, 0.16); activeAnim.walk.timeScale = 0.85 + clampedMag * 0.4; }
             else { fadeToAction(activeAnim, activeAnim.casualWalk, 0.16); activeAnim.casualWalk.timeScale = 0.9; }
-          } else {
-            if (activeAnim.current) activeAnim.current.paused = true;
-          }
+          } else { if (activeAnim.current) activeAnim.current.paused = true; }
           activeAnim.mixer.update(delta);
         }
-
         if (isSwimming) {
-          activeChar.position.y = Math.sin(elapsed * 5.5) * 0.08;
-          if (!activeAnim) activeChar.rotation.x += (0.55 - activeChar.rotation.x) * 0.15;
-          rippleTimer += delta;
-          if (rippleTimer > (isMoving ? 0.28 : 0.75)) { spawnRipple(playerContainer.position.x, playerContainer.position.z); rippleTimer = 0; }
+          activeChar.position.y = Math.sin(elapsed * 5.5) * 0.08; if (!activeAnim) activeChar.rotation.x += (0.55 - activeChar.rotation.x) * 0.15;
+          rippleTimer += delta; if (rippleTimer > (isMoving ? 0.28 : 0.75)) { spawnRipple(playerContainer.position.x, playerContainer.position.z); rippleTimer = 0; }
         } else {
           activeChar.rotation.x += (0 - activeChar.rotation.x) * 0.2;
-          if (isMoving && isGrounded && !activeAnim && climbMode === 'none') {
-            walkTime += delta * (isSprinting ? 18 : 13);
-            activeChar.position.y = Math.abs(Math.sin(walkTime)) * 0.22;
-            activeChar.rotation.z = Math.sin(walkTime) * 0.13;
-          } else {
-            activeChar.position.y += (0 - activeChar.position.y) * 0.2;
-            activeChar.rotation.z += (0 - activeChar.rotation.z) * 0.2;
-          }
+          if (isMoving && isGrounded && !activeAnim && climbMode === 'none') { walkTime += delta * (isSprinting ? 18 : 13); activeChar.position.y = Math.abs(Math.sin(walkTime)) * 0.22; activeChar.rotation.z = Math.sin(walkTime) * 0.13; }
+          else { activeChar.position.y += (0 - activeChar.position.y) * 0.2; activeChar.rotation.z += (0 - activeChar.rotation.z) * 0.2; }
         }
       }
 
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i]; p.life -= delta; p.vy -= 18 * delta;
-        p.mesh.position.x += p.vx * delta; p.mesh.position.y += p.vy * delta; p.mesh.position.z += p.vz * delta;
-        p.mesh.scale.setScalar(Math.max(0.01, p.life));
-        if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); }
-      }
-
-      for (let i = ripples.length - 1; i >= 0; i--) {
-        const r = ripples[i]; r.age += delta;
-        r.mesh.scale.setScalar(1 + r.age * 3.8);
-        r.mesh.material.opacity = Math.max(0, 0.8 - r.age * 1.15);
-        if (r.age > 0.7) { scene.remove(r.mesh); r.mesh.material.dispose(); ripples.splice(i, 1); }
-      }
+      for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.life -= delta; p.vy -= 18 * delta; p.mesh.position.x += p.vx * delta; p.mesh.position.y += p.vy * delta; p.mesh.position.z += p.vz * delta; p.mesh.scale.setScalar(Math.max(0.01, p.life)); if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); } }
+      for (let i = ripples.length - 1; i >= 0; i--) { const r = ripples[i]; r.age += delta; r.mesh.scale.setScalar(1 + r.age * 3.8); r.mesh.material.opacity = Math.max(0, 0.8 - r.age * 1.15); if (r.age > 0.7) { scene.remove(r.mesh); r.mesh.material.dispose(); ripples.splice(i, 1); } }
 
       stars.forEach(s => {
-        if (!s.collected) {
-          const dist = Math.hypot(playerContainer.position.x - s.mesh.position.x, (playerContainer.position.y + 0.9) - s.mesh.position.y, playerContainer.position.z - s.mesh.position.z);
-          if (dist < 1.55) {
-            s.collected = true; s.mesh.visible = false; collectedCount++;
-            spawnBurst(s.mesh.position.x, s.mesh.position.y, s.mesh.position.z, 0xffd32a, 12, 7);
-            document.getElementById('score-box').textContent = `⭐ ${collectedCount}/${stars.length}`;
-            if (collectedCount === stars.length) {
-              sfxWin(); if (climbMode === 'none') triggerHello();
-              showPopText('🎉 全部收集完成!!', '#ffa502');
-              statusBadge.textContent = '🏆 恭喜！你是寫實森林大冒險冠軍！';
-            } else {
-              sfxStar(); showPopText('⭐ +1 好棒!', '#ffa502');
-            }
-          }
+        if (!s.collected && Math.hypot(playerContainer.position.x - s.mesh.position.x, (playerContainer.position.y + 0.9) - s.mesh.position.y, playerContainer.position.z - s.mesh.position.z) < 1.55) {
+          s.collected = true; s.mesh.visible = false; collectedCount++;
+          spawnBurst(s.mesh.position.x, s.mesh.position.y, s.mesh.position.z, 0xffd32a, 12, 7);
+          document.getElementById('score-box').textContent = `⭐ ${collectedCount}/${stars.length}`;
+          if (collectedCount === stars.length) { sfxWin(); if (climbMode === 'none') triggerHello(); showPopText('🎉 全部收集完成!!', '#ffa502'); statusBadge.textContent = '🏆 恭喜！你是森林山坡大冒險冠軍！'; }
+          else { sfxStar(); showPopText('⭐ +1 好棒!', '#ffa502'); }
         }
       });
 
@@ -1148,17 +565,15 @@
       camOffset.copy(camera.position).sub(controls.target);
       controls.target.lerp(targetCamFocus, 0.12);
       camera.position.copy(controls.target).add(camOffset);
+      const camGroundY = getTerrainHeight(camera.position.x, camera.position.z);
+      if (camera.position.y < camGroundY + 1.2) camera.position.y = camGroundY + 1.2;
 
       controls.update();
       renderer.render(scene, camera);
     }
     animate();
 
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+    window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
   </script>
 </body>
 </html>
