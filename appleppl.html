@@ -13,7 +13,7 @@
       touch-action: none;
     }
 
-    /* 頂部工具列 (移除耗效能的 backdrop-filter 改用乾淨半透明底) */
+    /* 頂部工具列 */
     #top-bar {
       position: absolute;
       top: max(12px, env(safe-area-inset-top));
@@ -191,7 +191,6 @@
   <div id="error-msg"></div>
 
   <script>
-    // 偵測是否為手機或平板，自動調整畫質參數確保流暢
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 900;
 
     // ==========================================
@@ -321,19 +320,18 @@
     camera.position.set(0, 8, 15);
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: !isMobile, // 手機關閉抗鋸齒大幅省 GPU
+      antialias: !isMobile,
       powerPreference: 'high-performance'
     });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.15 : 1.5));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap; // 比 PCFSoftShadowMap 省效能很多
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.95;
     document.body.appendChild(renderer.domElement);
 
-    // 使用 PMREMGenerator 預處理 forest.hdr，大幅降低手機反射運算量
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     pmremGenerator.compileEquirectangularShader();
     new THREE.RGBELoader()
@@ -366,14 +364,14 @@
     const shadowSize = isMobile ? 512 : 1024;
     sun.shadow.mapSize.set(shadowSize, shadowSize);
     sun.shadow.bias = -0.001;
-    const d = 24; // 縮小陰影計算範圍，集中給主角與中間遊樂區
+    const d = 24;
     sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
     sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
     sun.shadow.camera.near = 2; sun.shadow.camera.far = 65;
     scene.add(sun);
 
     // ==========================================
-    // 3. 粒子池優化 (重用材質不漏記憶體)
+    // 3. 粒子池與草地紋理
     // ==========================================
     const particles = [];
     const particleGeo = new THREE.SphereGeometry(0.16, 6, 6);
@@ -398,7 +396,6 @@
       }
     }
 
-    // 輕量草地貼圖 (256x256 更省顯存)
     function createGrassTexture() {
       const canvas = document.createElement('canvas');
       canvas.width = 256; canvas.height = 256;
@@ -418,7 +415,7 @@
 
     const ground = new THREE.Mesh(
       new THREE.CircleGeometry(65, 40),
-      new THREE.MeshLambertMaterial({ map: createGrassTexture() }) // Lambert 材質極省效能且支援陰影
+      new THREE.MeshLambertMaterial({ map: createGrassTexture() })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
@@ -524,7 +521,7 @@
     createTreehousePlatform(-11.5, 7.5, 4.0, 2.5, false);
 
     // ==========================================
-    // 5. 高效能載入環境 GLB (關閉遠景陰影大幅提速)
+    // 5. 高效能載入環境 GLB (已適配新版單棵 tree.glb)
     // ==========================================
     const dracoLoader = new THREE.DRACOLoader();
     dracoLoader.setDecoderPath('https://www.gstatic.com/draco/v1/decoders/');
@@ -545,7 +542,7 @@
       clone.traverse(c => {
         if (c.isMesh) {
           c.castShadow = castShadow;
-          c.receiveShadow = false; // 關閉接收陰影大幅省 GPU
+          c.receiveShadow = false;
           if (c.material) c.material.envMapIntensity = 0.5;
         }
       });
@@ -553,36 +550,34 @@
       return wrapper;
     }
 
-    // 5.1 載入 tree.glb (精簡數量 + 關閉陰影，畫面依然茂密但快 5 倍)
+    // 5.1 載入新版單棵 tree.glb (完整保留樹幹、樹葉與底部石頭)
     loader.load('tree.glb', (gltf) => {
-      let candidates = [];
-      if (gltf.scene.children.length > 1) candidates = gltf.scene.children;
-      else if (gltf.scene.children.length === 1 && gltf.scene.children[0].children.length > 1) candidates = gltf.scene.children[0].children;
-      else candidates = [gltf.scene];
-
-      // 最多取前 6 種樹型變體以節省記憶體
-      const treeVariants = candidates.slice(0, 6).map(c => normalizeAsset(c, 1.0, false));
+      const baseTree = normalizeAsset(gltf.scene, 1.0, false);
 
       // 3 棵樹屋大樹
-      [[-9.5, -5, 9.5], [6.5, -7.5, 11], [-11.5, 7.5, 10]].forEach(([x, z, h], idx) => {
-        const t = treeVariants[idx % treeVariants.length].clone();
-        t.scale.setScalar(h); t.position.set(x, 0, z);
+      [[-9.5, -5, 9.2], [6.5, -7.5, 10.5], [-11.5, 7.5, 9.8]].forEach(([x, z, h]) => {
+        const t = baseTree.clone();
+        t.scale.set(h * 1.05, h, h * 1.05);
+        t.position.set(x, -0.1, z); // 樹底微沉自然融入草地
+        t.rotation.y = Math.random() * Math.PI * 2;
         scene.add(t);
       });
 
-      // 外圍 14 棵精選大樹 (搭配 forest.hdr 遠景)
-      const outerTreeCount = isMobile ? 12 : 18;
+      // 外圍樹林 (隨機高矮、胖瘦與角度，營造豐富森林感)
+      const outerTreeCount = isMobile ? 14 : 22;
       for (let i = 0; i < outerTreeCount; i++) {
-        const angle = (i / outerTreeCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
-        const dist = 16 + Math.random() * 16;
+        const angle = (i / outerTreeCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.28;
+        const dist = 15.5 + Math.random() * 17;
         const x = Math.cos(angle) * dist, z = Math.sin(angle) * dist;
         if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.radius + 3.5) continue;
         if (Math.hypot(x - WALL.x, z - WALL.z) < 6.5) continue;
 
-        const t = treeVariants[i % treeVariants.length].clone();
-        t.scale.setScalar(6.5 + Math.random() * 4.0);
+        const t = baseTree.clone();
+        const h = 6.2 + Math.random() * 4.5;
+        const w = h * (0.85 + Math.random() * 0.3);
+        t.scale.set(w, h, w);
         t.rotation.y = Math.random() * Math.PI * 2;
-        t.position.set(x, 0, z);
+        t.position.set(x, -0.12, z);
         scene.add(t);
       }
     }, undefined, (err) => console.warn('tree.glb 載入失敗:', err));
@@ -604,7 +599,7 @@
       });
     }, undefined, (err) => console.warn('stump.glb 載入失敗:', err));
 
-    // 5.3 rock.glb (精簡至 5 塊關鍵巨岩)
+    // 5.3 rock.glb
     loader.load('rock.glb', (gltf) => {
       const base = normalizeAsset(gltf.scene, 1.0, false);
       [
