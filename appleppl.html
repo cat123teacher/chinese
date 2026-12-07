@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>3D 森林大冒險：Chloe 攀爬游泳版</title>
+  <title>3D 寫實森林大冒險：Chloe & 蘋果人</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     html, body {
@@ -23,9 +23,9 @@
       pointer-events: none; z-index: 10; gap: 8px;
     }
     .panel {
-      background: rgba(255, 255, 255, 0.92); padding: 6px 10px; border-radius: 22px;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.16); pointer-events: auto;
-      display: flex; gap: 6px; align-items: center; backdrop-filter: blur(6px);
+      background: rgba(255, 255, 255, 0.9); padding: 6px 10px; border-radius: 22px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.18); pointer-events: auto;
+      display: flex; gap: 6px; align-items: center; backdrop-filter: blur(8px);
     }
     .char-btn {
       border: 2px solid #e0e0e0; background: #fff; border-radius: 16px;
@@ -54,7 +54,7 @@
     #status-badge {
       position: absolute; top: max(66px, calc(env(safe-area-inset-top) + 56px));
       left: 50%; transform: translateX(-50%);
-      background: rgba(30, 39, 46, 0.75); color: #fff; padding: 6px 16px;
+      background: rgba(20, 30, 38, 0.72); color: #fff; padding: 6px 16px;
       border-radius: 20px; font-size: 13px; font-weight: bold;
       pointer-events: none; white-space: nowrap; max-width: 92vw;
       overflow: hidden; text-overflow: ellipsis; backdrop-filter: blur(4px);
@@ -87,9 +87,9 @@
     }
     #joystick-base {
       width: 136px; height: 136px; border-radius: 50%;
-      background: rgba(255, 255, 255, 0.32);
+      background: rgba(255, 255, 255, 0.3);
       border: 3px solid rgba(255, 255, 255, 0.75);
-      box-shadow: 0 6px 20px rgba(0,0,0,0.18), inset 0 0 15px rgba(255,255,255,0.3);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2), inset 0 0 15px rgba(255,255,255,0.3);
       position: relative; backdrop-filter: blur(4px);
     }
     #joystick-knob {
@@ -153,9 +153,11 @@
       border-radius: 16px; text-align: center; max-width: 85%; z-index: 20; line-height: 1.6;
     }
   </style>
+  <!-- 引入 Three.js r128 與 HDRI / GLTF / Draco 載入器 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 </head>
 <body>
@@ -174,7 +176,7 @@
     </div>
   </div>
 
-  <div id="status-badge">🧗 試試爬上彩色攀石牆、爬大樹木梯，或跳進藍湖游水！</div>
+  <div id="status-badge">🌲 歡迎來到真實森林！踩紫色魔法蘑菇、爬木梯、攀石、落湖游水！</div>
   <div id="fx-pop">BOING!</div>
 
   <div id="joystick-zone">
@@ -222,10 +224,8 @@
       gain.gain.setValueAtTime(0.001, now);
       gain.gain.linearRampToValueAtTime(vol, now + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + dur);
     }
 
     function startBGM() {
@@ -233,8 +233,7 @@
       if (bgmPlaying) return;
       bgmPlaying = true;
       const btn = document.getElementById('btn-bgm');
-      btn.textContent = '🎵';
-      btn.classList.add('bgm-on');
+      btn.textContent = '🎵'; btn.classList.add('bgm-on');
       bgmTimer = setInterval(() => {
         if (!bgmPlaying) return;
         playBgmNote(melodyNotes[bgmStep % melodyNotes.length], 0.22, 0.055, 'triangle');
@@ -247,14 +246,10 @@
       bgmPlaying = false;
       clearInterval(bgmTimer);
       const btn = document.getElementById('btn-bgm');
-      btn.textContent = '🔇';
-      btn.classList.remove('bgm-on');
+      btn.textContent = '🔇'; btn.classList.remove('bgm-on');
     }
 
-    window.toggleBGM = function() {
-      if (bgmPlaying) stopBGM();
-      else startBGM();
-    };
+    window.toggleBGM = () => bgmPlaying ? stopBGM() : startBGM();
 
     let audioUnlocked = false;
     window.addEventListener('pointerdown', () => {
@@ -264,8 +259,7 @@
     function sfxJump() {
       initAudio();
       const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(220, now);
       osc.frequency.exponentialRampToValueAtTime(780, now + 0.22);
@@ -275,11 +269,7 @@
       osc.start(now); osc.stop(now + 0.25);
     }
 
-    function sfxClimbTick() {
-      initAudio();
-      playBgmNote(320 + Math.random() * 80, 0.06, 0.08, 'triangle');
-    }
-
+    function sfxClimbTick() { initAudio(); playBgmNote(320 + Math.random() * 80, 0.06, 0.08, 'triangle'); }
     function sfxHello() {
       initAudio();
       playBgmNote(587.33, 0.14, 0.2, 'sine');
@@ -290,8 +280,7 @@
     function sfxDash() {
       initAudio();
       const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(160, now);
       osc.frequency.exponentialRampToValueAtTime(920, now + 0.28);
@@ -304,21 +293,18 @@
     function sfxBoing() {
       initAudio();
       const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const lfo = audioCtx.createOscillator();
-      const lfoGain = audioCtx.createGain();
-      const gain = audioCtx.createGain();
+      const osc = audioCtx.createOscillator(), lfo = audioCtx.createOscillator();
+      const lfoGain = audioCtx.createGain(), gain = audioCtx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(180, now);
-      osc.frequency.exponentialRampToValueAtTime(620, now + 0.55);
+      osc.frequency.exponentialRampToValueAtTime(680, now + 0.55);
       lfo.frequency.setValueAtTime(24, now);
       lfoGain.gain.setValueAtTime(90, now);
       lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
       gain.gain.setValueAtTime(0.28, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
       osc.connect(gain); gain.connect(audioCtx.destination);
-      osc.start(now); lfo.start(now);
-      osc.stop(now + 0.6); lfo.stop(now + 0.6);
+      osc.start(now); lfo.start(now); osc.stop(now + 0.6); lfo.stop(now + 0.6);
     }
 
     function sfxSplash() {
@@ -328,26 +314,14 @@
       const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-      const noise = audioCtx.createBufferSource();
-      noise.buffer = buffer;
-      const filter = audioCtx.createBiquadFilter();
-      filter.type = 'bandpass';
+      const noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+      const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass';
       filter.frequency.setValueAtTime(900, now);
       filter.frequency.exponentialRampToValueAtTime(250, now + 0.35);
       const nGain = audioCtx.createGain();
-      nGain.gain.setValueAtTime(0.28, now);
-      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      nGain.gain.setValueAtTime(0.28, now); nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
       noise.connect(filter); filter.connect(nGain); nGain.connect(audioCtx.destination);
       noise.start(now);
-
-      const osc = audioCtx.createOscillator();
-      const oGain = audioCtx.createGain();
-      osc.frequency.setValueAtTime(280, now + 0.05);
-      osc.frequency.exponentialRampToValueAtTime(720, now + 0.2);
-      oGain.gain.setValueAtTime(0.18, now + 0.05);
-      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-      osc.connect(oGain); oGain.connect(audioCtx.destination);
-      osc.start(now + 0.05); osc.stop(now + 0.23);
     }
 
     function sfxStar() {
@@ -360,8 +334,7 @@
     function sfxWin() {
       initAudio();
       const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
-      const delays = [0, 120, 240, 360, 520, 660];
-      notes.forEach((f, i) => setTimeout(() => playBgmNote(f, 0.35, 0.2, 'triangle'), delays[i]));
+      [0, 120, 240, 360, 520, 660].forEach((d, i) => setTimeout(() => playBgmNote(notes[i], 0.35, 0.2, 'triangle'), d));
     }
 
     const fxPopEl = document.getElementById('fx-pop');
@@ -374,13 +347,13 @@
     }
 
     // ==========================================
-    // 2. 場景、相機與燈光
+    // 2. 場景、真實 HDRI 天空光影與渲染器
     // ==========================================
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x9be2ff);
-    scene.fog = new THREE.FogExp2(0x9be2ff, 0.014);
+    scene.fog = new THREE.FogExp2(0xcde8f5, 0.012);
 
-    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 180);
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
     camera.position.set(0, 8, 15);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -389,11 +362,24 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.95;
     document.body.appendChild(renderer.domElement);
+
+    // 載入真實森林 1K HDRI (使用 UnsignedByteType 確保 iPad/手機相容)
+    new THREE.RGBELoader()
+      .setDataType(THREE.UnsignedByteType)
+      .load('forest.hdr', (texture) => {
+        texture.mapping = THREE.EquirectangularReflectionMapping;
+        scene.background = texture;
+        scene.environment = texture;
+      }, undefined, (err) => {
+        console.warn('forest.hdr 未找到，使用預設藍天背景:', err);
+      });
 
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.maxPolarAngle = Math.PI / 2 - 0.08;
+    controls.maxPolarAngle = Math.PI / 2 - 0.06;
     controls.minDistance = 4.5;
     controls.maxDistance = 30;
 
@@ -404,22 +390,23 @@
       targetZoomDelta += delta;
     };
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x448833, 0.95));
-    const sun = new THREE.DirectionalLight(0xfff9e6, 1.3);
-    sun.position.set(18, 30, 18);
+    // 柔和太陽光 (搭配 HDRI 投射真實地面陰影)
+    scene.add(new THREE.HemisphereLight(0xdff9fb, 0x3b6e22, 0.45));
+    const sun = new THREE.DirectionalLight(0xfff4d6, 1.35);
+    sun.position.set(20, 28, 16);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    const d = 34;
+    sun.shadow.bias = -0.0005;
+    const d = 36;
     sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
     sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
     scene.add(sun);
 
     // ==========================================
-    // 3. 粒子特效系統
+    // 3. 粒子特效與自然草地紋理生成
     // ==========================================
     const particles = [];
     const particleGeo = new THREE.SphereGeometry(0.16, 8, 8);
-
     function spawnBurst(x, y, z, color, count = 14, speed = 6) {
       const mat = new THREE.MeshBasicMaterial({ color });
       for (let i = 0; i < count; i++) {
@@ -429,78 +416,90 @@
         const spd = (0.4 + Math.random() * 0.8) * speed;
         scene.add(mesh);
         particles.push({
-          mesh,
-          vx: Math.cos(angle) * spd,
-          vy: (0.6 + Math.random() * 0.9) * speed,
-          vz: Math.sin(angle) * spd,
-          life: 0.65 + Math.random() * 0.35
+          mesh, vx: Math.cos(angle) * spd, vy: (0.6 + Math.random() * 0.9) * speed,
+          vz: Math.sin(angle) * spd, life: 0.65 + Math.random() * 0.35
         });
       }
     }
 
-    // ==========================================
-    // 4. 森林地圖：湖泊、攀石牆、木梯大樹、彈跳蘑菇
-    // ==========================================
+    // 程式產生細膩草地紋理，與 forest.hdr 的陽光草坪自然融合
+    function createGrassTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#5a8f3d';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 18000; i++) {
+        const x = Math.random() * 512, y = Math.random() * 512;
+        const shade = Math.random();
+        ctx.fillStyle = shade > 0.6 ? '#6da347' : (shade > 0.25 ? '#4c7c32' : '#7eb552');
+        ctx.fillRect(x, y, 2, 4 + Math.random() * 4);
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(28, 28);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
     const ground = new THREE.Mesh(
       new THREE.CircleGeometry(75, 64),
-      new THREE.MeshStandardMaterial({ color: 0x6ab04c, roughness: 0.9 })
+      new THREE.MeshStandardMaterial({ map: createGrassTexture(), roughness: 0.95, metalness: 0.0 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // --- 湖泊 ---
+    // ==========================================
+    // 4. 湖泊、反射水面與地圖機關
+    // ==========================================
     const LAKE = { x: 11.5, z: 5, radius: 7.2 };
     const lakeMesh = new THREE.Mesh(
-      new THREE.CircleGeometry(LAKE.radius, 40),
-      new THREE.MeshStandardMaterial({ color: 0x1e90ff, roughness: 0.15, transparent: true, opacity: 0.86 })
+      new THREE.CircleGeometry(LAKE.radius, 48),
+      new THREE.MeshStandardMaterial({
+        color: 0x1976a8, roughness: 0.08, metalness: 0.25,
+        transparent: true, opacity: 0.85, envMapIntensity: 1.6
+      })
     );
     lakeMesh.rotation.x = -Math.PI / 2;
-    lakeMesh.position.set(LAKE.x, 0.04, LAKE.z);
+    lakeMesh.position.set(LAKE.x, 0.05, LAKE.z);
     scene.add(lakeMesh);
 
     const beachMesh = new THREE.Mesh(
-      new THREE.RingGeometry(LAKE.radius - 0.2, LAKE.radius + 1.3, 40),
-      new THREE.MeshStandardMaterial({ color: 0xf6e58d, roughness: 0.95 })
+      new THREE.RingGeometry(LAKE.radius - 0.3, LAKE.radius + 1.5, 48),
+      new THREE.MeshStandardMaterial({ color: 0xd8c38a, roughness: 0.95 })
     );
     beachMesh.rotation.x = -Math.PI / 2;
     beachMesh.position.set(LAKE.x, 0.02, LAKE.z);
+    beachMesh.receiveShadow = true;
     scene.add(beachMesh);
 
+    // 湖面漂浮小鴨子
     const duck = new THREE.Group();
-    const duckMat = new THREE.MeshStandardMaterial({ color: 0xffdd59 });
-    const duckBody = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), duckMat);
-    duckBody.scale.set(1, 0.75, 1.3);
-    const duckHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), duckMat);
-    duckHead.position.set(0, 0.38, 0.35);
+    const duckMat = new THREE.MeshStandardMaterial({ color: 0xffdd59, roughness: 0.3 });
+    const duckBody = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), duckMat); duckBody.scale.set(1, 0.75, 1.3);
+    const duckHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), duckMat); duckHead.position.set(0, 0.38, 0.35);
     const duckBeak = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.22, 8), new THREE.MeshStandardMaterial({ color: 0xff7f50 }));
-    duckBeak.rotation.x = Math.PI / 2;
-    duckBeak.position.set(0, 0.35, 0.65);
+    duckBeak.rotation.x = Math.PI / 2; duckBeak.position.set(0, 0.35, 0.65);
     duck.add(duckBody, duckHead, duckBeak);
     scene.add(duck);
 
-    // --- 平台、木梯、攀石牆資料陣列 ---
-    const platforms = []; // 圓形或矩形平台
-    const ladders = [];   // { x, z, bottomY, topY, landX, landZ }
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x795548, roughness: 0.9 });
-    const woodMat = new THREE.MeshStandardMaterial({ color: 0xd3a16a, roughness: 0.8 });
+    const platforms = [];
+    const ladders = [];
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0xa67c52, roughness: 0.85 });
 
-    // --- 新增機關 1：彩色攀石牆 (正面朝 +Z) ---
+    // --- 彩色攀石牆 ---
     const WALL = { x: -2, z: -11, width: 6.4, depth: 2.2, height: 5.4 };
     const wallFrontZ = WALL.z + WALL.depth / 2;
     const wallMesh = new THREE.Mesh(
       new THREE.BoxGeometry(WALL.width, WALL.height, WALL.depth),
-      new THREE.MeshStandardMaterial({ color: 0xdfe4ea, roughness: 0.85 })
+      new THREE.MeshStandardMaterial({ color: 0x8c969e, roughness: 0.9 })
     );
     wallMesh.position.set(WALL.x, WALL.height / 2, WALL.z);
     wallMesh.castShadow = true; wallMesh.receiveShadow = true;
     scene.add(wallMesh);
 
-    // 攀石牆頂部木板平台
-    const wallTop = new THREE.Mesh(
-      new THREE.BoxGeometry(WALL.width + 0.4, 0.3, WALL.depth + 0.4),
-      woodMat
-    );
+    const wallTop = new THREE.Mesh(new THREE.BoxGeometry(WALL.width + 0.4, 0.3, WALL.depth + 0.4), woodMat);
     wallTop.position.set(WALL.x, WALL.height + 0.15, WALL.z);
     wallTop.castShadow = true; wallTop.receiveShadow = true;
     scene.add(wallTop);
@@ -510,7 +509,6 @@
       topY: WALL.height + 0.3, isBouncy: false
     });
 
-    // 攀石牆上的彩色抓點
     const holdColors = [0xff4757, 0xffa502, 0x2ed573, 0x1e90ff, 0x9b59b6];
     for (let i = 0; i < 24; i++) {
       const hold = new THREE.Mesh(
@@ -524,22 +522,17 @@
       scene.add(hold);
     }
 
-    // --- 新增機關 2：帶木梯的大樹 ---
+    // --- 樹屋平台 + 木梯 (讓小朋友爬木梯上樹頂) ---
     function createLadder(x, z, height, landX, landZ) {
       const group = new THREE.Group();
       const railGeo = new THREE.CylinderGeometry(0.08, 0.08, height, 8);
-      const leftRail = new THREE.Mesh(railGeo, woodMat);
-      leftRail.position.set(-0.42, height / 2, 0);
-      const rightRail = new THREE.Mesh(railGeo, woodMat);
-      rightRail.position.set(0.42, height / 2, 0);
+      const leftRail = new THREE.Mesh(railGeo, woodMat); leftRail.position.set(-0.42, height / 2, 0);
+      const rightRail = new THREE.Mesh(railGeo, woodMat); rightRail.position.set(0.42, height / 2, 0);
       group.add(leftRail, rightRail);
-
       const rungGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.85, 8);
-      const rungCount = Math.floor(height / 0.55);
-      for (let i = 1; i <= rungCount; i++) {
+      for (let i = 1; i <= Math.floor(height / 0.55); i++) {
         const rung = new THREE.Mesh(rungGeo, woodMat);
-        rung.rotation.z = Math.PI / 2;
-        rung.position.set(0, i * 0.52, 0);
+        rung.rotation.z = Math.PI / 2; rung.position.set(0, i * 0.52, 0);
         group.add(rung);
       }
       group.position.set(x, 0, z);
@@ -547,96 +540,158 @@
       ladders.push({ x, z, bottomY: 0, topY: height, landX, landZ });
     }
 
-    function createClimbableTree(x, z, height, canopyRadius, withLadder = false) {
-      const group = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, height, 10), trunkMat);
-      trunk.position.y = height / 2; trunk.castShadow = true;
-      group.add(trunk);
+    function createTreehousePlatform(x, z, height, radius, withLadder = false) {
+      const deck = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 1.05, 0.4, 16), woodMat);
+      deck.position.set(x, height, z);
+      deck.castShadow = true; deck.receiveShadow = true;
+      scene.add(deck);
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.75, height, 10), new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 }));
+      pillar.position.set(x, height / 2, z);
+      pillar.castShadow = true;
+      scene.add(pillar);
+      platforms.push({ type: 'circle', x, z, radius: radius + 0.2, topY: height + 0.2, isBouncy: false });
+      if (withLadder) createLadder(x, z + radius + 0.12, height + 0.2, x, z);
+    }
 
-      const canopy = new THREE.Mesh(
-        new THREE.CylinderGeometry(canopyRadius, canopyRadius * 1.15, 1.2, 12),
-        new THREE.MeshStandardMaterial({ color: 0x2ecc71, roughness: 0.8 })
-      );
-      canopy.position.y = height + 0.4; canopy.castShadow = true; canopy.receiveShadow = true;
-      group.add(canopy);
+    createTreehousePlatform(-9.5, -5, 3.6, 2.4, true);
+    createTreehousePlatform(6.5, -7.5, 4.4, 2.6, true);
+    createTreehousePlatform(-11.5, 7.5, 4.0, 2.5, false);
 
-      group.position.set(x, 0, z);
-      scene.add(group);
-      const topY = height + 1.0;
-      platforms.push({ type: 'circle', x, z, radius: canopyRadius + 0.25, topY, isBouncy: false });
+    // ==========================================
+    // 5. 載入寫實環境 GLB (tree / rock / stump / mushroom)
+    // ==========================================
+    const dracoLoader = new THREE.DRACOLoader();
+    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/v1/decoders/');
+    const loader = new THREE.GLTFLoader();
+    loader.setDRACOLoader(dracoLoader);
 
-      if (withLadder) {
-        createLadder(x, z + canopyRadius + 0.15, topY, x, z);
+    // 通用輔助函式：將任意模型自動縮放至指定高度，並讓底部剛好貼齊 y=0
+    function normalizeAsset(obj, targetHeight) {
+      const wrapper = new THREE.Group();
+      const clone = obj.clone();
+      clone.position.set(0, 0, 0);
+      clone.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(clone);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const scale = targetHeight / (size.y || 1);
+      clone.scale.multiplyScalar(scale);
+      clone.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+      clone.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+      wrapper.add(clone);
+      return wrapper;
+    }
+
+    // 5.1 載入 tree.glb (自動辨識是否為多棵樹組合包並拆解)
+    loader.load('tree.glb', (gltf) => {
+      let candidates = [];
+      // 檢查第一層或第二層是否包含多棵獨立的樹
+      if (gltf.scene.children.length > 1) {
+        candidates = gltf.scene.children;
+      } else if (gltf.scene.children.length === 1 && gltf.scene.children[0].children.length > 1) {
+        candidates = gltf.scene.children[0].children;
+      } else {
+        candidates = [gltf.scene];
       }
-    }
 
-    function createStump(x, z, height, radius = 1.15) {
-      const stump = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius, radius * 1.1, height, 12),
-        new THREE.MeshStandardMaterial({ color: 0xa1887f, roughness: 0.9 })
-      );
-      stump.position.set(x, height / 2, z); stump.castShadow = true; stump.receiveShadow = true;
-      scene.add(stump);
-      platforms.push({ type: 'circle', x, z, radius: radius + 0.2, topY: height, isBouncy: false });
-    }
+      // 預先標準化每一棵樹變體
+      const treeVariants = candidates.map(c => normalizeAsset(c, 1.0));
 
-    function createBouncyMushroom(x, z) {
-      const group = new THREE.Group();
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.7, 10), new THREE.MeshStandardMaterial({ color: 0xfff5e6 }));
-      stem.position.y = 0.35;
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.45, 14), new THREE.MeshStandardMaterial({ color: 0xff4757, roughness: 0.35 }));
-      cap.position.y = 0.85; cap.castShadow = true;
-      group.add(stem, cap);
-      group.position.set(x, 0, z);
-      scene.add(group);
-      platforms.push({ type: 'circle', x, z, radius: 1.35, topY: 1.08, isBouncy: true });
-    }
+      // 在樹屋中央放一棵大樹穿過平台，更像真實樹屋
+      [[-9.5, -5, 9.5], [6.5, -7.5, 11], [-11.5, 7.5, 10]].forEach(([x, z, h]) => {
+        const t = treeVariants[Math.floor(Math.random() * treeVariants.length)].clone();
+        t.scale.setScalar(h);
+        t.position.set(x, 0, z);
+        scene.add(t);
+      });
 
-    // 擺放地圖機關
-    createClimbableTree(-9.5, -5, 3.2, 2.6, true);  // 帶木梯的大樹 1
-    createClimbableTree(6.5, -7.5, 4.0, 2.8, true); // 帶木梯的高樹 2
+      // 周圍鋪設 48 棵寫實森林樹林
+      for (let i = 0; i < 48; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 15 + Math.random() * 28;
+        const x = Math.cos(angle) * dist;
+        const z = Math.sin(angle) * dist;
+        if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.radius + 3.5) continue;
+        if (Math.hypot(x - WALL.x, z - WALL.z) < 6.5) continue;
 
-    createBouncyMushroom(-6.5, 5.5);
-    createClimbableTree(-11.5, 7.5, 3.8, 2.7, false); // 蘑菇飛躍大樹
+        const t = treeVariants[Math.floor(Math.random() * treeVariants.length)].clone();
+        t.scale.setScalar(5.5 + Math.random() * 5.0);
+        t.rotation.y = Math.random() * Math.PI * 2;
+        t.position.set(x, 0, z);
+        scene.add(t);
+      }
+    }, undefined, (err) => console.warn('tree.glb 載入失敗:', err));
 
-    createStump(LAKE.x - LAKE.radius - 0.3, LAKE.z, 1.3, 1.25); // 湖邊跳水台
+    // 5.2 載入 stump.glb (湖邊跳水台與草地樹樁台階)
+    const stumpSpots = [
+      { x: LAKE.x - LAKE.radius - 0.2, z: LAKE.z, h: 1.35, r: 1.35 }, // 湖邊跳水台
+      { x: -5.5, z: -1.5, h: 1.1, r: 1.2 },                          // 樹屋前樹樁
+      { x: 4.5, z: -2.0, h: 1.0, r: 1.15 }                           // 草地樹樁
+    ];
+    stumpSpots.forEach(s => platforms.push({ type: 'circle', x: s.x, z: s.z, radius: s.r, topY: s.h, isBouncy: false }));
 
-    // 背景樹林
-    const leafColors = [0x2d6a4f, 0x40916c, 0x52b788];
-    for (let i = 0; i < 40; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const dist = 16 + Math.random() * 26;
-      const x = Math.cos(angle) * dist;
-      const z = Math.sin(angle) * dist;
-      if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.radius + 3.5) continue;
+    loader.load('stump.glb', (gltf) => {
+      stumpSpots.forEach(s => {
+        const mesh = normalizeAsset(gltf.scene, s.h);
+        mesh.position.set(s.x, 0, s.z);
+        mesh.rotation.y = Math.random() * Math.PI * 2;
+        scene.add(mesh);
+      });
+    }, undefined, (err) => console.warn('stump.glb 載入失敗:', err));
 
-      const tree = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 2, 8), trunkMat);
-      trunk.position.y = 1; trunk.castShadow = true;
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.4, 8), new THREE.MeshStandardMaterial({ color: leafColors[i % leafColors.length] }));
-      cone.position.y = 3.2; cone.castShadow = true;
-      tree.add(trunk, cone);
-      tree.position.set(x, 0, z);
-      tree.scale.setScalar(0.85 + Math.random() * 0.7);
-      scene.add(tree);
-    }
+    // 5.3 載入 rock.glb (湖岸巨岩、攀石牆兩側岩壁裝飾與草地石頭)
+    loader.load('rock.glb', (gltf) => {
+      const rockSpots = [
+        { x: WALL.x - 4.2, z: WALL.z + 0.5, h: 4.5 },  // 攀石牆左側大岩
+        { x: WALL.x + 4.2, z: WALL.z + 0.5, h: 4.2 },  // 攀石牆右側大岩
+        { x: LAKE.x + 6.5, z: LAKE.z - 4.5, h: 2.8 },  // 湖畔巨岩 1
+        { x: LAKE.x - 4.8, z: LAKE.z + 6.2, h: 2.2 },  // 湖畔巨岩 2
+        { x: LAKE.x + 5.8, z: LAKE.z + 5.0, h: 1.9 },  // 湖畔巨岩 3
+        { x: -13, z: -1, h: 3.0 },
+        { x: 10, z: -10, h: 3.4 },
+        { x: -4, z: 10, h: 2.0 }
+      ];
+      rockSpots.forEach(r => {
+        const mesh = normalizeAsset(gltf.scene, r.h);
+        mesh.position.set(r.x, 0, r.z);
+        mesh.rotation.y = Math.random() * Math.PI * 2;
+        scene.add(mesh);
+      });
+    }, undefined, (err) => console.warn('rock.glb 載入失敗:', err));
 
-    // 10 顆收集星星 (包含攀石牆頂、木梯大樹頂、湖中央)
+    // 5.4 載入 mushroom.glb (紫藍色奇幻彈跳蘑菇！)
+    const mushroomSpots = [
+      { x: -6.5, z: 5.5, h: 1.6, r: 1.45 },  // 飛上蘑菇樹屋
+      { x: 2.5, z: -5.5, h: 1.5, r: 1.4 },   // 飛上右側高樹屋
+      { x: 4.0, z: 6.5, h: 1.4, r: 1.35 }    // 彈進湖泊跳水！
+    ];
+    mushroomSpots.forEach(m => platforms.push({ type: 'circle', x: m.x, z: m.z, radius: m.r, topY: m.h * 0.85, isBouncy: true }));
+
+    loader.load('mushroom.glb', (gltf) => {
+      mushroomSpots.forEach(m => {
+        const mesh = normalizeAsset(gltf.scene, m.h);
+        mesh.position.set(m.x, 0, m.z);
+        mesh.rotation.y = Math.random() * Math.PI * 2;
+        scene.add(mesh);
+      });
+    }, undefined, (err) => console.warn('mushroom.glb 載入失敗:', err));
+
+    // --- 10 顆收集星星 ---
     const stars = [];
     const starPositions = [
-      [WALL.x, WALL.height + 1.3, WALL.z],         // 攀石牆頂！
-      [WALL.x - 1.5, 3.2, wallFrontZ + 0.6],       // 攀石牆半空中！
-      [-9.5, 5.2, -5],                             // 木梯大樹 1 頂
-      [6.5, 6.0, -7.5],                            // 木梯高樹 2 頂
-      [-11.5, 5.8, 7.5],                           // 蘑菇大樹頂
-      [LAKE.x, 1.0, LAKE.z],                       // 湖中央
-      [LAKE.x - 3, 1.0, LAKE.z + 3],               // 湖中 2
-      [LAKE.x + 3, 1.0, LAKE.z - 1],               // 湖中 3
-      [0, 1.0, -4],                                // 草地
-      [-5, 1.0, 2]                                 // 草地 2
+      [WALL.x, WALL.height + 1.3, WALL.z],
+      [WALL.x - 1.5, 3.2, wallFrontZ + 0.6],
+      [-9.5, 5.0, -5],
+      [6.5, 5.8, -7.5],
+      [-11.5, 5.4, 7.5],
+      [LAKE.x, 1.0, LAKE.z],
+      [LAKE.x - 3, 1.0, LAKE.z + 3],
+      [LAKE.x + 3, 1.0, LAKE.z - 1],
+      [0, 1.0, -4],
+      [-5.5, 2.2, -1.5]
     ];
     let collectedCount = 0;
-    const starMat = new THREE.MeshStandardMaterial({ color: 0xffd32a, emissive: 0xffa801, emissiveIntensity: 0.45 });
+    const starMat = new THREE.MeshStandardMaterial({ color: 0xffd32a, emissive: 0xffa801, emissiveIntensity: 0.5, metalness: 0.4, roughness: 0.2 });
     starPositions.forEach(([x, y, z]) => {
       const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.48, 0), starMat);
       star.position.set(x, y, z);
@@ -651,13 +706,13 @@
         new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
       );
       ring.rotation.x = -Math.PI / 2;
-      ring.position.set(x, 0.08, z);
+      ring.position.set(x, 0.09, z);
       scene.add(ring);
       ripples.push({ mesh: ring, age: 0 });
     }
 
     // ==========================================
-    // 5. 載入雙角色與 11 動作智慧配對
+    // 6. 載入雙角色 (chloe.glb 11動作 & apple.glb)
     // ==========================================
     const playerContainer = new THREE.Group();
     scene.add(playerContainer);
@@ -665,11 +720,6 @@
     const characters = { chloe: null, apple: null };
     const animData = { chloe: null, apple: null };
     let currentCharKey = 'chloe';
-
-    const dracoLoader = new THREE.DRACOLoader();
-    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/v1/decoders/');
-    const loader = new THREE.GLTFLoader();
-    loader.setDRACOLoader(dracoLoader);
 
     function loadCharacter(key, filename) {
       loader.load(
@@ -692,7 +742,6 @@
           characters[key] = pivot;
 
           if (gltf.animations && gltf.animations.length > 0) {
-            console.log(`[${key}] 偵測到的動畫清單 (${gltf.animations.length}個):`, gltf.animations.map((a, i) => `${i}:${a.name}`));
             const mixer = new THREE.AnimationMixer(model);
             const allActs = gltf.animations.map(c => mixer.clipAction(c));
 
@@ -700,7 +749,6 @@
             let climbWall = null, run = null, jumpDown = null, climbLadder = null;
             let wallHang = null, walk = null;
 
-            // 中英文關鍵字比對
             gltf.animations.forEach((clip, idx) => {
               const n = clip.name.toLowerCase();
               const act = allActs[idx];
@@ -716,7 +764,6 @@
               else if (n.includes('walk') || n.includes('走路')) walk = act;
             });
 
-            // 若有 11 個動作且名稱無法辨識，依截圖順序精準補齊
             if (allActs.length >= 11) {
               if (!casualWalk)  casualWalk  = allActs[0];
               if (!hello)       hello       = allActs[1];
@@ -729,7 +776,6 @@
               if (!wallHang)    wallHang    = allActs[9];
               if (!walk)        walk        = allActs[10];
             } else {
-              // 兼容少數動作模型 (如 apple.glb)
               if (!walk) walk = allActs[0];
               if (!run) run = allActs[0];
             }
@@ -790,13 +836,11 @@
     };
 
     // ==========================================
-    // 6. 360度虛擬方向桿 + 三動作按鈕 + 鍵盤
+    // 7. 360度虛擬方向桿 + 三動作按鈕 + 鍵盤
     // ==========================================
     const joyVector = { x: 0, y: 0 };
     const keyInput = { up: false, down: false, left: false, right: false, shift: false };
-    let sprintBtnHeld = false;
-    let sprintBoostTimer = 0;
-    let helloTimer = 0;
+    let sprintBtnHeld = false, sprintBoostTimer = 0, helloTimer = 0;
 
     const joyZone = document.getElementById('joystick-zone');
     const joyBase = document.getElementById('joystick-base');
@@ -806,15 +850,10 @@
 
     function updateJoystick(clientX, clientY) {
       const rect = joyBase.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      let dx = clientX - cx;
-      let dy = clientY - cy;
+      let dx = clientX - (rect.left + rect.width / 2);
+      let dy = clientY - (rect.top + rect.height / 2);
       const dist = Math.hypot(dx, dy);
-      if (dist > maxRadius) {
-        dx = (dx / dist) * maxRadius;
-        dy = (dy / dist) * maxRadius;
-      }
+      if (dist > maxRadius) { dx = (dx / dist) * maxRadius; dy = (dy / dist) * maxRadius; }
       joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
       joyVector.x = dx / maxRadius;
       joyVector.y = dy / maxRadius;
@@ -841,29 +880,18 @@
     joyZone.addEventListener('pointercancel', resetJoy);
 
     const jumpBtn = document.getElementById('btn-jump');
-    jumpBtn.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      jumpBtn.classList.add('pressed');
-      triggerJump();
-    });
+    jumpBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); jumpBtn.classList.add('pressed'); triggerJump(); });
     jumpBtn.addEventListener('pointerup', () => jumpBtn.classList.remove('pressed'));
     jumpBtn.addEventListener('pointercancel', () => jumpBtn.classList.remove('pressed'));
 
     const sprintBtn = document.getElementById('btn-sprint');
     function triggerSprintStart() {
       if (climbMode !== 'none') return;
-      sprintBtnHeld = true;
-      sprintBoostTimer = 1.2;
-      helloTimer = 0;
-      sfxDash();
-      showPopText('⚡ 超級衝刺!!', '#5352ed');
+      sprintBtnHeld = true; sprintBoostTimer = 1.2; helloTimer = 0;
+      sfxDash(); showPopText('⚡ 超級衝刺!!', '#5352ed');
       statusBadge.textContent = '⚡ 前傾衝刺加速中！衝呀！';
     }
-    sprintBtn.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      sprintBtn.classList.add('pressed');
-      triggerSprintStart();
-    });
+    sprintBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); sprintBtn.classList.add('pressed'); triggerSprintStart(); });
     const endSprintBtn = () => { sprintBtnHeld = false; sprintBtn.classList.remove('pressed'); };
     sprintBtn.addEventListener('pointerup', endSprintBtn);
     sprintBtn.addEventListener('pointercancel', endSprintBtn);
@@ -871,18 +899,12 @@
     const helloBtn = document.getElementById('btn-hello');
     function triggerHello() {
       if (climbMode !== 'none') return;
-      helloTimer = 2.2;
-      sprintBoostTimer = 0;
-      sfxHello();
-      showPopText('👋 Hello!!', '#f368e0');
+      helloTimer = 2.2; sprintBoostTimer = 0;
+      sfxHello(); showPopText('👋 Hello!!', '#f368e0');
       statusBadge.textContent = '👋 Chloe 正在開心地跟大家打招呼！';
       spawnBurst(playerContainer.position.x, playerContainer.position.y + 1.8, playerContainer.position.z, 0xff9ff3, 16, 5);
     }
-    helloBtn.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      helloBtn.classList.add('pressed');
-      triggerHello();
-    });
+    helloBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); helloBtn.classList.add('pressed'); triggerHello(); });
     helloBtn.addEventListener('pointerup', () => helloBtn.classList.remove('pressed'));
     helloBtn.addEventListener('pointercancel', () => helloBtn.classList.remove('pressed'));
 
@@ -891,10 +913,7 @@
       if (['ArrowDown', 'KeyS'].includes(e.code)) keyInput.down = true;
       if (['ArrowLeft', 'KeyA'].includes(e.code)) keyInput.left = true;
       if (['ArrowRight', 'KeyD'].includes(e.code)) keyInput.right = true;
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-        if (!keyInput.shift) triggerSprintStart();
-        keyInput.shift = true;
-      }
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { if (!keyInput.shift) triggerSprintStart(); keyInput.shift = true; }
       if (e.code === 'KeyH') triggerHello();
       if (e.code === 'Space') triggerJump();
     });
@@ -907,43 +926,26 @@
     });
 
     // ==========================================
-    // 7. 物理移動、攀爬狀態機與主迴圈
+    // 8. 物理移動與主動畫迴圈
     // ==========================================
-    let velY = 0;
-    let isGrounded = true;
-    let isSwimming = false;
-    let climbMode = 'none'; // 'none' | 'ladder' | 'wall'
-    let activeLadder = null;
-    let climbCooldown = 0;
-    let climbSoundTimer = 0;
-    let walkTime = 0;
-    let rippleTimer = 0;
-    let dashParticleTimer = 0;
-    let squashY = 1.0;
+    let velY = 0, isGrounded = true, isSwimming = false;
+    let climbMode = 'none', activeLadder = null, climbCooldown = 0, climbSoundTimer = 0;
+    let walkTime = 0, rippleTimer = 0, dashParticleTimer = 0, squashY = 1.0;
     const statusBadge = document.getElementById('status-badge');
 
     function triggerJump() {
       if (climbMode === 'wall' || climbMode === 'ladder') {
-        // 從牆上或梯上帥氣跳下！
-        climbMode = 'none';
-        activeLadder = null;
-        climbCooldown = 0.6;
-        velY = 9.5;
-        playerContainer.position.z += 0.9; // 往後彈離牆面
-        playerContainer.rotation.y = 0;    // 面向鏡頭跳下
-        isGrounded = false;
-        squashY = 1.3;
-        sfxJump();
-        showPopText('🤸 帥氣跳落!', '#ffa502');
+        climbMode = 'none'; activeLadder = null; climbCooldown = 0.6;
+        velY = 9.5; playerContainer.position.z += 0.9; playerContainer.rotation.y = 0;
+        isGrounded = false; squashY = 1.3;
+        sfxJump(); showPopText('🤸 帥氣跳落!', '#ffa502');
         statusBadge.textContent = '🤸 從高處帥氣跳下！';
         spawnBurst(playerContainer.position.x, playerContainer.position.y + 0.5, playerContainer.position.z, 0xffffff, 12, 4.5);
         return;
       }
       if (isGrounded || isSwimming) {
         velY = isSwimming ? 9.0 : 11.2;
-        isGrounded = false;
-        helloTimer = 0;
-        squashY = 1.38;
+        isGrounded = false; helloTimer = 0; squashY = 1.38;
         sfxJump();
         spawnBurst(playerContainer.position.x, playerContainer.position.y + 0.1, playerContainer.position.z, isSwimming ? 0x70a1ff : 0xffffff, 8, 3.5);
       }
@@ -961,8 +963,7 @@
         const step = targetZoomDelta * 0.18;
         targetZoomDelta -= step;
         const dir = camera.position.clone().sub(controls.target);
-        const newLen = THREE.MathUtils.clamp(dir.length() + step, controls.minDistance, controls.maxDistance);
-        dir.setLength(newLen);
+        dir.setLength(THREE.MathUtils.clamp(dir.length() + step, controls.minDistance, controls.maxDistance));
         camera.position.copy(controls.target).add(dir);
       }
 
@@ -989,79 +990,55 @@
       const isSprinting = (sprintBtnHeld || keyInput.shift || sprintBoostTimer > 0) && !isSwimming && climbMode === 'none';
       const isMoving = isInputMoving || isSprinting;
 
-      // ==========================================
-      // 狀態 A：爬木梯模式 (慢速爬梯)
-      // ==========================================
       if (climbMode === 'ladder' && activeLadder) {
-        const climbInput = -moveZ; // 往上推方向桿 = 往上爬
+        const climbInput = -moveZ;
         playerContainer.position.x = activeLadder.x;
         playerContainer.position.z = activeLadder.z + 0.35;
-        playerContainer.rotation.y = Math.PI; // 面向木梯
+        playerContainer.rotation.y = Math.PI;
         velY = 0;
-
         if (Math.abs(climbInput) > 0.15) {
           playerContainer.position.y += climbInput * 2.8 * delta;
           climbSoundTimer += delta;
           if (climbSoundTimer > 0.32) { sfxClimbTick(); climbSoundTimer = 0; }
         }
-
-        // 爬到頂部自動踏上樹頂！
         if (playerContainer.position.y >= activeLadder.topY - 0.2) {
           playerContainer.position.set(activeLadder.landX, activeLadder.topY + 0.1, activeLadder.landZ);
           climbMode = 'none'; activeLadder = null; climbCooldown = 0.6;
-          showPopText('🌳 爬上樹頂啦!', '#2ed573');
-          statusBadge.textContent = '🌳 成功爬上大樹頂！按跳躍可以帥氣跳落！';
+          showPopText('🌳 爬上樹屋啦!', '#2ed573');
+          statusBadge.textContent = '🌳 成功爬上樹屋！按跳躍可以帥氣跳落！';
         } else if (playerContainer.position.y <= 0 && climbInput < -0.15) {
-          playerContainer.position.y = 0;
-          climbMode = 'none'; activeLadder = null; climbCooldown = 0.5;
+          playerContainer.position.y = 0; climbMode = 'none'; activeLadder = null; climbCooldown = 0.5;
         }
-      }
-      // ==========================================
-      // 狀態 B：彩色攀石牆模式 (向左攀爬 / 懸掛腳推)
-      // ==========================================
-      else if (climbMode === 'wall') {
-        const climbUp = -moveZ;
-        const climbSide = moveX;
+      } else if (climbMode === 'wall') {
+        const climbUp = -moveZ, climbSide = moveX;
         playerContainer.position.z = wallFrontZ + 0.45;
-        playerContainer.rotation.y = Math.PI; // 面向攀石牆
+        playerContainer.rotation.y = Math.PI;
         velY = 0;
-
         if (Math.hypot(climbUp, climbSide) > 0.15) {
           playerContainer.position.y += climbUp * 2.6 * delta;
-          playerContainer.position.x += climbSide * 2.6 * delta;
-          playerContainer.position.x = THREE.MathUtils.clamp(playerContainer.position.x, WALL.x - WALL.width / 2 + 0.5, WALL.x + WALL.width / 2 - 0.5);
+          playerContainer.position.x = THREE.MathUtils.clamp(playerContainer.position.x + climbSide * 2.6 * delta, WALL.x - WALL.width / 2 + 0.5, WALL.x + WALL.width / 2 - 0.5);
           climbSoundTimer += delta;
           if (climbSoundTimer > 0.35) { sfxClimbTick(); climbSoundTimer = 0; }
         }
-
-        // 爬到牆頂踏上平台
         if (playerContainer.position.y >= WALL.height - 0.1) {
           playerContainer.position.set(playerContainer.position.x, WALL.height + 0.35, WALL.z);
           climbMode = 'none'; climbCooldown = 0.6;
           showPopText('🧗 登頂成功!', '#ffa502');
           statusBadge.textContent = '🏆 爬上攀石牆頂了！按跳躍可以從牆上跳下！';
         } else if (playerContainer.position.y <= 0 && climbUp < -0.15) {
-          playerContainer.position.y = 0;
-          climbMode = 'none'; climbCooldown = 0.5;
+          playerContainer.position.y = 0; climbMode = 'none'; climbCooldown = 0.5;
         }
-      }
-      // ==========================================
-      // 狀態 C：一般地面移動 / 游泳 / 跳躍
-      // ==========================================
-      else {
+      } else {
         if (isMoving) {
           let moveAngle = playerContainer.rotation.y;
           if (isInputMoving) {
             const camAngle = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
-            const inputAngle = Math.atan2(moveX, moveZ);
-            moveAngle = camAngle + inputAngle;
-
+            moveAngle = camAngle + Math.atan2(moveX, moveZ);
             let diff = moveAngle - playerContainer.rotation.y;
             while (diff > Math.PI) diff -= Math.PI * 2;
             while (diff < -Math.PI) diff += Math.PI * 2;
             playerContainer.rotation.y += diff * Math.min(1, delta * 14);
           }
-
           let speed = 3.2;
           if (isSwimming) speed = 4.4 * clampedMag;
           else if (isSprinting) speed = 11.8;
@@ -1081,54 +1058,41 @@
           }
         }
 
-        // 偵測是否觸碰木梯 (開始爬梯)
         if (climbCooldown <= 0 && moveZ < -0.25) {
           for (const lad of ladders) {
             if (Math.hypot(playerContainer.position.x - lad.x, playerContainer.position.z - lad.z) < 1.15 && playerContainer.position.y < lad.topY - 0.5) {
-              climbMode = 'ladder';
-              activeLadder = lad;
+              climbMode = 'ladder'; activeLadder = lad;
               statusBadge.textContent = '🪜 正在爬木梯！繼續往上推方向桿！';
               break;
             }
           }
         }
 
-        // 偵測是否觸碰攀石牆正面 (開始攀石)
         if (climbMode === 'none' && climbCooldown <= 0 && moveZ < -0.25) {
-          const onWallX = Math.abs(playerContainer.position.x - WALL.x) < WALL.width / 2 - 0.2;
-          const onWallZ = Math.abs(playerContainer.position.z - (wallFrontZ + 0.45)) < 0.85;
-          if (onWallX && onWallZ && playerContainer.position.y < WALL.height - 0.4) {
+          if (Math.abs(playerContainer.position.x - WALL.x) < WALL.width / 2 - 0.2 && Math.abs(playerContainer.position.z - (wallFrontZ + 0.45)) < 0.85 && playerContainer.position.y < WALL.height - 0.4) {
             climbMode = 'wall';
             showPopText('🧗 開始攀石!', '#2ed573');
             statusBadge.textContent = '🧗 攀石中！推動方向桿上下左右爬，按跳躍可跳下！';
           }
         }
 
-        // 湖泊游泳判定
         const distToLake = Math.hypot(playerContainer.position.x - LAKE.x, playerContainer.position.z - LAKE.z);
         const wasSwimming = isSwimming;
         isSwimming = (distToLake < LAKE.radius - 0.3) && (playerContainer.position.y <= 0.15);
 
         if (isSwimming && !wasSwimming) {
-          sfxSplash();
-          showPopText('💦 撲通游水!', '#1e90ff');
+          sfxSplash(); showPopText('💦 撲通游水!', '#1e90ff');
           spawnRipple(playerContainer.position.x, playerContainer.position.z);
           spawnBurst(playerContainer.position.x, 0.2, playerContainer.position.z, 0x70a1ff, 18, 6.5);
           statusBadge.textContent = '🏊 正在藍色湖泊中快樂游水！';
         }
 
-        // 平台高度判定 (圓形樹頂 + 矩形攀石牆頂)
-        let floorY = 0;
-        let landedPlatform = null;
+        let floorY = 0, landedPlatform = null;
         for (const p of platforms) {
           let onPlat = false;
-          if (p.type === 'circle') {
-            onPlat = Math.hypot(playerContainer.position.x - p.x, playerContainer.position.z - p.z) < p.radius;
-          } else if (p.type === 'box') {
-            onPlat = playerContainer.position.x >= p.minX && playerContainer.position.x <= p.maxX &&
-                     playerContainer.position.z >= p.minZ && playerContainer.position.z <= p.maxZ;
-          }
-          if (onPlat && playerContainer.position.y >= p.topY - 0.6) {
+          if (p.type === 'circle') onPlat = Math.hypot(playerContainer.position.x - p.x, playerContainer.position.z - p.z) < p.radius;
+          else if (p.type === 'box') onPlat = playerContainer.position.x >= p.minX && playerContainer.position.x <= p.maxX && playerContainer.position.z >= p.minZ && playerContainer.position.z <= p.maxZ;
+          if (onPlat && playerContainer.position.y >= p.topY - 0.65) {
             if (p.topY > floorY) { floorY = p.topY; landedPlatform = p; }
           }
         }
@@ -1142,21 +1106,16 @@
         } else {
           velY -= 26 * delta;
           playerContainer.position.y += velY * delta;
-
           if (playerContainer.position.y <= floorY) {
             playerContainer.position.y = floorY;
             if (landedPlatform && landedPlatform.isBouncy) {
-              velY = 17.5;
-              isGrounded = false;
-              squashY = 1.55;
-              sfxBoing();
-              showPopText('🍄 BOING!!', '#ff4757');
-              spawnBurst(playerContainer.position.x, floorY, playerContainer.position.z, 0xff4757, 20, 7.5);
-              statusBadge.textContent = '🚀 彈跳蘑菇發射！飛上大樹啦！';
+              velY = 18.0; isGrounded = false; squashY = 1.55;
+              sfxBoing(); showPopText('🍄 魔法彈跳!!', '#9b59b6');
+              spawnBurst(playerContainer.position.x, floorY, playerContainer.position.z, 0xa29bfe, 22, 8);
+              statusBadge.textContent = '✨ 紫色魔法蘑菇發射！飛高高啦！';
             } else {
               if (!wasGrounded && velY < -6) squashY = 0.68;
-              velY = 0;
-              isGrounded = true;
+              velY = 0; isGrounded = true;
               if (wasSwimming) statusBadge.textContent = '🌿 回到草地上了！';
             }
           } else {
@@ -1165,9 +1124,7 @@
         }
       }
 
-      // ==========================================
-      // 8. 智慧切換 11 種動畫狀態
-      // ==========================================
+      // 切換 11 種動作
       squashY += (1.0 - squashY) * Math.min(1, delta * 12);
       const squashXZ = 1 / Math.sqrt(squashY);
       const activeChar = characters[currentCharKey];
@@ -1175,59 +1132,37 @@
 
       if (activeChar) {
         activeChar.scale.set(squashXZ, squashY, squashXZ);
-
         if (activeAnim) {
           if (climbMode === 'ladder') {
             fadeToAction(activeAnim, activeAnim.climbLadder, 0.15);
             activeAnim.climbLadder.paused = Math.abs(moveZ) < 0.15;
             activeAnim.climbLadder.timeScale = moveZ < 0 ? 1.15 : -1.0;
           } else if (climbMode === 'wall') {
-            if (isInputMoving) {
-              fadeToAction(activeAnim, activeAnim.climbWall, 0.15);
-              activeAnim.climbWall.timeScale = 1.15;
-            } else {
-              fadeToAction(activeAnim, activeAnim.wallHang, 0.2);
-              activeAnim.wallHang.timeScale = 0.85;
-            }
+            if (isInputMoving) { fadeToAction(activeAnim, activeAnim.climbWall, 0.15); activeAnim.climbWall.timeScale = 1.15; }
+            else { fadeToAction(activeAnim, activeAnim.wallHang, 0.2); activeAnim.wallHang.timeScale = 0.85; }
           } else if (helloTimer > 0 && activeAnim.hello) {
-            fadeToAction(activeAnim, activeAnim.hello, 0.15);
-            activeAnim.hello.timeScale = 1.0;
+            fadeToAction(activeAnim, activeAnim.hello, 0.15); activeAnim.hello.timeScale = 1.0;
           } else if (isSwimming) {
-            fadeToAction(activeAnim, activeAnim.swim, 0.2);
-            activeAnim.swim.timeScale = isInputMoving ? 1.1 : 0.45;
+            fadeToAction(activeAnim, activeAnim.swim, 0.2); activeAnim.swim.timeScale = isInputMoving ? 1.1 : 0.45;
           } else if (!isGrounded && (velY < -2 || playerContainer.position.y > 0.6)) {
-            // 跳躍或從牆/樹上落下 -> 從牆上跳下動畫
-            fadeToAction(activeAnim, activeAnim.jumpDown, 0.12);
-            activeAnim.jumpDown.timeScale = 1.0;
+            fadeToAction(activeAnim, activeAnim.jumpDown, 0.12); activeAnim.jumpDown.timeScale = 1.0;
           } else if (isSprinting) {
-            fadeToAction(activeAnim, activeAnim.sprint, 0.12);
-            activeAnim.sprint.timeScale = 1.3;
+            fadeToAction(activeAnim, activeAnim.sprint, 0.12); activeAnim.sprint.timeScale = 1.3;
           } else if (isInputMoving) {
-            if (clampedMag > 0.72) {
-              fadeToAction(activeAnim, activeAnim.run, 0.16);
-              activeAnim.run.timeScale = 0.9 + clampedMag * 0.3;
-            } else if (clampedMag > 0.38) {
-              fadeToAction(activeAnim, activeAnim.walk, 0.16);
-              activeAnim.walk.timeScale = 0.85 + clampedMag * 0.4;
-            } else {
-              fadeToAction(activeAnim, activeAnim.casualWalk, 0.16);
-              activeAnim.casualWalk.timeScale = 0.9;
-            }
+            if (clampedMag > 0.72) { fadeToAction(activeAnim, activeAnim.run, 0.16); activeAnim.run.timeScale = 0.9 + clampedMag * 0.3; }
+            else if (clampedMag > 0.38) { fadeToAction(activeAnim, activeAnim.walk, 0.16); activeAnim.walk.timeScale = 0.85 + clampedMag * 0.4; }
+            else { fadeToAction(activeAnim, activeAnim.casualWalk, 0.16); activeAnim.casualWalk.timeScale = 0.9; }
           } else {
             if (activeAnim.current) activeAnim.current.paused = true;
           }
           activeAnim.mixer.update(delta);
         }
 
-        // 水波紋與靜態角色(蘋果人)備用動態
         if (isSwimming) {
           activeChar.position.y = Math.sin(elapsed * 5.5) * 0.08;
           if (!activeAnim) activeChar.rotation.x += (0.55 - activeChar.rotation.x) * 0.15;
           rippleTimer += delta;
-          if (rippleTimer > (isMoving ? 0.22 : 0.65)) {
-            spawnRipple(playerContainer.position.x, playerContainer.position.z);
-            rippleTimer = 0;
-          }
+          if (rippleTimer > (isMoving ? 0.22 : 0.65)) { spawnRipple(playerContainer.position.x, playerContainer.position.z); rippleTimer = 0; }
         } else {
           activeChar.rotation.x += (0 - activeChar.rotation.x) * 0.2;
           if (isMoving && isGrounded && !activeAnim && climbMode === 'none') {
@@ -1241,59 +1176,39 @@
         }
       }
 
-      // 更新粒子與水波紋
       for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.life -= delta;
-        p.vy -= 18 * delta;
-        p.mesh.position.x += p.vx * delta;
-        p.mesh.position.y += p.vy * delta;
-        p.mesh.position.z += p.vz * delta;
+        const p = particles[i]; p.life -= delta; p.vy -= 18 * delta;
+        p.mesh.position.x += p.vx * delta; p.mesh.position.y += p.vy * delta; p.mesh.position.z += p.vz * delta;
         p.mesh.scale.setScalar(Math.max(0.01, p.life));
         if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); }
       }
 
       for (let i = ripples.length - 1; i >= 0; i--) {
-        const r = ripples[i];
-        r.age += delta;
+        const r = ripples[i]; r.age += delta;
         r.mesh.scale.setScalar(1 + r.age * 3.8);
         r.mesh.material.opacity = Math.max(0, 0.85 - r.age * 1.15);
         if (r.age > 0.75) { scene.remove(r.mesh); ripples.splice(i, 1); }
       }
 
-      // 收集星星判定
       stars.forEach(s => {
         if (!s.collected) {
-          const dist = Math.hypot(
-            playerContainer.position.x - s.mesh.position.x,
-            (playerContainer.position.y + 0.9) - s.mesh.position.y,
-            playerContainer.position.z - s.mesh.position.z
-          );
+          const dist = Math.hypot(playerContainer.position.x - s.mesh.position.x, (playerContainer.position.y + 0.9) - s.mesh.position.y, playerContainer.position.z - s.mesh.position.z);
           if (dist < 1.55) {
-            s.collected = true;
-            s.mesh.visible = false;
-            collectedCount++;
+            s.collected = true; s.mesh.visible = false; collectedCount++;
             spawnBurst(s.mesh.position.x, s.mesh.position.y, s.mesh.position.z, 0xffd32a, 22, 7);
             document.getElementById('score-box').textContent = `⭐ ${collectedCount}/${stars.length}`;
             if (collectedCount === stars.length) {
-              sfxWin();
-              if (climbMode === 'none') triggerHello();
+              sfxWin(); if (climbMode === 'none') triggerHello();
               showPopText('🎉 全部收集完成!!', '#ffa502');
-              statusBadge.textContent = '🏆 恭喜！你是森林攀爬大冒險冠軍！';
+              statusBadge.textContent = '🏆 恭喜！你是寫實森林大冒險冠軍！';
             } else {
-              sfxStar();
-              showPopText('⭐ +1 好棒!', '#ffa502');
+              sfxStar(); showPopText('⭐ +1 好棒!', '#ffa502');
             }
           }
         }
       });
 
-      // 相機平滑跟隨
-      const targetCamFocus = new THREE.Vector3(
-        playerContainer.position.x,
-        playerContainer.position.y + 1.3,
-        playerContainer.position.z
-      );
+      const targetCamFocus = new THREE.Vector3(playerContainer.position.x, playerContainer.position.y + 1.3, playerContainer.position.z);
       const camOffset = camera.position.clone().sub(controls.target);
       controls.target.lerp(targetCamFocus, 0.12);
       camera.position.copy(controls.target).add(camOffset);
