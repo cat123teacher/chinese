@@ -139,6 +139,7 @@
       height: 30px;
       flex-shrink: 0;
       animation: mascotBob 2.6s ease-in-out infinite;
+      user-select: none;
     }
 
     .today-badge-anim {
@@ -665,7 +666,7 @@
     }
 
     /* =========================================================================
-       6. 彈出視窗 (Modals)、AI 區塊與全螢幕放大燈箱 (Lightbox)
+       6. 彈出視窗 (Modals)、AI 區塊、歷史紀錄與全螢幕放大燈箱 (Lightbox)
        ========================================================================= */
     .modal-backdrop {
       position: fixed;
@@ -994,6 +995,50 @@
       background: #FFFFFF;
     }
 
+    /* 隱藏管理員歷史紀錄卡片 */
+    .hist-card {
+      background: #FFFFFF;
+      border: 2px solid var(--ink);
+      border-radius: 13px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hist-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hist-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      border: 1.5px solid var(--ink);
+      background: #FEF3C7;
+      color: #1E293B;
+    }
+
+    .hist-badge.type-delete { background: #FECDD3; color: #9F1239; }
+    .hist-badge.type-add, .hist-badge.type-batch { background: #A7F3D0; color: #065F46; }
+    .hist-badge.type-edit { background: #BAE6FD; color: #075985; }
+    .hist-badge.type-restore { background: #DDD6FE; color: #4C1D95; }
+
+    .hist-details {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      line-height: 1.5;
+    }
+
     /* Toast 提示 */
     .toast-box {
       position: fixed;
@@ -1039,9 +1084,9 @@
          超精簡單行頂部工具列 (~46px，佔畫面 <8%)
          ===================================================================== -->
     <header class="top-bar">
-      <!-- 左側：可愛貓咪吉祥物 + 標題 -->
+      <!-- 左側：可愛貓咪吉祥物（隱藏管理員入口：連點5下） + 標題 -->
       <div class="bar-left">
-        <svg class="mascot-svg" viewBox="0 0 64 64" aria-label="1B班貓咪吉祥物">
+        <svg id="mascotSecretTrigger" class="mascot-svg" viewBox="0 0 64 64" aria-label="1B班貓咪吉祥物">
           <path d="M14 26 L10 10 L25 18 Z" fill="#FDCB6E" stroke="#334155" stroke-width="3" stroke-linejoin="round"/>
           <path d="M50 26 L54 10 L39 18 Z" fill="#FDCB6E" stroke="#334155" stroke-width="3" stroke-linejoin="round"/>
           <circle cx="32" cy="36" r="22" fill="#FFEAA7" stroke="#334155" stroke-width="3"/>
@@ -1280,6 +1325,41 @@
     </div>
   </div>
 
+  <!-- =======================================================================
+       彈出視窗 5：🔒 隱藏管理員歷史紀錄與版本還原（介面完全隱形，連點貓咪 5 下開啟）
+       ======================================================================= -->
+  <div id="adminHistoryModal" class="modal-backdrop">
+    <div class="modal-box modal-pop" style="max-width: 560px;">
+      <div class="modal-header" style="background: #1E293B; color: #FFFFFF;">
+        <h3>🔐 雲端異動紀錄與版本還原</h3>
+        <button id="btnCloseAdminModal" class="close-circle" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- 密碼驗證區 -->
+        <form id="adminPinForm" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="font-size:13px; font-weight:800; color:#334155;">
+            請輸入管理員密碼以查看 1B 班日曆異動紀錄與還原備份：
+          </div>
+          <input type="password" id="adminPinInput" class="form-input" placeholder="請輸入管理員密碼" autocomplete="off" required />
+          <div id="adminPinError" style="display:none; font-size:12px; font-weight:800; color:#DC2626;"></div>
+          <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button id="btnCancelAdminPin" class="comic-btn btn-gray" type="button">取消</button>
+            <button id="btnSubmitAdminPin" class="comic-btn btn-mint" type="submit">🔓 驗證並載入紀錄</button>
+          </div>
+        </form>
+
+        <!-- 歷史紀錄清單區（驗證成功後顯示） -->
+        <div id="adminHistoryPanel" style="display:none; flex-direction:column; gap:10px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span id="adminHistoryStats" style="font-size:12.5px; font-weight:800; color:#475569;">正在載入紀錄...</span>
+            <button id="btnRefreshHistory" class="comic-btn btn-sky" type="button" style="height:28px; font-size:12px;">🔄 重新整理</button>
+          </div>
+          <div id="adminHistoryList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast 提示 -->
   <div id="toastBox" class="toast-box">
     <span id="toastIcon">✨</span>
@@ -1294,6 +1374,7 @@
       // 1. 安全儲存層與預設中轉站設定（try/catch localStorage + 記憶體備援）
       // =======================================================================
       const STORAGE_KEY = 'class_1b_2026_2027_calendar_v6';
+      const STORAGE_LITE_FLAG = 'class_1b_2026_2027_lite_flag';
       const DEFAULT_AI_PROXY_URL = 'https://script.google.com/macros/s/AKfycbw7ByfMS7yw6tBIZYDvgTkQs-F7i4btkMhSpoLb42bB6FEAxM3sCwjZwcqI1zwrMPNw/exec';
 
       let memoryStore = null;
@@ -1348,7 +1429,12 @@
       let batchDraftItems = [];
       let toastTimer = null;
       let isSampleOnly = false;
+      let isLiteCacheLoaded = false;
       let lastCloudSyncTs = 0;
+
+      // 隱藏管理員狀態
+      let mascotTapTimes = [];
+      let verifiedAdminPin = '';
 
       // 預設示範事項（僅於首次全新啟動且雲端尚無資料時顯示）
       function getDefaultSampleEvents() {
@@ -1365,8 +1451,18 @@
       }
 
       // =======================================================================
-      // 2. 共用工具函式（日期、文字切分、Toast、本機儲存）
+      // 2. 共用工具函式（日期、文字切分、裝置識別、Toast、本機儲存）
       // =======================================================================
+      function getDeviceLabel() {
+        const ua = navigator.userAgent || '';
+        if (/iPhone/i.test(ua)) return 'iPhone';
+        if (/iPad/i.test(ua)) return 'iPad';
+        if (/Android/i.test(ua)) return 'Android 手機';
+        if (/Macintosh|Mac OS/i.test(ua)) return 'Mac 電腦';
+        if (/Windows/i.test(ua)) return 'Windows 電腦';
+        return '網頁瀏覽器';
+      }
+
       function formatDateStr(dateObj) {
         const y = dateObj.getFullYear();
         const m = String(dateObj.getMonth() + 1).padStart(2, '0');
@@ -1383,6 +1479,22 @@
         if (!str) return '';
         const d = parseDateStr(str);
         return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日（週' + WEEKDAY_ZH[d.getDay()] + '）';
+      }
+
+      function formatTimestampHK(isoStr) {
+        if (!isoStr) return '';
+        try {
+          const d = new Date(isoStr);
+          const y = d.getFullYear();
+          const m = String(d.getMonth() + 1).padStart(2, '0');
+          const day = String(d.getDate()).padStart(2, '0');
+          const hh = String(d.getHours()).padStart(2, '0');
+          const mm = String(d.getMinutes()).padStart(2, '0');
+          const ss = String(d.getSeconds()).padStart(2, '0');
+          return y + '/' + m + '/' + day + ' ' + hh + ':' + mm + ':' + ss;
+        } catch (e) {
+          return isoStr;
+        }
       }
 
       function splitTitleAndNotes(content) {
@@ -1427,6 +1539,7 @@
 
       function loadLocalEvents() {
         try {
+          isLiteCacheLoaded = localStorage.getItem(STORAGE_LITE_FLAG) === '1';
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
@@ -1449,21 +1562,24 @@
       function saveLocalEvents() {
         memoryStore = events;
         try {
-          // 自動清理先前舊版本殘留的本機暫存，釋放 iPhone Safari 5MB 空間
           for (let i = localStorage.length - 1; i >= 0; i--) {
             const k = localStorage.key(i);
-            if (k && k.indexOf('class_1b_') === 0 && k !== STORAGE_KEY) {
+            if (k && k.indexOf('class_1b_') === 0 && k !== STORAGE_KEY && k !== STORAGE_LITE_FLAG) {
               localStorage.removeItem(k);
             }
           }
           localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+          localStorage.setItem(STORAGE_LITE_FLAG, '0');
+          isLiteCacheLoaded = false;
         } catch (err) {
-          // 若附件較多超過 5MB，改存不含大型圖片的輕量文字版於本機（完整附件由 Google Drive 雲端保存）
+          // 若附件較多超過 5MB，僅於本機存輕量文字版作預覽（絕不回寫覆蓋雲端）
           try {
             const liteEvents = events.map(function (ev) {
               return Object.assign({}, ev, { attachments: [] });
             });
             localStorage.setItem(STORAGE_KEY, JSON.stringify(liteEvents));
+            localStorage.setItem(STORAGE_LITE_FLAG, '1');
+            isLiteCacheLoaded = true;
           } catch (liteErr) {
             console.warn('本機空間已滿，改以記憶體與雲端同步運作：', liteErr);
           }
@@ -1471,7 +1587,7 @@
       }
 
       // =======================================================================
-      // 3. 全班雲端同步層 (Google Apps Script + Google Drive)
+      // 3. 全班雲端同步層 (單筆原子更新，徹底防止附件被覆蓋遺失)
       // =======================================================================
       async function syncFromCloud(showFeedback) {
         const proxyUrl = getProxyUrl();
@@ -1491,38 +1607,37 @@
           }
 
           if (data.isNew || !Array.isArray(data.events)) {
-            // 雲端尚未建立資料庫：若本機有真實事項則自動上傳初始化
-            if (!isSampleOnly && events.length > 0) {
-              await pushToCloud(true);
+            if (!isSampleOnly && !isLiteCacheLoaded && events.length > 0) {
+              await postCloudAction('saveEvents', { events: events }, true);
             }
-          } else if (data.events.length === 0 && !isSampleOnly && events.length > 0) {
-            // 雲端為空陣列但本機有真實資料時，同步上傳本機資料
-            await pushToCloud(true);
-          } else if (data.events.length > 0 || !isSampleOnly) {
+          } else {
             events = data.events;
             isSampleOnly = false;
+            isLiteCacheLoaded = false;
             saveLocalEvents();
             renderAll();
             if (showFeedback) showToast('☁️ 已同步最新雲端日曆（共 ' + events.length + ' 項）', '☁️');
           }
         } catch (err) {
           console.error('雲端讀取失敗：', err);
-          showToast('雲端同步失敗：' + err.message, '⚠️');
+          if (showFeedback) showToast('雲端同步失敗：' + err.message, '⚠️');
         }
       }
 
-      async function pushToCloud(showFeedback) {
+      async function postCloudAction(actionName, payloadObj, showFeedback) {
         const proxyUrl = getProxyUrl();
-        if (!proxyUrl) return;
+        if (!proxyUrl) return null;
         try {
+          const body = Object.assign({
+            action: actionName,
+            deviceInfo: getDeviceLabel()
+          }, payloadObj || {});
+
           const resp = await fetch(proxyUrl, {
             method: 'POST',
             redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'saveEvents',
-              events: events
-            })
+            body: JSON.stringify(body)
           });
           if (!resp.ok) throw new Error('HTTP ' + resp.status);
           const data = await resp.json();
@@ -1530,10 +1645,20 @@
             const errMsg = (data && data.error && data.error.message) ? data.error.message : '雲端寫入失敗';
             throw new Error(errMsg);
           }
-          if (showFeedback) showToast('☁️ 已成功同步至全班雲端（共 ' + events.length + ' 項）！', '☁️');
+
+          if (Array.isArray(data.events)) {
+            events = data.events;
+            isSampleOnly = false;
+            isLiteCacheLoaded = false;
+            saveLocalEvents();
+            renderAll();
+          }
+          if (showFeedback) showToast('☁️ 已安全同步至全班雲端（共 ' + events.length + ' 項）！', '☁️');
+          return data;
         } catch (err) {
-          console.error('雲端寫入失敗：', err);
-          showToast('雲端同步失敗（請檢查 Apps Script 授權）：' + err.message, '⚠️');
+          console.error('雲端操作失敗：', err);
+          showToast('雲端同步失敗：' + err.message, '⚠️');
+          return null;
         }
       }
 
@@ -1558,7 +1683,6 @@
         document.getElementById('btnPrevMonth').disabled = currentMonthIdx <= 0;
         document.getElementById('btnNextMonth').disabled = currentMonthIdx >= SCHOOL_MONTHS.length - 1;
 
-        // 更新「今天 ⇄ 今週 ⇄ 今月」互換按鈕外觀
         const scopeBtn = document.getElementById('btnGoToday');
         scopeBtn.className = 'comic-btn';
         if (currentView === 'today') {
@@ -1572,7 +1696,6 @@
           scopeBtn.textContent = '🗓️今月';
         }
 
-        // 更新清單按鈕文字
         const toggleBtn = document.getElementById('btnToggleView');
         if (currentView === 'agenda') {
           toggleBtn.innerHTML = '🗓️<span class="hide-xs">月曆</span>';
@@ -1650,7 +1773,6 @@
           const weekRow = document.createElement('div');
           weekRow.className = 'week-row';
 
-          // 1) 底層背景 7 欄
           const bgGrid = document.createElement('div');
           bgGrid.className = 'week-bg-grid';
 
@@ -1669,11 +1791,9 @@
           });
           weekRow.appendChild(bgGrid);
 
-          // 2) 前景層
           const fgLayer = document.createElement('div');
           fgLayer.className = 'week-fg-layer';
 
-          // 2a) 日期數字列
           const dateRow = document.createElement('div');
           dateRow.className = 'week-date-row';
           weekDays.forEach(function (dObj, colIdx) {
@@ -1717,14 +1837,12 @@
           });
           fgLayer.appendChild(dateRow);
 
-          // 篩選本週內有交集的事項
           const weekEvents = events.filter(function (ev) {
             const s = ev.startDate || '';
             const e = ev.endDate || s;
             return s <= weekEndStr && e >= weekStartStr;
           });
 
-          // 拆分為跨日事項與單日事項
           const multiDayEvents = weekEvents.filter(function (ev) {
             return (ev.endDate || ev.startDate) > ev.startDate;
           }).sort(function (a, b) {
@@ -1736,7 +1854,6 @@
             return (ev.endDate || ev.startDate) <= ev.startDate;
           });
 
-          // 2b) 跨日連續長條層
           if (multiDayEvents.length > 0) {
             const spansGrid = document.createElement('div');
             spansGrid.className = 'week-spans-grid';
@@ -1786,7 +1903,6 @@
             fgLayer.appendChild(spansGrid);
           }
 
-          // 2c) 單日事項層
           const singleGrid = document.createElement('div');
           singleGrid.className = 'week-single-grid';
 
@@ -2270,35 +2386,40 @@
         if (!startDate) startDate = TODAY_STR;
         if (!endDate || endDate < startDate) endDate = startDate;
 
+        let savedEvent = null;
+
         if (idVal) {
           const idx = events.findIndex(function (item) { return item.id === idVal; });
-          if (idx !== -1) {
-            events[idx] = Object.assign({}, events[idx], {
-              content: content,
-              startDate: startDate,
-              endDate: endDate,
-              attachments: draftAttachments.slice()
-            });
-          }
-          showToast('已儲存修改，正在同步雲端...', '⏳');
+          const existing = idx !== -1 ? events[idx] : { id: idVal, colorIdx: pickColorIdx(idVal) };
+          savedEvent = Object.assign({}, existing, {
+            content: content,
+            startDate: startDate,
+            endDate: endDate,
+            attachments: draftAttachments.slice()
+          });
+          if (idx !== -1) events[idx] = savedEvent;
+          else events.push(savedEvent);
+          showToast('已儲存修改，正在安全同步雲端...', '⏳');
         } else {
           const newId = 'ev_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-          events.push({
+          savedEvent = {
             id: newId,
             content: content,
             startDate: startDate,
             endDate: endDate,
             colorIdx: pickColorIdx(newId),
             attachments: draftAttachments.slice()
-          });
-          showToast('已加入日曆，正在同步雲端...', '⏳');
+          };
+          events.push(savedEvent);
+          showToast('已加入日曆，正在安全同步雲端...', '⏳');
         }
 
         isSampleOnly = false;
         saveLocalEvents();
         closeEventModal();
         renderAll();
-        pushToCloud(true);
+        // 採用單筆原子更新，絕不覆蓋其他事項與附件
+        postCloudAction('upsertEvent', { event: savedEvent }, true);
       }
 
       // =======================================================================
@@ -2399,13 +2520,15 @@
           deleteArmTimer = setTimeout(resetDeleteConfirm, 4000);
           return;
         }
-        events = events.filter(function (item) { return item.id !== activeDetailEventId; });
+        const targetId = activeDetailEventId;
+        events = events.filter(function (item) { return item.id !== targetId; });
         isSampleOnly = false;
         saveLocalEvents();
         closeDetailModal();
         renderAll();
-        showToast('已刪除事項，正在同步雲端...', '⏳');
-        pushToCloud(true);
+        showToast('已刪除事項，正在安全同步雲端...', '⏳');
+        // 採用單筆原子刪除
+        postCloudAction('deleteEvent', { eventId: targetId }, true);
       }
 
       // =======================================================================
@@ -2563,7 +2686,6 @@
             document.getElementById('fieldEndDate').value = eDate;
             showToast('✨ AI 已自動填好標題、重點與日期！', '🐱');
           } else {
-            // 多項不同日期事項：開啟批次預覽視窗
             batchDraftItems = items.map(function (it) {
               const sDate = clampSchoolDate(it.startDate, defaultDate);
               let eDate = clampSchoolDate(it.endDate || sDate, sDate);
@@ -2686,19 +2808,22 @@
 
         const attachOrig = document.getElementById('batchAttachOriginals').checked;
         const origAtts = attachOrig ? draftAttachments.slice() : [];
+        const newlyAdded = [];
 
         selected.forEach(function (it, idx) {
           const newId = 'ev_' + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 1000);
           const sDate = it.startDate || TODAY_STR;
           const eDate = (it.endDate && it.endDate >= sDate) ? it.endDate : sDate;
-          events.push({
+          const evObj = {
             id: newId,
             content: it.content.trim(),
             startDate: sDate,
             endDate: eDate,
             colorIdx: pickColorIdx(newId),
             attachments: origAtts.slice()
-          });
+          };
+          events.push(evObj);
+          newlyAdded.push(evObj);
         });
 
         isSampleOnly = false;
@@ -2706,14 +2831,226 @@
         closeBatchModal();
         closeEventModal();
         renderAll();
-        showToast('已加入 ' + selected.length + ' 項事項，正在同步雲端...', '⏳');
-        pushToCloud(true);
+        showToast('已加入 ' + newlyAdded.length + ' 項事項，正在安全同步雲端...', '⏳');
+        // 採用原子批次附加
+        postCloudAction('batchAddEvents', { newEvents: newlyAdded }, true);
       }
 
       // =======================================================================
-      // 12. 綁定所有事件與初始化啟動
+      // 12. 隱藏管理員歷史紀錄視窗（連點貓咪圖示 5 下觸發，對家長 100% 隱形）
+      // =======================================================================
+      function handleMascotSecretTap() {
+        const now = Date.now();
+        mascotTapTimes = mascotTapTimes.filter(function (ts) { return now - ts < 3000; });
+        mascotTapTimes.push(now);
+        if (mascotTapTimes.length >= 5) {
+          mascotTapTimes = [];
+          openAdminModal();
+        }
+      }
+
+      function openAdminModal() {
+        const modal = document.getElementById('adminHistoryModal');
+        const pinForm = document.getElementById('adminPinForm');
+        const panel = document.getElementById('adminHistoryPanel');
+        const errEl = document.getElementById('adminPinError');
+
+        errEl.style.display = 'none';
+        errEl.textContent = '';
+
+        if (verifiedAdminPin) {
+          pinForm.style.display = 'none';
+          panel.style.display = 'flex';
+          fetchAdminHistory(verifiedAdminPin);
+        } else {
+          pinForm.style.display = 'flex';
+          panel.style.display = 'none';
+          document.getElementById('adminPinInput').value = '';
+        }
+        modal.classList.add('open');
+      }
+
+      function closeAdminModal() {
+        document.getElementById('adminHistoryModal').classList.remove('open');
+      }
+
+      async function fetchAdminHistory(pin) {
+        const statsEl = document.getElementById('adminHistoryStats');
+        const listEl = document.getElementById('adminHistoryList');
+        const errEl = document.getElementById('adminPinError');
+        const submitBtn = document.getElementById('btnSubmitAdminPin');
+
+        submitBtn.disabled = true;
+        statsEl.textContent = '⏳ 正在向雲端讀取異動紀錄...';
+        listEl.innerHTML = '';
+
+        try {
+          const resp = await fetch(getProxyUrl(), {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'getHistory',
+              adminPin: pin
+            })
+          });
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const data = await resp.json();
+          if (!data || !data.ok) {
+            throw new Error((data && data.error && data.error.message) || '驗證失敗');
+          }
+
+          verifiedAdminPin = pin;
+          document.getElementById('adminPinForm').style.display = 'none';
+          document.getElementById('adminHistoryPanel').style.display = 'flex';
+
+          const history = Array.isArray(data.history) ? data.history : [];
+          statsEl.textContent = '共找到 ' + history.length + ' 筆雲端異動紀錄（最新 12 筆支援一鍵還原）';
+
+          if (history.length === 0) {
+            const empty = document.createElement('div');
+            empty.style.textAlign = 'center';
+            empty.style.padding = '24px 10px';
+            empty.style.color = '#64748B';
+            empty.style.fontWeight = '800';
+            empty.textContent = '目前尚未有新的異動紀錄，升級後每一次新增／修改／刪除都會自動記錄在這裡。';
+            listEl.appendChild(empty);
+            return;
+          }
+
+          const typeLabelMap = {
+            add: '➕ 新增',
+            edit: '✏️ 修改',
+            delete: '🗑️ 刪除',
+            batch: '✨ 批次匯入',
+            restore: '⏪ 版本還原',
+            legacy: '🔄 舊版同步'
+          };
+
+          history.forEach(function (item) {
+            const card = document.createElement('div');
+            card.className = 'hist-card';
+
+            const top = document.createElement('div');
+            top.className = 'hist-top';
+
+            const leftInfo = document.createElement('div');
+            leftInfo.style.display = 'flex';
+            leftInfo.style.alignItems = 'center';
+            leftInfo.style.gap = '6px';
+            leftInfo.style.flexWrap = 'wrap';
+
+            const badge = document.createElement('span');
+            badge.className = 'hist-badge type-' + (item.actionType || 'edit');
+            badge.textContent = typeLabelMap[item.actionType] || '📝 更新';
+
+            const timeSpan = document.createElement('span');
+            timeSpan.style.fontSize = '12px';
+            timeSpan.style.fontWeight = '900';
+            timeSpan.style.color = '#1E293B';
+            timeSpan.textContent = formatTimestampHK(item.timeIso);
+
+            const devSpan = document.createElement('span');
+            devSpan.style.fontSize = '11px';
+            devSpan.style.fontWeight = '800';
+            devSpan.style.color = '#64748B';
+            devSpan.textContent = '📱 ' + (item.deviceInfo || '未知裝置');
+
+            leftInfo.appendChild(badge);
+            leftInfo.appendChild(timeSpan);
+            leftInfo.appendChild(devSpan);
+            top.appendChild(leftInfo);
+
+            if (item.hasSnapshot) {
+              const restoreBtn = document.createElement('button');
+              restoreBtn.type = 'button';
+              restoreBtn.className = 'comic-btn btn-amber';
+              restoreBtn.style.height = '26px';
+              restoreBtn.style.fontSize = '11px';
+              restoreBtn.textContent = '⏪ 還原此版本';
+              let armed = false;
+              let timer = null;
+              restoreBtn.addEventListener('click', async function () {
+                if (!armed) {
+                  armed = true;
+                  restoreBtn.className = 'comic-btn btn-danger';
+                  restoreBtn.textContent = '⚠️ 再按確認還原';
+                  timer = setTimeout(function () {
+                    armed = false;
+                    restoreBtn.className = 'comic-btn btn-amber';
+                    restoreBtn.textContent = '⏪ 還原此版本';
+                  }, 4000);
+                  return;
+                }
+                if (timer) clearTimeout(timer);
+                restoreBtn.disabled = true;
+                restoreBtn.textContent = '⏳ 還原中...';
+                const res = await postCloudAction('restoreHistory', {
+                  adminPin: verifiedAdminPin,
+                  historyId: item.id
+                }, false);
+                if (res && res.ok) {
+                  showToast('✅ 已成功還原至該歷史版本！', '⏪');
+                  fetchAdminHistory(verifiedAdminPin);
+                } else {
+                  restoreBtn.disabled = false;
+                  restoreBtn.className = 'comic-btn btn-amber';
+                  restoreBtn.textContent = '⏪ 還原此版本';
+                }
+              });
+              top.appendChild(restoreBtn);
+            }
+
+            card.appendChild(top);
+
+            const meta = document.createElement('div');
+            meta.style.fontSize = '11.5px';
+            meta.style.fontWeight = '800';
+            meta.style.color = '#475569';
+            meta.textContent = '當時狀態：共 ' + item.eventCount + ' 項事項・📎 共 ' + item.totalAttachments + ' 個附件';
+            card.appendChild(meta);
+
+            if (Array.isArray(item.details) && item.details.length > 0) {
+              const ul = document.createElement('ul');
+              ul.className = 'hist-details';
+              item.details.forEach(function (line) {
+                const li = document.createElement('li');
+                li.textContent = line;
+                ul.appendChild(li);
+              });
+              card.appendChild(ul);
+            }
+
+            listEl.appendChild(card);
+          });
+        } catch (err) {
+          verifiedAdminPin = '';
+          document.getElementById('adminPinForm').style.display = 'flex';
+          document.getElementById('adminHistoryPanel').style.display = 'none';
+          errEl.textContent = '⚠️ ' + err.message;
+          errEl.style.display = 'block';
+        } finally {
+          submitBtn.disabled = false;
+        }
+      }
+
+      // =======================================================================
+      // 13. 綁定所有事件與初始化啟動
       // =======================================================================
       function bindEvents() {
+        // 隱藏管理員入口：連點貓咪 5 下
+        document.getElementById('mascotSecretTrigger').addEventListener('click', handleMascotSecretTap);
+        document.getElementById('btnCloseAdminModal').addEventListener('click', closeAdminModal);
+        document.getElementById('btnCancelAdminPin').addEventListener('click', closeAdminModal);
+        document.getElementById('adminPinForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const pin = document.getElementById('adminPinInput').value.trim();
+          if (pin) fetchAdminHistory(pin);
+        });
+        document.getElementById('btnRefreshHistory').addEventListener('click', function () {
+          if (verifiedAdminPin) fetchAdminHistory(verifiedAdminPin);
+        });
+
         // 月份導覽
         document.getElementById('btnPrevMonth').addEventListener('click', function () {
           if (currentMonthIdx > 0) {
@@ -2825,9 +3162,7 @@
       }
 
       // =======================================================================
-      // 13. 動態生成 1B 班可愛貓咪 App 主畫面圖示 (512x512 PNG + Manifest)
-      // =======================================================================
-      // 13. 設定 Android / PWA Web App Manifest（使用自訂相片 icon.jpg）
+      // 14. 設定 Android / PWA Web App Manifest（使用自訂相片 icon.jpg）
       // =======================================================================
       function setupAppManifest() {
         try {
@@ -2859,7 +3194,6 @@
         initMonthSelect();
         bindEvents();
         renderAll();
-        // 背景自動從 Google Drive 雲端同步全班最新事項
         syncFromCloud(true);
       }
 
