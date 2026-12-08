@@ -901,6 +901,18 @@
       gap: 6px;
     }
 
+    .detail-links-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .detail-link-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
     .detail-link-btn {
       width: 100%;
       height: 38px;
@@ -915,6 +927,24 @@
       color: #475569;
       word-break: break-all;
       line-height: 1.35;
+    }
+
+    /* 多連結輸入列 */
+    .links-editor-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .link-input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .link-input-row .form-input {
+      flex: 1;
+      min-width: 0;
     }
 
     /* 全螢幕放大燈箱 */
@@ -1227,13 +1257,13 @@
         </div>
 
         <!-- 4. 相關 / 練習連結 -->
+        <!-- 4. 相關 / 練習連結（支援點擊 + 加入多個連結） -->
         <div>
-          <label class="form-label" for="fieldLink">
+          <div class="form-label">
             <span>4. 相關 / 練習連結 <span class="form-hint">（選填）</span></span>
-            <span class="form-hint">方便家長一鍵進入練習頁</span>
-          </label>
-          <input type="text" id="fieldLink" class="form-input" inputmode="url"
-                 placeholder="貼上網址，例如 https://...（Kids A-Z、Quizlet、YouTube 等）" />
+            <button id="btnAddLinkRow" class="comic-btn btn-sky" type="button" style="height:24px; font-size:11.5px; padding:0 8px;">➕ 新增連結</button>
+          </div>
+          <div id="draftLinksList" class="links-editor-list"></div>
         </div>
 
         <!-- 5. 附件 + AI 自動讀通告 -->
@@ -1294,12 +1324,9 @@
 
         <div id="detailLinkSection" class="detail-link-box">
           <div class="form-label" style="margin-bottom:0;">
-            <span>🔗 相關 / 練習連結</span>
+            <span id="detailLinkHeader">🔗 相關 / 練習連結</span>
           </div>
-          <a id="detailLinkBtn" href="#" target="_blank" rel="noopener noreferrer" class="comic-btn btn-mint detail-link-btn">
-            🚀 開啟相關／練習頁面 ↗
-          </a>
-          <div id="detailLinkUrl" class="detail-link-url"></div>
+          <div id="detailLinksContainer" class="detail-links-list"></div>
         </div>
 
         <div id="detailAttSection" style="display:none;">
@@ -1568,6 +1595,59 @@
         if (/^(javascript|data|vbscript):/i.test(trimmed)) return '';
         if (/^https?:\/\//i.test(trimmed)) return trimmed;
         return 'https://' + trimmed;
+      }
+
+      // 統一讀取事項的所有有效連結（向下相容舊版單一 link 字串與新版 links 陣列）
+      function getEventLinks(ev) {
+        if (!ev) return [];
+        const rawList = [];
+        if (Array.isArray(ev.links)) {
+          ev.links.forEach(function (u) { rawList.push(u); });
+        }
+        if (ev.link && typeof ev.link === 'string') {
+          ev.link.split(/[\n,]+/).forEach(function (u) { rawList.push(u); });
+        }
+        const seen = {};
+        const result = [];
+        rawList.forEach(function (u) {
+          const norm = normalizeLinkUrl(u);
+          if (norm && !seen[norm]) {
+            seen[norm] = true;
+            result.push(norm);
+          }
+        });
+        return result;
+      }
+
+      // 從 AI 回傳物件擷取所有有效連結
+      function extractLinksFromAiItem(it) {
+        if (!it) return [];
+        const rawList = [];
+        if (Array.isArray(it.links)) {
+          it.links.forEach(function (u) { rawList.push(u); });
+        }
+        if (it.link && typeof it.link === 'string') {
+          it.link.split(/[\n,]+/).forEach(function (u) { rawList.push(u); });
+        }
+        const seen = {};
+        const result = [];
+        rawList.forEach(function (u) {
+          const norm = normalizeLinkUrl(u);
+          if (norm && !seen[norm]) {
+            seen[norm] = true;
+            result.push(norm);
+          }
+        });
+        return result;
+      }
+
+      // 取得精簡網域名稱供按鈕顯示
+      function getUrlDisplayHost(url) {
+        try {
+          return new URL(url).hostname.replace(/^www\./i, '');
+        } catch (e) {
+          return '';
+        }
       }
 
       function clampSchoolDate(dateStr, fallback) {
@@ -2010,7 +2090,7 @@
 
               const parsed = splitTitleAndNotes(ev.content);
               const attCount = Array.isArray(ev.attachments) ? ev.attachments.length : 0;
-              const hasLink = !!normalizeLinkUrl(ev.link);
+              const linkCount = getEventLinks(ev).length;
               const prefix = evStart < weekStartStr ? '◀ ' : '';
               const suffix = evEnd > weekEndStr ? ' ▶' : '';
 
@@ -2018,15 +2098,15 @@
               textSpan.textContent = prefix + parsed.title + suffix;
               bar.appendChild(textSpan);
 
-              if (hasLink || attCount > 0) {
+              if (linkCount > 0 || attCount > 0) {
                 const badgeWrap = document.createElement('span');
                 badgeWrap.style.display = 'inline-flex';
                 badgeWrap.style.alignItems = 'center';
                 badgeWrap.style.flexShrink = '0';
-                if (hasLink) {
+                if (linkCount > 0) {
                   const linkBadge = document.createElement('span');
                   linkBadge.className = 'att-badge';
-                  linkBadge.textContent = '🔗';
+                  linkBadge.textContent = linkCount > 1 ? '🔗' + linkCount : '🔗';
                   badgeWrap.appendChild(linkBadge);
                 }
                 if (attCount > 0) {
@@ -2069,13 +2149,13 @@
               chip.className = 'event-chip pal-' + (typeof ev.colorIdx === 'number' ? ev.colorIdx : pickColorIdx(ev.id));
               const parsed = splitTitleAndNotes(ev.content);
               const attCount = Array.isArray(ev.attachments) ? ev.attachments.length : 0;
-              const hasLink = !!normalizeLinkUrl(ev.link);
+              const linkCount = getEventLinks(ev).length;
 
               chip.textContent = parsed.title;
-              if (hasLink) {
+              if (linkCount > 0) {
                 const linkBadge = document.createElement('span');
                 linkBadge.className = 'att-badge';
-                linkBadge.textContent = '🔗';
+                linkBadge.textContent = linkCount > 1 ? '🔗' + linkCount : '🔗';
                 chip.appendChild(linkBadge);
               }
               if (attCount > 0) {
@@ -2112,7 +2192,7 @@
       function buildAgendaRow(ev) {
         const parsed = splitTitleAndNotes(ev.content);
         const attCount = Array.isArray(ev.attachments) ? ev.attachments.length : 0;
-        const safeLink = normalizeLinkUrl(ev.link);
+        const evLinks = getEventLinks(ev);
         const isMulti = (ev.endDate || ev.startDate) > ev.startDate;
         const isTodayRange = ev.startDate <= TODAY_STR && (ev.endDate || ev.startDate) >= TODAY_STR;
 
@@ -2153,7 +2233,7 @@
 
         row.appendChild(left);
 
-        if (safeLink || attCount > 0) {
+        if (evLinks.length > 0 || attCount > 0) {
           const rightActions = document.createElement('div');
           rightActions.style.display = 'flex';
           rightActions.style.flexDirection = 'column';
@@ -2161,21 +2241,21 @@
           rightActions.style.gap = '5px';
           rightActions.style.flexShrink = '0';
 
-          if (safeLink) {
+          evLinks.forEach(function (url, idx) {
             const linkBtn = document.createElement('a');
             linkBtn.className = 'comic-btn btn-mint';
             linkBtn.style.height = '26px';
             linkBtn.style.fontSize = '11px';
             linkBtn.style.textDecoration = 'none';
-            linkBtn.href = safeLink;
+            linkBtn.href = url;
             linkBtn.target = '_blank';
             linkBtn.rel = 'noopener noreferrer';
-            linkBtn.textContent = '🔗 練習頁 ↗';
+            linkBtn.textContent = evLinks.length > 1 ? ('🔗 練習頁 ' + (idx + 1) + ' ↗') : '🔗 練習頁 ↗';
             linkBtn.addEventListener('click', function (e) {
               e.stopPropagation();
             });
             rightActions.appendChild(linkBtn);
-          }
+          });
 
           if (attCount > 0) {
             const badge = document.createElement('span');
@@ -2342,13 +2422,13 @@
               chip.style.padding = '6px 9px';
               const parsed = splitTitleAndNotes(ev.content);
               const attCount = Array.isArray(ev.attachments) ? ev.attachments.length : 0;
-              const hasLink = !!normalizeLinkUrl(ev.link);
+              const linkCount = getEventLinks(ev).length;
 
               chip.textContent = parsed.title;
-              if (hasLink) {
+              if (linkCount > 0) {
                 const linkBadge = document.createElement('span');
                 linkBadge.className = 'att-badge';
-                linkBadge.textContent = '🔗';
+                linkBadge.textContent = linkCount > 1 ? '🔗' + linkCount : '🔗';
                 chip.appendChild(linkBadge);
               }
               if (attCount > 0) {
@@ -2372,13 +2452,71 @@
       // =======================================================================
       // 7. 新增／修改事項視窗與附件壓縮處理
       // =======================================================================
+      function createLinkInputRow(urlVal, shouldFocus) {
+        const listEl = document.getElementById('draftLinksList');
+        const row = document.createElement('div');
+        row.className = 'link-input-row';
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'form-input link-row-input';
+        input.inputMode = 'url';
+        input.placeholder = '貼上網址，例如 https://...（Kids A-Z、Quizlet、YouTube 等）';
+        input.value = urlVal || '';
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'close-circle';
+        removeBtn.style.flexShrink = '0';
+        removeBtn.title = '移除此連結';
+        removeBtn.textContent = '✕';
+        removeBtn.addEventListener('click', function () {
+          if (listEl.children.length > 1) {
+            listEl.removeChild(row);
+          } else {
+            input.value = '';
+            input.focus();
+          }
+        });
+
+        row.appendChild(input);
+        row.appendChild(removeBtn);
+        listEl.appendChild(row);
+
+        if (shouldFocus) {
+          input.focus();
+        }
+      }
+
+      function renderDraftLinkRows(urlsArray) {
+        const listEl = document.getElementById('draftLinksList');
+        listEl.innerHTML = '';
+        const list = Array.isArray(urlsArray) && urlsArray.length > 0 ? urlsArray : [''];
+        list.forEach(function (u) {
+          createLinkInputRow(u, false);
+        });
+      }
+
+      function collectDraftLinks() {
+        const inputs = document.querySelectorAll('#draftLinksList .link-row-input');
+        const seen = {};
+        const result = [];
+        inputs.forEach(function (inp) {
+          const norm = normalizeLinkUrl(inp.value);
+          if (norm && !seen[norm]) {
+            seen[norm] = true;
+            result.push(norm);
+          }
+        });
+        return result;
+      }
+
       function openEventModal(eventId, presetDateStr) {
         const modal = document.getElementById('eventModal');
         const idInput = document.getElementById('fieldEventId');
         const contentInput = document.getElementById('fieldContent');
         const startInput = document.getElementById('fieldStartDate');
         const endInput = document.getElementById('fieldEndDate');
-        const linkInput = document.getElementById('fieldLink');
         const titleEl = document.getElementById('eventModalTitle');
 
         document.getElementById('aiLoadingBox').classList.remove('show');
@@ -2392,7 +2530,7 @@
           contentInput.value = ev.content || '';
           startInput.value = ev.startDate || TODAY_STR;
           endInput.value = ev.endDate || ev.startDate || TODAY_STR;
-          linkInput.value = ev.link || '';
+          renderDraftLinkRows(getEventLinks(ev));
           draftAttachments = Array.isArray(ev.attachments) ? ev.attachments.slice() : [];
         } else {
           const fallbackDate = presetDateStr || (TODAY_STR >= '2026-09-01' && TODAY_STR <= '2027-08-31' ? TODAY_STR : '2026-12-05');
@@ -2401,7 +2539,7 @@
           contentInput.value = '';
           startInput.value = fallbackDate;
           endInput.value = fallbackDate;
-          linkInput.value = '';
+          renderDraftLinkRows([]);
           draftAttachments = [];
         }
 
@@ -2570,7 +2708,8 @@
         const content = document.getElementById('fieldContent').value.trim();
         let startDate = document.getElementById('fieldStartDate').value;
         let endDate = document.getElementById('fieldEndDate').value;
-        const linkUrl = normalizeLinkUrl(document.getElementById('fieldLink').value);
+        const linksArr = collectDraftLinks();
+        const primaryLink = linksArr[0] || '';
 
         if (!content) {
           showToast('請輸入事項內容！', '⚠️');
@@ -2588,7 +2727,8 @@
             content: content,
             startDate: startDate,
             endDate: endDate,
-            link: linkUrl,
+            link: primaryLink,
+            links: linksArr,
             attachments: draftAttachments.slice()
           });
           if (idx !== -1) events[idx] = savedEvent;
@@ -2601,7 +2741,8 @@
             content: content,
             startDate: startDate,
             endDate: endDate,
-            link: linkUrl,
+            link: primaryLink,
+            links: linksArr,
             colorIdx: pickColorIdx(newId),
             attachments: draftAttachments.slice()
           };
@@ -2625,14 +2766,13 @@
           clearTimeout(deleteArmTimer);
           deleteArmTimer = null;
         }
-        const btnDel = document.getElementById('btnDetailDelete');
-        if (btnDel) btnDel.textContent = '🗑️ 刪除';
+        const delBtn = document.getElementById('btnDetailDelete');
+        if (delBtn) delBtn.textContent = '🗑️ 刪除';
       }
 
       function openDetailModal(eventId) {
         const ev = events.find(function (item) { return item.id === eventId; });
         if (!ev) return;
-
         activeDetailEventId = ev.id;
         resetDeleteConfirm();
 
@@ -2651,18 +2791,46 @@
           notesBox.style.display = 'none';
         }
 
-        // 顯示相關／練習連結按鈕
+        // 顯示相關／練習連結按鈕（支援單一或多個連結）
         const linkSec = document.getElementById('detailLinkSection');
-        const linkBtn = document.getElementById('detailLinkBtn');
-        const linkUrlEl = document.getElementById('detailLinkUrl');
-        const safeLink = normalizeLinkUrl(ev.link);
-        if (safeLink) {
-          linkBtn.href = safeLink;
-          linkUrlEl.textContent = safeLink;
+        const linkHeader = document.getElementById('detailLinkHeader');
+        const linksContainer = document.getElementById('detailLinksContainer');
+        linksContainer.innerHTML = '';
+
+        const evLinks = getEventLinks(ev);
+        if (evLinks.length > 0) {
+          linkHeader.textContent = evLinks.length > 1
+            ? ('🔗 相關 / 練習連結（共 ' + evLinks.length + ' 個）')
+            : '🔗 相關 / 練習連結';
+
+          evLinks.forEach(function (url, idx) {
+            const itemWrap = document.createElement('div');
+            itemWrap.className = 'detail-link-item';
+
+            const btn = document.createElement('a');
+            btn.href = url;
+            btn.target = '_blank';
+            btn.rel = 'noopener noreferrer';
+            btn.className = 'comic-btn btn-mint detail-link-btn';
+
+            const host = getUrlDisplayHost(url);
+            if (evLinks.length > 1) {
+              btn.textContent = '🚀 連結 ' + (idx + 1) + (host ? ('（' + host + '）') : '') + ' ↗';
+            } else {
+              btn.textContent = '🚀 開啟相關／練習頁面' + (host ? ('（' + host + '）') : '') + ' ↗';
+            }
+
+            const urlText = document.createElement('div');
+            urlText.className = 'detail-link-url';
+            urlText.textContent = url;
+
+            itemWrap.appendChild(btn);
+            itemWrap.appendChild(urlText);
+            linksContainer.appendChild(itemWrap);
+          });
+
           linkSec.style.display = 'flex';
         } else {
-          linkBtn.href = '#';
-          linkUrlEl.textContent = '';
           linkSec.style.display = 'none';
         }
 
@@ -2793,9 +2961,9 @@
             '1. 學年為 2026-2027 學年（2026年9月1日至2027年8月31日）。若日期未標註年份：9月至12月一律為 2026年，1月至8月一律為 2027年。',
             '2. 香港日期常用「日/月」格式，例如「8-10/12」是 2026-12-08 至 2026-12-10；「10/12-21/1」是 2026-12-10 至 2027-01-21；「21/1」是 2027-01-21。',
             '3. 如果內容只描述 1 件事，陣列回傳 1 個物件；如果包含多項不同日期的功課、默書、評估或活動，請拆成多個物件全部回傳！',
-            '4. 若通告內有相關網址或網上練習連結，請填入 link 欄位，沒有則填 ""。',
+            '4. 若通告文字或圖片中出現任何相關網址、報名連結、網上練習或影片連結（例如 https://...、www....、forms.gle/...、youtu.be/... 等），請務必完整擷取所有網址並全部放進該事項的 "links" 陣列中（若無網址則回傳空陣列 []）。',
             '5. 必須嚴格只回傳純 JSON（不要加上 ```json 標記），格式如下：',
-            '{"items":[{"title":"簡潔標題（不超過22字）","notes":"條列重點備注（時間、地點、需帶物品，沒有則空字串）","startDate":"YYYY-MM-DD","endDate":"YYYY-MM-DD","link":""}]}'
+            '{"items":[{"title":"簡潔標題（不超過22字）","notes":"條列重點備注（時間、地點、需帶物品，沒有則空字串）","startDate":"YYYY-MM-DD","endDate":"YYYY-MM-DD","links":["https://..."]}]}'
           ].join('\n');
 
           const parts = [{ text: promptText }];
@@ -2857,10 +3025,19 @@
             document.getElementById('fieldContent').value = combined;
             document.getElementById('fieldStartDate').value = sDate;
             document.getElementById('fieldEndDate').value = eDate;
-            if (it.link) {
-              document.getElementById('fieldLink').value = normalizeLinkUrl(it.link);
+
+            const aiLinks = extractLinksFromAiItem(it);
+            if (aiLinks.length > 0) {
+              const existingLinks = collectDraftLinks();
+              const merged = existingLinks.slice();
+              aiLinks.forEach(function (u) {
+                if (merged.indexOf(u) === -1) merged.push(u);
+              });
+              renderDraftLinkRows(merged);
+              showToast('✨ AI 已自動填好內容、日期與 ' + aiLinks.length + ' 個連結！', '🐱');
+            } else {
+              showToast('✨ AI 已自動填好標題、重點與日期！', '🐱');
             }
-            showToast('✨ AI 已自動填好標題、重點與日期！', '🐱');
           } else {
             batchDraftItems = items.map(function (it) {
               const sDate = clampSchoolDate(it.startDate, defaultDate);
@@ -2871,7 +3048,7 @@
                 content: (it.title || '').trim() + (it.notes ? '\n' + String(it.notes).trim() : ''),
                 startDate: sDate,
                 endDate: eDate,
-                link: normalizeLinkUrl(it.link)
+                links: extractLinksFromAiItem(it)
               };
             });
             openBatchModal();
@@ -2966,15 +3143,82 @@
           });
           card.appendChild(ta);
 
-          const linkInp = document.createElement('input');
-          linkInp.type = 'text';
-          linkInp.className = 'batch-input';
-          linkInp.placeholder = '🔗 相關 / 練習連結（選填）';
-          linkInp.value = it.link || '';
-          linkInp.addEventListener('input', function () {
-            batchDraftItems[idx].link = linkInp.value;
+          // 批次卡片內支援多個連結與 + 按鈕
+          const linksWrap = document.createElement('div');
+          linksWrap.style.display = 'flex';
+          linksWrap.style.flexDirection = 'column';
+          linksWrap.style.gap = '4px';
+
+          const linksHead = document.createElement('div');
+          linksHead.style.display = 'flex';
+          linksHead.style.alignItems = 'center';
+          linksHead.style.justifyContent = 'space-between';
+
+          const linksLbl = document.createElement('span');
+          linksLbl.style.fontSize = '11.5px';
+          linksLbl.style.fontWeight = '800';
+          linksLbl.style.color = '#475569';
+          linksLbl.textContent = '🔗 相關 / 練習連結';
+
+          const addBatchLinkBtn = document.createElement('button');
+          addBatchLinkBtn.type = 'button';
+          addBatchLinkBtn.className = 'comic-btn btn-sky';
+          addBatchLinkBtn.style.height = '22px';
+          addBatchLinkBtn.style.fontSize = '11px';
+          addBatchLinkBtn.style.padding = '0 6px';
+          addBatchLinkBtn.textContent = '➕ 連結';
+          addBatchLinkBtn.addEventListener('click', function () {
+            if (!Array.isArray(batchDraftItems[idx].links)) batchDraftItems[idx].links = [];
+            batchDraftItems[idx].links.push('');
+            renderBatchList();
           });
-          card.appendChild(linkInp);
+
+          linksHead.appendChild(linksLbl);
+          linksHead.appendChild(addBatchLinkBtn);
+          linksWrap.appendChild(linksHead);
+
+          const itemLinks = Array.isArray(it.links) && it.links.length > 0 ? it.links : [''];
+          if (!Array.isArray(batchDraftItems[idx].links) || batchDraftItems[idx].links.length === 0) {
+            batchDraftItems[idx].links = [''];
+          }
+
+          itemLinks.forEach(function (uVal, lIdx) {
+            const lRow = document.createElement('div');
+            lRow.style.display = 'flex';
+            lRow.style.alignItems = 'center';
+            lRow.style.gap = '5px';
+
+            const linkInp = document.createElement('input');
+            linkInp.type = 'text';
+            linkInp.className = 'batch-input';
+            linkInp.placeholder = '貼上網址（選填）';
+            linkInp.value = uVal || '';
+            linkInp.addEventListener('input', function () {
+              batchDraftItems[idx].links[lIdx] = linkInp.value;
+            });
+
+            lRow.appendChild(linkInp);
+
+            if (itemLinks.length > 1) {
+              const delLBtn = document.createElement('button');
+              delLBtn.type = 'button';
+              delLBtn.className = 'close-circle';
+              delLBtn.style.width = '22px';
+              delLBtn.style.height = '22px';
+              delLBtn.style.fontSize = '11px';
+              delLBtn.style.flexShrink = '0';
+              delLBtn.textContent = '✕';
+              delLBtn.addEventListener('click', function () {
+                batchDraftItems[idx].links.splice(lIdx, 1);
+                renderBatchList();
+              });
+              lRow.appendChild(delLBtn);
+            }
+
+            linksWrap.appendChild(lRow);
+          });
+
+          card.appendChild(linksWrap);
 
           listEl.appendChild(card);
         });
@@ -2997,13 +3241,15 @@
           const sDate = clampSchoolDate(it.startDate, TODAY_STR);
           let eDate = clampSchoolDate(it.endDate || sDate, sDate);
           if (eDate < sDate) eDate = sDate;
+          const cleanLinks = extractLinksFromAiItem(it);
           const newId = 'ev_' + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 1000);
           const evObj = {
             id: newId,
             content: it.content.trim(),
             startDate: sDate,
             endDate: eDate,
-            link: normalizeLinkUrl(it.link),
+            link: cleanLinks[0] || '',
+            links: cleanLinks,
             colorIdx: pickColorIdx(newId),
             attachments: origAtts.slice()
           };
@@ -3265,6 +3511,9 @@
         document.getElementById('btnCloseEventModal').addEventListener('click', closeEventModal);
         document.getElementById('btnCancelEvent').addEventListener('click', closeEventModal);
         document.getElementById('eventForm').addEventListener('submit', handleSaveEvent);
+        document.getElementById('btnAddLinkRow').addEventListener('click', function () {
+          createLinkInputRow('', true);
+        });
 
         document.getElementById('fieldStartDate').addEventListener('change', function (e) {
           const endInp = document.getElementById('fieldEndDate');
