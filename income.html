@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>香港家庭理財規劃計算機 | 未來現金流預測</title>
+  <title>香港家庭理財規劃計算機 | 財務分析與未來現金流</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js CDN -->
@@ -46,6 +46,17 @@
       background-color: #f1f5f9;
       color: #0f172a;
     }
+    .mode-active {
+      background-color: #4f46e5;
+      color: #ffffff;
+    }
+    .mode-inactive {
+      background-color: transparent;
+      color: #475569;
+    }
+    .mode-inactive:hover {
+      color: #0f172a;
+    }
     .fade-in {
       animation: fadeIn 0.22s ease-out;
     }
@@ -53,13 +64,91 @@
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
+    /* 專屬列印 / PDF 樣式 */
+    .print-only {
+      display: none;
+    }
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm;
+      }
+      body {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .print-break-avoid {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      canvas {
+        max-width: 100% !important;
+        max-height: 220px !important;
+      }
+      table {
+        font-size: 11px !important;
+      }
+      th, td {
+        padding: 6px 8px !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- 頂部導覽列 -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+  <!-- 頂部導覽列與手動備份工具列 (列印時隱藏) -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <!-- 備份狀態與手動存取工具列 -->
+    <div class="bg-slate-900 text-slate-200 border-b border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <span class="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            本地已自動儲存
+          </span>
+          <span class="text-slate-600 hidden sm:inline">|</span>
+          <span id="lastBackupLabel" class="text-slate-300">上次手動備份：尚未備份</span>
+          <span id="unsavedBackupBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium">
+            ● 有未備份變更
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="exportData()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition shadow-xs">
+            <span>💾</span>
+            <span>匯出備份 (.json)</span>
+          </button>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-medium cursor-pointer transition">
+            <span>📂</span>
+            <span>匯入還原 (.json)</span>
+            <input type="file" accept=".json" onchange="handleImportFileSelect(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主標題與導覽分頁 -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -67,24 +156,27 @@
           </svg>
         </div>
         <div>
-          <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">香港家庭理財規劃計算機</h1>
-          <p class="text-xs text-slate-500">支援 2026 政府 MPS 跳 Point、通脹加薪、物業入伙與出租現金流預測</p>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">香港家庭理財與財務分析系統</h1>
+          <p class="text-xs text-slate-500">2026 MPS 自動跳 Point · 每日單次記帳 · 物業規劃 · PDF 財務報告</p>
         </div>
       </div>
 
       <!-- 導覽分頁按鈕 -->
-      <nav class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" id="mainNav">
-        <button onclick="switchTab('family')" id="tab-family" class="tab-active px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all">
-          1. 家庭成員與收支
+      <nav class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0" id="mainNav">
+        <button onclick="switchTab('summary')" id="tab-summary" class="tab-active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all">
+          1. 財務總結與分析
         </button>
-        <button onclick="switchTab('milestones')" id="tab-milestones" class="tab-inactive px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all">
-          2. 未來計劃 / 物業
+        <button onclick="switchTab('daily')" id="tab-daily" class="tab-inactive px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all">
+          2. 每日 / 單次支出
         </button>
-        <button onclick="switchTab('forecast')" id="tab-forecast" class="tab-inactive px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all">
-          3. 年度預測與總結
+        <button onclick="switchTab('family')" id="tab-family" class="tab-inactive px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all">
+          3. 家庭成員與固定收支
         </button>
-        <button onclick="switchTab('settings')" id="tab-settings" class="tab-inactive px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all">
-          4. 設定與存取
+        <button onclick="switchTab('milestones')" id="tab-milestones" class="tab-inactive px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all">
+          4. 未來計劃 / 物業
+        </button>
+        <button onclick="switchTab('settings')" id="tab-settings" class="tab-inactive px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all">
+          5. 設定與 MPS 表
         </button>
       </nav>
     </div>
@@ -93,33 +185,295 @@
   <!-- 主內容區 -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-    <!-- ==================== TAB 1: 首頁 / 家庭成員與收支 ==================== -->
-    <section id="view-family" class="space-y-6 fade-in">
-      <!-- 頂部快速摘要列 (以基準年 2026 或 2027 顯示) -->
+    <!-- ==================== TAB 1: 財務專業分析師 Summary 與診斷儀表板 ==================== -->
+    <section id="view-summary" class="space-y-6 fade-in">
+      <!-- 列印專用正式報告抬頭 -->
+      <div class="print-only border-b-2 border-indigo-600 pb-4 mb-4">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-bold text-indigo-600 uppercase tracking-wider">HK FAMILY FINANCIAL ANALYSIS REPORT</p>
+            <h1 class="text-2xl font-bold text-slate-900 mt-1">香港家庭財務分析與現金流規劃報告</h1>
+            <p id="printReportPeriod" class="text-sm text-slate-600 mt-1">報表期間：2027年 至 2031年</p>
+          </div>
+          <div class="text-right text-xs text-slate-500">
+            <p id="printGeneratedAt">列印日期：—</p>
+            <p>貨幣單位：港幣 (HKD)</p>
+            <p id="printAssumptions">通脹假設：2.5% | 期初儲蓄：HK$600,000</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 控制列：檢視模式 + 期間選擇 + 期初儲蓄 + 列印按鈕 (列印時隱藏) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4 no-print">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <!-- 三種模式切換 -->
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 self-start">
+            <button onclick="setSummaryMode('monthly')" id="mode-monthly" class="mode-inactive px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+              每月報表
+            </button>
+            <button onclick="setSummaryMode('single_year')" id="mode-single_year" class="mode-inactive px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+              單一年度 (1-12月)
+            </button>
+            <button onclick="setSummaryMode('multi_year')" id="mode-multi_year" class="mode-active px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+              多年度規劃
+            </button>
+          </div>
+
+          <!-- 列印 / 匯出 PDF 按鈕 -->
+          <button onclick="printReport()" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            列印 / 匯出 PDF 報表
+          </button>
+        </div>
+
+        <!-- 期間選擇器與期初儲蓄 -->
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pt-3 border-t border-slate-100">
+          <!-- 每月報表控制項 -->
+          <div id="ctrl-monthly" class="hidden flex-wrap items-end gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">選擇年份</label>
+              <select id="sumMonthYear" onchange="renderSummaryView()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-slate-50 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">選擇月份</label>
+              <select id="sumMonthNum" onchange="renderSummaryView()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-slate-50 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+            </div>
+          </div>
+
+          <!-- 單一年度控制項 -->
+          <div id="ctrl-single_year" class="hidden flex-wrap items-end gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">檢視年度 (1–12月明細)</label>
+              <select id="sumSingleYear" onchange="renderSummaryView()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-slate-50 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+            </div>
+          </div>
+
+          <!-- 多年度控制項 -->
+          <div id="ctrl-multi_year" class="flex flex-wrap items-end gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">起始年份</label>
+              <select id="forecastStartYear" onchange="onForecastControlChange()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-slate-50 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+            </div>
+            <span class="pb-2.5 text-slate-400 font-bold">至</span>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">結束年份</label>
+              <select id="forecastEndYear" onchange="onForecastControlChange()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-slate-50 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 pb-0.5">
+              <button onclick="setForecastPreset(2026, 2028)" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold text-slate-700 transition">2026-2028 (3年)</button>
+              <button onclick="setForecastPreset(2027, 2031)" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold text-slate-700 transition">2027-2031 (5年)</button>
+              <button onclick="setForecastPreset(2027, 2036)" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold text-slate-700 transition">2027-2036 (10年)</button>
+            </div>
+          </div>
+
+          <div class="w-full lg:w-64">
+            <label for="startingSavingsInput" class="block text-xs font-semibold text-slate-600 mb-1">現有現金 / 應急儲蓄 (HK$)</label>
+            <input type="number" id="startingSavingsInput" step="10000" onchange="onStartingSavingsChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 6 個財務專業 KPI 卡片 -->
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm print-card">
+          <p class="text-xs font-medium text-slate-500">期內總收入</p>
+          <p id="kpiTotalIncome" class="text-lg sm:text-xl font-bold text-emerald-600 mt-1">HK$0</p>
+          <p id="kpiPeriodSub1" class="text-[11px] text-slate-400 mt-1">—</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm print-card">
+          <p class="text-xs font-medium text-slate-500">期內總支出</p>
+          <p id="kpiTotalExpense" class="text-lg sm:text-xl font-bold text-rose-600 mt-1">HK$0</p>
+          <p id="kpiExpenseSub" class="text-[11px] text-slate-400 mt-1">含固定及單次</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm print-card">
+          <p class="text-xs font-medium text-slate-500">期內淨儲蓄</p>
+          <p id="kpiTotalNet" class="text-lg sm:text-xl font-bold text-indigo-600 mt-1">HK$0</p>
+          <p id="kpiEndingSavingsSub" class="text-[11px] text-slate-400 mt-1">期末儲蓄 —</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm print-card">
+          <p class="text-xs font-medium text-slate-500">儲蓄率</p>
+          <p id="kpiSavingsRate" class="text-lg sm:text-xl font-bold text-slate-800 mt-1">0%</p>
+          <p class="text-[11px] text-slate-400 mt-1">健康指標 ≥ 20%</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm print-card">
+          <p class="text-xs font-medium text-slate-500">固定開支比率</p>
+          <p id="kpiFixedRatio" class="text-lg sm:text-xl font-bold text-slate-800 mt-1">0%</p>
+          <p class="text-[11px] text-slate-400 mt-1">建議 ≤ 55%</p>
+        </div>
+        <div class="bg-indigo-600 rounded-2xl p-4 shadow-sm text-white print-card">
+          <p class="text-xs font-medium text-indigo-100">應急基金覆蓋</p>
+          <p id="kpiEmergencyMonths" class="text-lg sm:text-xl font-bold text-white mt-1">0 個月</p>
+          <p class="text-[11px] text-indigo-200 mt-1">建議儲備 ≥ 6 個月</p>
+        </div>
+      </div>
+
+      <!-- 財務分析師自動診斷與建議區塊 -->
+      <div class="bg-white rounded-2xl border border-indigo-200/80 p-5 shadow-sm print-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">📊</span>
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">財務分析師自動診斷與行動建議</h3>
+              <p class="text-xs text-slate-500">根據期內儲蓄率、供樓與固定開支佔比、單次消費及未來物業現金流壓力即時評估</p>
+            </div>
+          </div>
+          <span id="analystHealthBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">財務穩健</span>
+        </div>
+        <ul id="analystInsightsList" class="space-y-2 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <!-- JS 動態生成分析建議 -->
+        </ul>
+      </div>
+
+      <!-- 圖表區 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm print-card">
+          <h3 id="cashflowChartTitle" class="text-sm font-bold text-slate-800 mb-3">收入 vs 支出及淨結餘</h3>
+          <div class="relative h-64 sm:h-72 w-full">
+            <canvas id="cashflowChart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm print-card">
+          <h3 id="savingsChartTitle" class="text-sm font-bold text-slate-800 mb-3">預計累積儲蓄走勢</h3>
+          <div class="relative h-64 sm:h-72 w-full">
+            <canvas id="savingsChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 支出分佈圓餅圖 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm print-card">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <h3 id="pieChartTitle" class="text-sm font-bold text-slate-800">期內支出分類分佈 (含固定及單次消費)</h3>
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs no-print">
+            <button onclick="setPieMode('category')" id="pieBtn-category" class="px-2.5 py-1 rounded-md font-semibold bg-white text-indigo-700 shadow-sm">按類別</button>
+            <button onclick="setPieMode('member')" id="pieBtn-member" class="px-2.5 py-1 rounded-md font-semibold text-slate-600">按家庭成員</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+          <div class="relative h-60 w-full max-w-sm mx-auto">
+            <canvas id="expensePieChart"></canvas>
+          </div>
+          <div id="pieLegendList" class="space-y-2 text-xs sm:text-sm max-h-64 overflow-y-auto pr-1">
+            <!-- JS 動態生成圖例明細 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 詳細收支明細表 (支援點擊展開) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-card">
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 id="summaryTableTitle" class="text-base font-bold text-slate-800">詳細收支明細表</h3>
+            <p id="summaryTableSubtitle" class="text-xs text-slate-500 mt-0.5 no-print">點擊任何列，即可展開該期間逐項固定與單次收支明細</p>
+          </div>
+          <button onclick="toggleExpandAllSummary()" id="expandAllBtn" class="no-print self-start sm:self-auto px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">
+            全部展開 / 收合
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead id="summaryTableHead"></thead>
+            <tbody id="summaryTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 每日 / 每月單次性支出記帳 ==================== -->
+    <section id="view-daily" class="hidden space-y-6 fade-in">
+      <!-- 快速記帳表單 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="mb-4">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 mb-1">日常消費記錄</span>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">新增單次性支出</h2>
+          <p class="text-xs text-slate-500 mt-0.5">記錄每日餐飲、購物、醫療或突發消費，系統會自動計入對應月份與年度的 Summary 財務報表。</p>
+        </div>
+
+        <form onsubmit="addDailyExpense(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">消費日期 *</label>
+            <input type="date" id="d_date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">所屬成員</label>
+            <select id="d_member" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">消費類別</label>
+            <select id="d_category" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">項目備註 *</label>
+            <input type="text" id="d_note" required placeholder="例如：超市買餸、睇醫生、飲茶" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">金額 (HK$) *</label>
+            <input type="number" id="d_amount" required min="1" step="1" placeholder="0" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-slate-50 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <button type="submit" class="w-full px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition">
+              + 記一筆
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 月份篩選與當月單次支出分析 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- 左側：當月清單 -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-800">單次消費明細</h3>
+              <p id="dailyFilterSummary" class="text-xs text-slate-500 mt-0.5">共 0 筆，合計 HK$0</p>
+            </div>
+            <div class="flex items-center gap-2 text-sm">
+              <select id="dailyFilterYear" onchange="renderDailyView()" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold bg-slate-50"></select>
+              <select id="dailyFilterMonth" onchange="renderDailyView()" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold bg-slate-50"></select>
+            </div>
+          </div>
+          <div id="dailyListContainer" class="p-4 space-y-2.5 flex-1">
+            <!-- JS 動態填入 -->
+          </div>
+        </div>
+
+        <!-- 右側：當月類別佔比 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <h3 class="text-base font-bold text-slate-800">當月單次消費類別佔比</h3>
+          <div id="dailyCategoryBars" class="space-y-3">
+            <!-- JS 動態填入 -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 家庭成員與固定收支 ==================== -->
+    <section id="view-family" class="hidden space-y-6 fade-in">
+      <!-- 頂部快速摘要列 -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div class="flex items-center gap-2">
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">現況概覽</span>
-            <h2 class="text-base font-bold text-slate-800">每月家庭總收支摘要</h2>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">固定收支基準</span>
+            <h2 class="text-base font-bold text-slate-800">每月家庭固定總收支概覽</h2>
           </div>
           <div class="flex items-center gap-2 text-sm">
             <label for="overviewYearSelect" class="text-slate-500">檢視年份：</label>
-            <select id="overviewYearSelect" onchange="renderFamilyView()" class="rounded-lg border border-slate-300 px-2.5 py-1 text-sm font-semibold text-slate-700 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <!-- JS 動態填入 -->
-            </select>
+            <select id="overviewYearSelect" onchange="renderFamilyView()" class="rounded-lg border border-slate-300 px-2.5 py-1 text-sm font-semibold text-slate-700 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="rounded-xl bg-emerald-50/70 border border-emerald-100 p-4">
-            <p class="text-xs font-medium text-emerald-700 mb-1">每月總收入 (含花紅月均)</p>
+            <p class="text-xs font-medium text-emerald-700 mb-1">每月固定總收入 (含花紅月均)</p>
             <p id="kpiMonthlyIncome" class="text-2xl font-bold text-emerald-700">HK$0</p>
           </div>
           <div class="rounded-xl bg-rose-50/70 border border-rose-100 p-4">
-            <p class="text-xs font-medium text-rose-700 mb-1">每月總支出 (不含一次性)</p>
+            <p class="text-xs font-medium text-rose-700 mb-1">每月固定總支出 (不含單次消費)</p>
             <p id="kpiMonthlyExpense" class="text-2xl font-bold text-rose-700">HK$0</p>
           </div>
-          <div id="kpiNetCard" class="rounded-xl bg-indigo-50/70 border border-indigo-100 p-4">
-            <p class="text-xs font-medium text-slate-600 mb-1">每月淨盈餘 / 儲蓄</p>
+          <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 p-4">
+            <p class="text-xs font-medium text-slate-600 mb-1">每月固定淨盈餘</p>
             <p id="kpiMonthlyNet" class="text-2xl font-bold text-indigo-700">HK$0</p>
           </div>
         </div>
@@ -133,25 +487,21 @@
             <span class="text-xs font-normal text-slate-500">(點擊卡片篩選收支項目)</span>
           </h2>
           <button onclick="openMemberModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-            新增成員
+            + 新增成員
           </button>
         </div>
 
-        <div id="memberCardsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-          <!-- JS 動態生成成員卡片 -->
-        </div>
+        <div id="memberCardsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5"></div>
       </div>
 
       <!-- 收入與支出明細區 -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- 收入列表 -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col">
           <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-2">
             <div>
               <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                收入項目
+                固定收入項目
                 <span id="incomeFilterBadge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">全部</span>
               </h3>
               <p class="text-xs text-slate-500 mt-0.5">政府 MPS、一般薪金、股票收息、租金等</p>
@@ -160,18 +510,15 @@
               + 新增收入
             </button>
           </div>
-          <div id="incomeListContainer" class="p-4 space-y-3 flex-1">
-            <!-- JS 動態生成收入卡片 -->
-          </div>
+          <div id="incomeListContainer" class="p-4 space-y-3 flex-1"></div>
         </div>
 
-        <!-- 支出列表 -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col">
           <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-2">
             <div>
               <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-                支出項目
+                固定支出項目
                 <span id="expenseFilterBadge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">全部</span>
               </h3>
               <p class="text-xs text-slate-500 mt-0.5">供樓按揭、飲食、交通、教育、保險等</p>
@@ -180,174 +527,42 @@
               + 新增支出
             </button>
           </div>
-          <div id="expenseListContainer" class="p-4 space-y-3 flex-1">
-            <!-- JS 動態生成支出卡片 -->
-          </div>
+          <div id="expenseListContainer" class="p-4 space-y-3 flex-1"></div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== TAB 2: 未來計劃 / 物業里程碑 ==================== -->
+    <!-- ==================== TAB 4: 未來計劃 / 物業里程碑 ==================== -->
     <section id="view-milestones" class="hidden space-y-6 fade-in">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 mb-1">人生與物業規劃</span>
           <h2 class="text-lg font-bold text-slate-900">未來計劃與物業里程碑</h2>
-          <p class="text-sm text-slate-500 mt-1">預設未來特定年份發生的大事，例如「3年後入伙新單位」增加供樓及裝修開支，或「現有單位出租」增加租金收入，系統會自動納入年度預測。</p>
+          <p class="text-sm text-slate-500 mt-1">支援精確至「年份與月份」生效，例如 2029 年 4 月入伙新單位支付裝修費並開始供樓，同時將舊單位出租增加租金收入。</p>
         </div>
         <button onclick="openMilestoneModal()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm transition shrink-0">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-          新增未來計劃
+          + 新增未來計劃
         </button>
       </div>
 
-      <div id="milestonesContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- JS 動態生成里程碑卡片 -->
-      </div>
+      <div id="milestonesContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
 
-    <!-- ==================== TAB 3: 年度預測與總結 ==================== -->
-    <section id="view-forecast" class="hidden space-y-6 fade-in">
-      <!-- 控制列：自選年份範圍 + 期初儲蓄 -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <div class="flex flex-wrap items-end gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">起始年份</label>
-              <select id="forecastStartYear" onchange="onForecastControlChange()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-slate-50 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
-            </div>
-            <span class="pb-2.5 text-slate-400 font-bold">至</span>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">結束年份</label>
-              <select id="forecastEndYear" onchange="onForecastControlChange()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-slate-50 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
-            </div>
-            <div class="flex items-center gap-1.5 pb-0.5">
-              <button onclick="setForecastPreset(2027, 2031)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold text-slate-700 transition">2027-2031 (5年)</button>
-              <button onclick="setForecastPreset(2027, 2036)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold text-slate-700 transition">2027-2036 (10年)</button>
-            </div>
-          </div>
-
-          <div class="w-full lg:w-64">
-            <label for="startingSavingsInput" class="block text-xs font-semibold text-slate-600 mb-1">期初現有現金 / 流動儲蓄 (HK$)</label>
-            <input type="number" id="startingSavingsInput" step="10000" onchange="onStartingSavingsChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 bg-slate-50 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-          </div>
-        </div>
-      </div>
-
-      <!-- 5個重點 KPI 卡片 -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <p class="text-xs font-medium text-slate-500">期內總收入</p>
-          <p id="sumTotalIncome" class="text-xl font-bold text-emerald-600 mt-1">HK$0</p>
-          <p id="sumRangeLabel1" class="text-[11px] text-slate-400 mt-1">2027–2031</p>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <p class="text-xs font-medium text-slate-500">期內總支出 (含一次性)</p>
-          <p id="sumTotalExpense" class="text-xl font-bold text-rose-600 mt-1">HK$0</p>
-          <p id="sumRangeLabel2" class="text-[11px] text-slate-400 mt-1">2027–2031</p>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <p class="text-xs font-medium text-slate-500">期內總淨結餘</p>
-          <p id="sumTotalNet" class="text-xl font-bold text-indigo-600 mt-1">HK$0</p>
-          <p class="text-[11px] text-slate-400 mt-1">總收入減總支出</p>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <p class="text-xs font-medium text-slate-500">平均每月盈餘</p>
-          <p id="sumAvgMonthlyNet" class="text-xl font-bold text-slate-800 mt-1">HK$0</p>
-          <p class="text-[11px] text-slate-400 mt-1">期內平均每月</p>
-        </div>
-        <div class="bg-indigo-600 rounded-2xl p-4 shadow-sm text-white">
-          <p class="text-xs font-medium text-indigo-100">期末預計累積儲蓄</p>
-          <p id="sumEndingSavings" class="text-xl font-bold text-white mt-1">HK$0</p>
-          <p class="text-[11px] text-indigo-200 mt-1">期初儲蓄 + 期內淨結餘</p>
-        </div>
-      </div>
-
-      <!-- 圖表區 -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <h3 class="text-sm font-bold text-slate-800 mb-3">年度收入 vs 支出及淨結餘</h3>
-          <div class="relative h-72 w-full">
-            <canvas id="cashflowChart"></canvas>
-          </div>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <h3 class="text-sm font-bold text-slate-800 mb-3">預計累積儲蓄走勢</h3>
-          <div class="relative h-72 w-full">
-            <canvas id="savingsChart"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <!-- 支出分佈圓餅圖 -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <h3 class="text-sm font-bold text-slate-800">每月經常性支出分佈</h3>
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <select id="pieYearSelect" onchange="renderDoughnutChart()" class="rounded-lg border border-slate-300 px-2.5 py-1.5 font-semibold bg-slate-50"></select>
-            <div class="inline-flex rounded-lg bg-slate-100 p-0.5">
-              <button onclick="setPieMode('category')" id="pieBtn-category" class="px-2.5 py-1 rounded-md font-semibold bg-white text-indigo-700 shadow-sm">按類別</button>
-              <button onclick="setPieMode('member')" id="pieBtn-member" class="px-2.5 py-1 rounded-md font-semibold text-slate-600">按家庭成員</button>
-            </div>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-          <div class="relative h-64 w-full max-w-sm mx-auto">
-            <canvas id="expensePieChart"></canvas>
-          </div>
-          <div id="pieLegendList" class="space-y-2 text-sm max-h-64 overflow-y-auto pr-1">
-            <!-- JS 動態生成圖例明細 -->
-          </div>
-        </div>
-      </div>
-
-      <!-- 詳細年度明細表 -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h3 class="text-base font-bold text-slate-800">詳細年度收支明細表</h3>
-            <p class="text-xs text-slate-500 mt-0.5">點擊任何年份列，即可展開該年度逐項收入、支出及里程碑計算明細</p>
-          </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
-                <th class="py-3 px-4">年份</th>
-                <th class="py-3 px-4">MPS 薪點進度</th>
-                <th class="py-3 px-4 text-right">年度總收入 (月均)</th>
-                <th class="py-3 px-4 text-right">年度總支出 (月均)</th>
-                <th class="py-3 px-4 text-right">一次性開支</th>
-                <th class="py-3 px-4 text-right">年度淨結餘</th>
-                <th class="py-3 px-4 text-right">期末累積儲蓄</th>
-              </tr>
-            </thead>
-            <tbody id="forecastTableBody" class="divide-y divide-slate-100 text-sm">
-              <!-- JS 動態生成 -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 4: 設定與存取 ==================== -->
+    <!-- ==================== TAB 5: 設定與 MPS 參考表 ==================== -->
     <section id="view-settings" class="hidden space-y-6 fade-in">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- 全域經濟假設 -->
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-          <h2 class="text-base font-bold text-slate-900">全域預設參數</h2>
-          <p class="text-xs text-slate-500">用於所有勾選「計入通脹」的支出項目及新增 MPS 項目時的預設值。</p>
+          <h2 class="text-base font-bold text-slate-900">全域經濟假設參數</h2>
+          <p class="text-xs text-slate-500">用於所有勾選「隨通脹遞增」的支出項目及新增 MPS 項目時的預設值。</p>
 
           <div>
             <label class="block text-sm font-medium text-slate-700 mb-1">預設年度支出通脹率 (%)</label>
             <input type="number" id="settingInflation" step="0.1" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-            <p class="text-xs text-slate-400 mt-1">例如 2.5%，以 2026 年為基準複利計算。</p>
           </div>
 
           <div>
             <label class="block text-sm font-medium text-slate-700 mb-1">預設公務員薪酬趨勢 / 通脹加薪 (%)</label>
             <input type="number" id="settingPayTrend" step="0.1" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-            <p class="text-xs text-slate-400 mt-1">套用於新增 MPS 項目時的預設每年薪點表上調幅度。</p>
           </div>
 
           <button onclick="saveGlobalSettings()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition shadow-sm">
@@ -355,22 +570,12 @@
           </button>
         </div>
 
-        <!-- 備份與還原 -->
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-          <h2 class="text-base font-bold text-slate-900">資料備份與管理</h2>
-          <p class="text-xs text-slate-500">所有資料會自動儲存在你的瀏覽器本地空間 (localStorage)，你亦可以匯出 JSON 檔案作備份或轉移至其他裝置。</p>
-
-          <div class="flex flex-wrap gap-3 pt-2">
-            <button onclick="exportData()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium transition">
-              匯出 JSON 備份
-            </button>
-            <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium cursor-pointer transition">
-              匯入 JSON 備份
-              <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
-            </label>
-          </div>
-
-          <div class="pt-4 border-t border-slate-100">
+          <h2 class="text-base font-bold text-slate-900">本地儲存與手動備份說明</h2>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            本系統採用<strong>瀏覽器本地自動儲存</strong>（無需登入、保障財務私隱）。建議每隔一段時間點擊頂部工具列的「<strong>💾 匯出備份 (.json)</strong>」，將檔案手動上傳至你的 Google Drive 或電腦資料夾；更換裝置時只需點擊「<strong>📂 匯入還原 (.json)</strong>」即可完整恢復。
+          </p>
+          <div class="pt-3 border-t border-slate-100">
             <button onclick="requestResetDemo()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-medium transition">
               重設為示範數據
             </button>
@@ -380,21 +585,17 @@
 
       <!-- 2026 MPS 參考表 -->
       <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h3 class="text-base font-bold text-slate-900">2026 年香港政府總薪級表 (MPS) 參考</h3>
-            <p class="text-xs text-slate-500">2026年4月1日起生效 (港幣 / 月)</p>
-          </div>
+        <div class="mb-3">
+          <h3 class="text-base font-bold text-slate-900">2026 年香港政府總薪級表 (MPS) 參考</h3>
+          <p class="text-xs text-slate-500">Point 0 至 Point 49 (港幣 / 月)</p>
         </div>
-        <div id="mpsReferenceGrid" class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2 text-xs">
-          <!-- JS 動態填入 -->
-        </div>
+        <div id="mpsReferenceGrid" class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2 text-xs"></div>
       </div>
     </section>
   </main>
 
-  <!-- ==================== 通用 Modal 視窗 ==================== -->
-  <div id="modalOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+  <!-- 通用 Modal 視窗 -->
+  <div id="modalOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden fade-in">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 id="modalTitle" class="text-base font-bold text-slate-900">標題</h3>
@@ -402,18 +603,16 @@
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
-      <div id="modalBody" class="p-5 overflow-y-auto space-y-4 text-sm">
-        <!-- 動態表單內容 -->
-      </div>
+      <div id="modalBody" class="p-5 overflow-y-auto space-y-4 text-sm"></div>
     </div>
   </div>
 
   <!-- Toast 提示訊息 -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none no-print"></div>
 
   <script>
     // =========================================================================
-    // 1. 2026 香港政府總薪級表 (MPS) 精確查表 (Point 0 - 49, HKD/月)
+    // 1. 常數與 2026 香港政府總薪級表 (MPS Point 0 - 49)
     // =========================================================================
     const MPS_TABLE = {
       0: 14570, 1: 15485, 2: 16460, 3: 17545, 4: 18675, 5: 19930, 6: 21190, 7: 22590, 8: 24060, 9: 25620,
@@ -428,6 +627,10 @@
       '保險與醫療', '家庭支援/工人姐姐', '旅遊娛樂', '其他'
     ];
 
+    const DAILY_CATEGORIES = [
+      '餐飲', '購物', '交通', '醫療', '育兒', '娛樂', '家居', '其他'
+    ];
+
     const INCOME_TYPES = {
       mps: '政府 MPS 薪級表',
       salary: '一般薪金',
@@ -439,7 +642,7 @@
     const STORAGE_KEY = 'hk_family_finance_app_v1';
 
     // =========================================================================
-    // 2. 預設示範數據 (真實香港家庭情景)
+    // 2. 預設示範數據
     // =========================================================================
     function getDefaultState() {
       return {
@@ -448,51 +651,31 @@
           defaultPayTrend: 2.0,
           startingSavings: 600000,
           forecastStartYear: 2027,
-          forecastEndYear: 2031
+          forecastEndYear: 2031,
+          lastBackupAt: null,
+          lastModifiedAt: null
         },
         members: [
-          { id: 'shared', name: '家庭共同 / 物業', role: '共同開支', color: 'indigo', isFixed: true },
-          { id: 'm_dad', name: '爸爸', role: '家庭成員', color: 'blue', isFixed: false },
-          { id: 'm_mom', name: '媽媽', role: '家庭成員', color: 'emerald', isFixed: false },
-          { id: 'm_kid', name: '小朋友', role: '家庭成員', color: 'amber', isFixed: false }
+          { id: 'shared', name: '家庭共同 / 物業', role: '共同開支', isFixed: true },
+          { id: 'm_dad', name: '爸爸', role: '家庭成員', isFixed: false },
+          { id: 'm_mom', name: '媽媽', role: '家庭成員', isFixed: false },
+          { id: 'm_kid', name: '小朋友', role: '家庭成員', isFixed: false }
         ],
         incomes: [
           {
-            id: 'inc_1',
-            memberId: 'm_dad',
-            name: '政府公務員薪金 (MPS)',
-            type: 'mps',
-            baseYear: 2026,
-            startPoint: 24,
-            maxPoint: 33,
-            payTrendRate: 2.0,
-            bonusMonths: 0,
-            extraAnnual: 0,
-            startYear: 2026,
-            endYear: 2045
+            id: 'inc_1', memberId: 'm_dad', name: '政府公務員薪金 (MPS)', type: 'mps',
+            baseYear: 2026, startPoint: 24, maxPoint: 33, payTrendRate: 2.0,
+            bonusMonths: 0, extraAnnual: 0, startYear: 2026, endYear: 2045
           },
           {
-            id: 'inc_2',
-            memberId: 'm_mom',
-            name: '正職月薪 (13個月糧)',
-            type: 'salary',
-            amount: 38000,
-            frequency: 'monthly',
-            growthRate: 3.0,
-            bonusMonths: 1,
-            startYear: 2026,
-            endYear: 2045
+            id: 'inc_2', memberId: 'm_mom', name: '正職月薪 (13個月糧)', type: 'salary',
+            amount: 38000, frequency: 'monthly', growthRate: 3.0, bonusMonths: 1,
+            startYear: 2026, endYear: 2045
           },
           {
-            id: 'inc_3',
-            memberId: 'm_mom',
-            name: '高息股 / ETF 股息',
-            type: 'dividend',
-            amount: 1500,
-            frequency: 'monthly',
-            growthRate: 3.0,
-            startYear: 2026,
-            endYear: 2045
+            id: 'inc_3', memberId: 'm_mom', name: '高息股 / ETF 股息', type: 'dividend',
+            amount: 1500, frequency: 'monthly', growthRate: 3.0,
+            startYear: 2026, endYear: 2045
           }
         ],
         expenses: [
@@ -508,41 +691,39 @@
         ],
         milestones: [
           {
-            id: 'ms_1',
-            name: '3年後入伙新單位 (2029年)',
-            type: 'add_expense',
-            targetYear: 2029,
-            endYear: 2045,
-            oneOffAmount: 250000,
-            oneOffLabel: '裝修、家具及雜費',
-            monthlyAmount: 22000,
-            monthlyLabel: '新單位供樓及管理費',
-            applyInflation: false,
-            note: '預計 2029 年收樓入伙，一次性支付裝修費並開始供新樓。'
+            id: 'ms_1', name: '3年後入伙新單位 (2029年)', type: 'add_expense',
+            targetYear: 2029, targetMonth: 4, endYear: 2045,
+            oneOffAmount: 250000, oneOffLabel: '裝修、家具及雜費',
+            monthlyAmount: 22000, monthlyLabel: '新單位供樓及管理費',
+            applyInflation: false, note: '預計 2029 年 4 月收樓入伙，一次性支付裝修費並開始供新樓。'
           },
           {
-            id: 'ms_2',
-            name: '現有單位出租 (2029年)',
-            type: 'add_income',
-            targetYear: 2029,
-            endYear: 2045,
-            oneOffAmount: 0,
-            oneOffLabel: '',
-            monthlyAmount: 16000,
-            monthlyLabel: '舊單位租金收入 (已扣差餉管理費)',
-            applyInflation: true,
-            note: '搬入新單位後，將現有自住單位放租以幫補供樓開支。'
+            id: 'ms_2', name: '現有單位出租 (2029年)', type: 'add_income',
+            targetYear: 2029, targetMonth: 5, endYear: 2045,
+            oneOffAmount: 0, oneOffLabel: '',
+            monthlyAmount: 16000, monthlyLabel: '舊單位租金收入 (已扣差餉管理費)',
+            applyInflation: true, note: '搬入新單位後，將現有自住單位放租以幫補供樓開支。'
           }
+        ],
+        oneOffExpenses: [
+          { id: 'day_1', date: '2026-12-02', memberId: 'shared', category: '餐飲', note: '週末家庭飲茶', amount: 680 },
+          { id: 'day_2', date: '2026-12-05', memberId: 'm_kid', category: '育兒', note: '買冬天校服及運動鞋', amount: 950 },
+          { id: 'day_3', date: '2026-12-08', memberId: 'm_dad', category: '醫療', note: '牙科洗牙檢查', amount: 800 },
+          { id: 'day_4', date: '2026-12-10', memberId: 'm_mom', category: '購物', note: '家居日用品補貨', amount: 520 }
         ]
       };
     }
 
-    // 載入狀態
+    // =========================================================================
+    // 3. 應用程式狀態與本地儲存管理
+    // =========================================================================
     let state = loadState();
-    let activeTab = 'family';
+    let activeTab = 'summary';
+    let summaryMode = 'multi_year'; // 'monthly' | 'single_year' | 'multi_year'
     let selectedMemberId = 'all';
-    let expandedForecastYears = new Set();
+    let expandedRows = new Set();
     let pieMode = 'category';
+    let pendingImportData = null;
 
     // Chart.js 實例
     let cashflowChartInst = null;
@@ -550,30 +731,67 @@
     let expensePieChartInst = null;
 
     function loadState() {
+      const def = getDefaultState();
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.members && parsed.incomes && parsed.expenses) {
-            return parsed;
+            return {
+              ...def,
+              ...parsed,
+              settings: { ...def.settings, ...(parsed.settings || {}) },
+              milestones: (parsed.milestones || def.milestones).map(m => ({ targetMonth: 1, ...m })),
+              oneOffExpenses: Array.isArray(parsed.oneOffExpenses) ? parsed.oneOffExpenses : def.oneOffExpenses
+            };
           }
         }
       } catch (e) {
-        console.error('讀取本地資料失敗，將使用預設數據:', e);
+        console.error('讀取本地資料失敗，使用預設數據:', e);
       }
-      return getDefaultState();
+      return def;
     }
 
-    function saveState() {
+    function saveState(markModified = true) {
       try {
+        if (markModified) {
+          state.settings.lastModifiedAt = new Date().toISOString();
+        }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateBackupStatusUI();
       } catch (e) {
         console.error('儲存本地資料失敗:', e);
       }
     }
 
+    function updateBackupStatusUI() {
+      const labelEl = document.getElementById('lastBackupLabel');
+      const badgeEl = document.getElementById('unsavedBackupBadge');
+      const lastBackup = state.settings.lastBackupAt ? new Date(state.settings.lastBackupAt) : null;
+      const lastMod = state.settings.lastModifiedAt ? new Date(state.settings.lastModifiedAt) : null;
+
+      if (lastBackup && !isNaN(lastBackup.getTime())) {
+        labelEl.textContent = `上次手動備份：${lastBackup.toLocaleString('zh-HK', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+      } else {
+        labelEl.textContent = '上次手動備份：尚未備份';
+      }
+
+      const daysSinceBackup = lastBackup ? (Date.now() - lastBackup.getTime()) / (1000 * 60 * 60 * 24) : 999;
+      const hasNewChanges = lastMod && (!lastBackup || lastMod.getTime() > lastBackup.getTime());
+
+      if (hasNewChanges) {
+        badgeEl.textContent = '● 有未備份變更';
+        badgeEl.classList.remove('hidden');
+      } else if (lastBackup && daysSinceBackup > 7) {
+        badgeEl.textContent = '● 距離上次備份已超過 7 天';
+        badgeEl.classList.remove('hidden');
+      } else {
+        badgeEl.classList.add('hidden');
+      }
+    }
+
     // =========================================================================
-    // 3. 工具函式
+    // 4. 工具函式
     // =========================================================================
     function fmtHKD(num) {
       const n = Math.round(Number(num) || 0);
@@ -590,6 +808,10 @@
       return m ? m.name : '家庭共同';
     }
 
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
     function showToast(msg, type = 'success') {
       const container = document.getElementById('toastContainer');
       const el = document.createElement('div');
@@ -597,13 +819,11 @@
       el.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium fade-in pointer-events-auto`;
       el.textContent = msg;
       container.appendChild(el);
-      setTimeout(() => {
-        el.remove();
-      }, 2800);
+      setTimeout(() => el.remove(), 2800);
     }
 
     // =========================================================================
-    // 4. 核心計算引擎 (精確計算單年與多年收支、MPS 薪點、通脹與里程碑)
+    // 5. 核心計算引擎 (精確至月份，並自動彙總至年度)
     // =========================================================================
     function calculateMPSForYear(inc, year) {
       const baseYear = Number(inc.baseYear) || 2026;
@@ -616,196 +836,208 @@
       const bonusMonths = Number(inc.bonusMonths) || 0;
       const extraAnnual = Number(inc.extraAnnual) || 0;
       const annualTotal = adjustedMonthly * (12 + bonusMonths) + extraAnnual;
-      return {
-        currentPoint,
-        baseMonthly,
-        adjustedMonthly,
-        annualTotal,
-        monthlyAvg: annualTotal / 12
-      };
+      return { currentPoint, baseMonthly, adjustedMonthly, annualTotal, monthlyAvg: annualTotal / 12 };
     }
 
-    function calculateYearData(year) {
+    function calculateMonthData(year, month) {
       const inflationRate = Number(state.settings.defaultInflation) || 0;
+      const ymPrefix = `${year}-${pad2(month)}`;
       const incomeItems = [];
       const expenseItems = [];
       const mpsProgress = [];
 
       let totalIncome = 0;
-      let totalRecurringExpense = 0;
-      let totalOneOffExpense = 0;
+      let fixedExpense = 0;
+      let oneOffMilestoneExpense = 0;
+      let dailyOneOffExpense = 0;
 
-      // 1. 計算所有收入項目
+      // 1. 固定收入項目 (月均計算，確保每月基準清晰)
       state.incomes.forEach(inc => {
         const sY = Number(inc.startYear) || 2026;
         const eY = Number(inc.endYear) || 2045;
         if (year < sY || year > eY) return;
 
-        let annual = 0;
+        let monthly = 0;
         let detailText = '';
-
         if (inc.type === 'mps') {
           const res = calculateMPSForYear(inc, year);
-          annual = res.annualTotal;
-          detailText = `Pt ${res.currentPoint} (${fmtHKD(res.adjustedMonthly)}/月)`;
+          monthly = res.monthlyAvg;
+          detailText = `Pt ${res.currentPoint}`;
           mpsProgress.push(`${getMemberName(inc.memberId)} Pt ${res.currentPoint}`);
         } else {
           const baseAmt = Number(inc.amount) || 0;
           const growth = Number(inc.growthRate) || 0;
-          const yearsElapsed = Math.max(0, year - 2026);
-          const adjAmt = baseAmt * Math.pow(1 + growth / 100, yearsElapsed);
-
+          const adjAmt = baseAmt * Math.pow(1 + growth / 100, Math.max(0, year - 2026));
           if (inc.frequency === 'yearly') {
-            annual = adjAmt;
-            detailText = `每年 ${fmtHKD(adjAmt)}`;
+            monthly = adjAmt / 12;
+            detailText = '年收月攤';
           } else {
             const bonusMonths = inc.type === 'salary' ? (Number(inc.bonusMonths) || 0) : 0;
-            annual = adjAmt * (12 + bonusMonths);
-            detailText = `${fmtHKD(adjAmt)}/月` + (bonusMonths > 0 ? ` + ${bonusMonths}個月糧` : '');
+            monthly = (adjAmt * (12 + bonusMonths)) / 12;
+            detailText = bonusMonths > 0 ? `含${bonusMonths}個月花紅月攤` : '每月固定';
           }
         }
-
-        totalIncome += annual;
+        totalIncome += monthly;
         incomeItems.push({
-          name: inc.name,
-          memberId: inc.memberId,
-          memberName: getMemberName(inc.memberId),
-          typeLabel: INCOME_TYPES[inc.type] || '收入',
-          annual,
-          monthlyAvg: annual / 12,
-          detailText
+          name: inc.name, memberId: inc.memberId, memberName: getMemberName(inc.memberId),
+          amount: monthly, detailText, isOneOff: false
         });
       });
 
-      // 2. 計算所有支出項目
+      // 2. 固定支出項目
       state.expenses.forEach(exp => {
         const sY = Number(exp.startYear) || 2026;
         const eY = Number(exp.endYear) || 2045;
         if (year < sY || year > eY) return;
 
         const baseAmt = Number(exp.amount) || 0;
-        const yearsElapsed = Math.max(0, year - 2026);
-        const factor = exp.applyInflation ? Math.pow(1 + inflationRate / 100, yearsElapsed) : 1;
+        const factor = exp.applyInflation ? Math.pow(1 + inflationRate / 100, Math.max(0, year - 2026)) : 1;
         const adjAmt = baseAmt * factor;
-        const annual = exp.frequency === 'yearly' ? adjAmt : adjAmt * 12;
+        const monthly = exp.frequency === 'yearly' ? adjAmt / 12 : adjAmt;
 
-        totalRecurringExpense += annual;
+        fixedExpense += monthly;
         expenseItems.push({
-          name: exp.name,
-          memberId: exp.memberId,
-          memberName: getMemberName(exp.memberId),
-          category: exp.category || '其他',
-          annual,
-          monthlyAvg: annual / 12,
-          isOneOff: false,
-          detailText: exp.frequency === 'yearly' ? `每年 ${fmtHKD(adjAmt)}` : `${fmtHKD(adjAmt)}/月`
+          name: exp.name, memberId: exp.memberId, memberName: getMemberName(exp.memberId),
+          category: exp.category || '其他', amount: monthly, detailText: exp.frequency === 'yearly' ? '年費月攤' : '每月固定',
+          isOneOff: false, source: 'fixed'
         });
       });
 
-      // 3. 計算未來計劃 / 物業里程碑
+      // 3. 未來計劃 / 物業里程碑 (精確至年月)
       state.milestones.forEach(ms => {
         const tY = Number(ms.targetYear) || 2029;
+        const tM = Number(ms.targetMonth) || 1;
         const eY = Number(ms.endYear) || 2045;
+        const curYM = year * 12 + month;
+        const startYM = tY * 12 + tM;
+        const endYM = eY * 12 + 12;
 
-        // 一次性金額 (僅於觸發年份計算)
-        if (year === tY && Number(ms.oneOffAmount) > 0) {
+        // 一次性金額 (於指定年月生效)
+        if (year === tY && month === tM && Number(ms.oneOffAmount) > 0) {
           const oneOff = Number(ms.oneOffAmount);
           if (ms.type === 'add_income') {
             totalIncome += oneOff;
             incomeItems.push({
               name: `[計劃] ${ms.name} - ${ms.oneOffLabel || '一次性收入'}`,
-              memberId: 'shared',
-              memberName: '未來計劃',
-              typeLabel: '一次性收入',
-              annual: oneOff,
-              monthlyAvg: oneOff / 12,
-              detailText: `一次性 ${fmtHKD(oneOff)}`
+              memberId: 'shared', memberName: '未來計劃', amount: oneOff, detailText: '一次性', isOneOff: true
             });
           } else if (ms.type === 'add_expense') {
-            totalOneOffExpense += oneOff;
+            oneOffMilestoneExpense += oneOff;
             expenseItems.push({
               name: `[計劃] ${ms.name} - ${ms.oneOffLabel || '一次性支出'}`,
-              memberId: 'shared',
-              memberName: '未來計劃',
-              category: '物業/未來計劃',
-              annual: oneOff,
-              monthlyAvg: 0,
-              isOneOff: true,
-              detailText: `一次性 ${fmtHKD(oneOff)}`
+              memberId: 'shared', memberName: '未來計劃', category: '物業/未來計劃',
+              amount: oneOff, detailText: '一次性', isOneOff: true, source: 'milestone'
             });
           }
         }
 
-        // 每月經常性影響 (從 targetYear 至 endYear)
-        if (year >= tY && year <= eY && Number(ms.monthlyAmount) > 0) {
+        // 每月經常性影響
+        if (curYM >= startYM && curYM <= endYM && Number(ms.monthlyAmount) > 0) {
           const yearsSinceTrigger = Math.max(0, year - tY);
           const factor = ms.applyInflation ? Math.pow(1 + inflationRate / 100, yearsSinceTrigger) : 1;
           const adjMonthly = Number(ms.monthlyAmount) * factor;
-          const annual = adjMonthly * 12;
 
           if (ms.type === 'add_income') {
-            totalIncome += annual;
+            totalIncome += adjMonthly;
             incomeItems.push({
               name: `[計劃] ${ms.monthlyLabel || ms.name}`,
-              memberId: 'shared',
-              memberName: '未來計劃',
-              typeLabel: '計劃新增收入',
-              annual,
-              monthlyAvg: adjMonthly,
-              detailText: `${fmtHKD(adjMonthly)}/月`
+              memberId: 'shared', memberName: '未來計劃', amount: adjMonthly, detailText: '計劃月收', isOneOff: false
             });
           } else if (ms.type === 'add_expense') {
-            totalRecurringExpense += annual;
+            fixedExpense += adjMonthly;
             expenseItems.push({
               name: `[計劃] ${ms.monthlyLabel || ms.name}`,
-              memberId: 'shared',
-              memberName: '未來計劃',
-              category: '供樓按揭',
-              annual,
-              monthlyAvg: adjMonthly,
-              isOneOff: false,
-              detailText: `${fmtHKD(adjMonthly)}/月`
+              memberId: 'shared', memberName: '未來計劃', category: '供樓按揭',
+              amount: adjMonthly, detailText: '計劃月支', isOneOff: false, source: 'fixed'
             });
           } else if (ms.type === 'reduce_expense') {
-            totalRecurringExpense -= annual;
+            fixedExpense -= adjMonthly;
             expenseItems.push({
               name: `[計劃減少] ${ms.monthlyLabel || ms.name}`,
-              memberId: 'shared',
-              memberName: '未來計劃',
-              category: '減少支出',
-              annual: -annual,
-              monthlyAvg: -adjMonthly,
-              isOneOff: false,
-              detailText: `減少 ${fmtHKD(adjMonthly)}/月`
+              memberId: 'shared', memberName: '未來計劃', category: '減少支出',
+              amount: -adjMonthly, detailText: '減少月支', isOneOff: false, source: 'fixed'
             });
           }
         }
       });
 
-      const totalExpense = totalRecurringExpense + totalOneOffExpense;
+      // 4. 每日 / 每月單次性支出記帳
+      state.oneOffExpenses.forEach(item => {
+        if (item.date && item.date.startsWith(ymPrefix)) {
+          const amt = Number(item.amount) || 0;
+          dailyOneOffExpense += amt;
+          expenseItems.push({
+            name: `[單次] ${item.note}`,
+            memberId: item.memberId, memberName: getMemberName(item.memberId),
+            category: item.category || '其他', amount: amt,
+            detailText: item.date, isOneOff: true, source: 'daily'
+          });
+        }
+      });
+
+      const totalOneOffExpense = oneOffMilestoneExpense + dailyOneOffExpense;
+      const totalExpense = fixedExpense + totalOneOffExpense;
       const netCashFlow = totalIncome - totalExpense;
 
       return {
-        year,
+        year, month, label: `${year}年${month}月`,
         mpsProgress: mpsProgress.length ? mpsProgress.join('、') : '—',
-        totalIncome,
-        monthlyAvgIncome: totalIncome / 12,
-        totalRecurringExpense,
-        monthlyAvgRecurringExpense: totalRecurringExpense / 12,
-        totalOneOffExpense,
-        totalExpense,
-        netCashFlow,
-        incomeItems,
-        expenseItems
+        totalIncome, fixedExpense, oneOffMilestoneExpense, dailyOneOffExpense,
+        totalOneOffExpense, totalExpense, netCashFlow,
+        incomeItems, expenseItems
+      };
+    }
+
+    function calculateYearData(year) {
+      const months = [];
+      let totalIncome = 0, fixedExpense = 0, oneOffMilestoneExpense = 0, dailyOneOffExpense = 0;
+      const incAgg = {};
+      const expAgg = {};
+
+      for (let m = 1; m <= 12; m++) {
+        const md = calculateMonthData(year, m);
+        months.push(md);
+        totalIncome += md.totalIncome;
+        fixedExpense += md.fixedExpense;
+        oneOffMilestoneExpense += md.oneOffMilestoneExpense;
+        dailyOneOffExpense += md.dailyOneOffExpense;
+
+        md.incomeItems.forEach(it => {
+          const k = `${it.memberId}|${it.name}`;
+          if (!incAgg[k]) incAgg[k] = { ...it, amount: 0 };
+          incAgg[k].amount += it.amount;
+        });
+        md.expenseItems.forEach(it => {
+          const k = it.source === 'daily' ? `daily|${it.category}` : `${it.memberId}|${it.name}`;
+          if (!expAgg[k]) {
+            expAgg[k] = it.source === 'daily'
+              ? { name: `[單次消費合計] ${it.category}`, memberId: 'shared', memberName: '日常記帳', category: it.category, amount: 0, detailText: '全年單次累計', isOneOff: true, source: 'daily' }
+              : { ...it, amount: 0 };
+          }
+          expAgg[k].amount += it.amount;
+        });
+      }
+
+      const totalOneOffExpense = oneOffMilestoneExpense + dailyOneOffExpense;
+      const totalExpense = fixedExpense + totalOneOffExpense;
+      return {
+        year, label: `${year}年`,
+        mpsProgress: months[0].mpsProgress,
+        totalIncome, fixedExpense, oneOffMilestoneExpense, dailyOneOffExpense,
+        totalOneOffExpense, totalExpense,
+        netCashFlow: totalIncome - totalExpense,
+        months,
+        incomeItems: Object.values(incAgg),
+        expenseItems: Object.values(expAgg)
       };
     }
 
     // =========================================================================
-    // 5. 分頁切換與初始化
+    // 6. 分頁切換與初始化
     // =========================================================================
     function switchTab(tab) {
       activeTab = tab;
-      ['family', 'milestones', 'forecast', 'settings'].forEach(t => {
+      ['summary', 'daily', 'family', 'milestones', 'settings'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tab-${t}`);
         if (t === tab) {
@@ -817,259 +1049,64 @@
         }
       });
 
+      if (tab === 'summary') renderSummaryView();
+      if (tab === 'daily') renderDailyView();
       if (tab === 'family') renderFamilyView();
       if (tab === 'milestones') renderMilestonesView();
-      if (tab === 'forecast') renderForecastView();
       if (tab === 'settings') renderSettingsView();
     }
 
-    function initYearSelects() {
+    function initSelects() {
       const years = [];
       for (let y = 2026; y <= 2045; y++) years.push(y);
+      const months = [];
+      for (let m = 1; m <= 12; m++) months.push(m);
 
-      const populate = (elId, selectedVal) => {
-        const el = document.getElementById(elId);
-        if (!el) return;
-        el.innerHTML = years.map(y => `<option value="${y}" ${y === selectedVal ? 'selected' : ''}>${y}年</option>`).join('');
+      const popY = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = years.map(y => `<option value="${y}" ${y === val ? 'selected' : ''}>${y}年</option>`).join('');
+      };
+      const popM = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = months.map(m => `<option value="${m}" ${m === val ? 'selected' : ''}>${m}月</option>`).join('');
       };
 
-      populate('overviewYearSelect', 2026);
-      populate('forecastStartYear', state.settings.forecastStartYear || 2027);
-      populate('forecastEndYear', state.settings.forecastEndYear || 2031);
-      populate('pieYearSelect', state.settings.forecastStartYear || 2027);
+      const now = new Date();
+      const curY = Math.max(2026, Math.min(2045, now.getFullYear()));
+      const curM = now.getMonth() + 1;
+
+      popY('overviewYearSelect', curY);
+      popY('sumMonthYear', curY);
+      popM('sumMonthNum', curM);
+      popY('sumSingleYear', curY);
+      popY('forecastStartYear', state.settings.forecastStartYear || 2027);
+      popY('forecastEndYear', state.settings.forecastEndYear || 2031);
+      popY('dailyFilterYear', curY);
+      popM('dailyFilterMonth', curM);
+
       document.getElementById('startingSavingsInput').value = state.settings.startingSavings || 0;
+      document.getElementById('d_date').value = `${curY}-${pad2(curM)}-${pad2(now.getDate())}`;
+      document.getElementById('d_category').innerHTML = DAILY_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
     }
 
     // =========================================================================
-    // 6. TAB 1 渲染: 家庭成員與收支
+    // 7. TAB 1: 財務專業分析師 Summary 與列印
     // =========================================================================
-    function renderFamilyView() {
-      const year = Number(document.getElementById('overviewYearSelect').value) || 2026;
-      const yData = calculateYearData(year);
-
-      // 頂部 KPI
-      document.getElementById('kpiMonthlyIncome').textContent = fmtHKD(yData.monthlyAvgIncome);
-      document.getElementById('kpiMonthlyExpense').textContent = fmtHKD(yData.monthlyAvgRecurringExpense);
-      const monthlyNet = yData.monthlyAvgIncome - yData.monthlyAvgRecurringExpense;
-      const netEl = document.getElementById('kpiMonthlyNet');
-      netEl.textContent = fmtHKD(monthlyNet);
-      netEl.className = `text-2xl font-bold ${monthlyNet >= 0 ? 'text-indigo-700' : 'text-rose-600'}`;
-
-      // 計算每個成員在該年份的月均收入與支出
-      const memberStats = {};
-      state.members.forEach(m => { memberStats[m.id] = { income: 0, expense: 0 }; });
-      yData.incomeItems.forEach(item => {
-        if (memberStats[item.memberId]) memberStats[item.memberId].income += item.monthlyAvg;
+    function setSummaryMode(mode) {
+      summaryMode = mode;
+      expandedRows.clear();
+      ['monthly', 'single_year', 'multi_year'].forEach(m => {
+        const btn = document.getElementById(`mode-${m}`);
+        btn.className = m === mode
+          ? 'mode-active px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition'
+          : 'mode-inactive px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition';
+        const ctrl = document.getElementById(`ctrl-${m}`);
+        ctrl.classList.toggle('hidden', m !== mode);
+        ctrl.classList.toggle('flex', m === mode);
       });
-      yData.expenseItems.forEach(item => {
-        if (!item.isOneOff && memberStats[item.memberId]) memberStats[item.memberId].expense += item.monthlyAvg;
-      });
-
-      // 渲染成員卡片 (包含「全部成員」總覽卡)
-      const cardsEl = document.getElementById('memberCardsContainer');
-      const allActive = selectedMemberId === 'all';
-      let html = `
-        <div onclick="selectMember('all')" class="cursor-pointer rounded-2xl p-4 border-2 transition-all ${allActive ? 'border-indigo-600 bg-indigo-50/40 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300'}">
-          <div class="flex items-center justify-between mb-2">
-            <span class="font-bold text-slate-900 text-sm">全部成員</span>
-            <span class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold">${state.members.length} 個組別</span>
-          </div>
-          <div class="space-y-1 text-xs">
-            <div class="flex justify-between"><span class="text-slate-500">月入</span><span class="font-semibold text-emerald-600">${fmtHKD(yData.monthlyAvgIncome)}</span></div>
-            <div class="flex justify-between"><span class="text-slate-500">月支</span><span class="font-semibold text-rose-600">${fmtHKD(yData.monthlyAvgRecurringExpense)}</span></div>
-          </div>
-        </div>
-      `;
-
-      state.members.forEach(m => {
-        const st = memberStats[m.id] || { income: 0, expense: 0 };
-        const net = st.income - st.expense;
-        const isSel = selectedMemberId === m.id;
-        html += `
-          <div onclick="selectMember('${m.id}')" class="cursor-pointer rounded-2xl p-4 border-2 transition-all relative group ${isSel ? 'border-indigo-600 bg-indigo-50/40 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300'}">
-            <div class="flex items-center justify-between mb-2 gap-1">
-              <span class="font-bold text-slate-900 text-sm truncate">${m.name}</span>
-              ${!m.isFixed ? `
-                <div class="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition" onclick="event.stopPropagation()">
-                  <button onclick="openMemberModal('${m.id}')" class="p-1 rounded-md hover:bg-slate-100 text-slate-400 hover:text-indigo-600" title="編輯">✎</button>
-                  <button onclick="requestDeleteMember('${m.id}')" class="p-1 rounded-md hover:bg-rose-50 text-slate-400 hover:text-rose-600" title="刪除">✕</button>
-                </div>
-              ` : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">共同</span>`}
-            </div>
-            <div class="space-y-1 text-xs">
-              <div class="flex justify-between"><span class="text-slate-500">月入</span><span class="font-semibold text-emerald-600">${fmtHKD(st.income)}</span></div>
-              <div class="flex justify-between"><span class="text-slate-500">月支</span><span class="font-semibold text-rose-600">${fmtHKD(st.expense)}</span></div>
-              <div class="flex justify-between pt-1 border-t border-slate-100">
-                <span class="text-slate-500">淨貢獻</span>
-                <span class="font-bold ${net >= 0 ? 'text-indigo-600' : 'text-rose-600'}">${fmtHKD(net)}</span>
-              </div>
-            </div>
-          </div>
-        `;
-      });
-      cardsEl.innerHTML = html;
-
-      // 更新篩選標籤
-      const filterLabel = selectedMemberId === 'all' ? '全部' : getMemberName(selectedMemberId);
-      document.getElementById('incomeFilterBadge').textContent = filterLabel;
-      document.getElementById('expenseFilterBadge').textContent = filterLabel;
-
-      // 渲染收入列表
-      const filteredIncomes = state.incomes.filter(i => selectedMemberId === 'all' || i.memberId === selectedMemberId);
-      const incContainer = document.getElementById('incomeListContainer');
-      if (filteredIncomes.length === 0) {
-        incContainer.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">暫無收入項目，請點擊右上角「+ 新增收入」</div>`;
-      } else {
-        incContainer.innerHTML = filteredIncomes.map(inc => {
-          let amountText = '';
-          let subBadge = '';
-          if (inc.type === 'mps') {
-            const res = calculateMPSForYear(inc, year);
-            const nextRes = calculateMPSForYear(inc, year + 1);
-            amountText = `${fmtHKD(res.adjustedMonthly)} / 月`;
-            subBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700">Pt ${res.currentPoint} → 明年 Pt ${nextRes.currentPoint} (頂薪 Pt ${inc.maxPoint})</span>`;
-          } else {
-            const yearsElapsed = Math.max(0, year - 2026);
-            const adjAmt = (Number(inc.amount) || 0) * Math.pow(1 + (Number(inc.growthRate) || 0) / 100, yearsElapsed);
-            amountText = `${fmtHKD(adjAmt)} / ${inc.frequency === 'yearly' ? '年' : '月'}`;
-            const extra = inc.type === 'salary' && inc.bonusMonths > 0 ? ` · ${12 + Number(inc.bonusMonths)}個月糧` : '';
-            subBadge = `<span class="text-[11px] text-slate-500">每年增長 ${inc.growthRate || 0}%${extra}</span>`;
-          }
-
-          return `
-            <div class="rounded-xl border border-slate-200/80 p-3.5 hover:border-emerald-300 transition bg-slate-50/40">
-              <div class="flex items-start justify-between gap-2">
-                <div class="space-y-1">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700">${getMemberName(inc.memberId)}</span>
-                    <span class="font-bold text-slate-800 text-sm">${inc.name}</span>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    ${subBadge}
-                    <span class="text-[11px] text-slate-400">${inc.startYear}–${inc.endYear}年</span>
-                  </div>
-                </div>
-                <div class="text-right shrink-0">
-                  <div class="font-bold text-emerald-600 text-sm">${amountText}</div>
-                  <div class="flex items-center justify-end gap-2 mt-1.5 text-xs">
-                    <button onclick="openIncomeModal('${inc.id}')" class="text-indigo-600 hover:underline font-medium">編輯</button>
-                    <button onclick="deleteIncome('${inc.id}')" class="text-rose-500 hover:underline">刪除</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      // 渲染支出列表
-      const filteredExpenses = state.expenses.filter(e => selectedMemberId === 'all' || e.memberId === selectedMemberId);
-      const expContainer = document.getElementById('expenseListContainer');
-      if (filteredExpenses.length === 0) {
-        expContainer.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">暫無支出項目，請點擊右上角「+ 新增支出」</div>`;
-      } else {
-        expContainer.innerHTML = filteredExpenses.map(exp => {
-          const yearsElapsed = Math.max(0, year - 2026);
-          const factor = exp.applyInflation ? Math.pow(1 + (Number(state.settings.defaultInflation) || 0) / 100, yearsElapsed) : 1;
-          const adjAmt = (Number(exp.amount) || 0) * factor;
-          const freqLabel = exp.frequency === 'yearly' ? '年' : '月';
-          return `
-            <div class="rounded-xl border border-slate-200/80 p-3.5 hover:border-rose-300 transition bg-slate-50/40">
-              <div class="flex items-start justify-between gap-2">
-                <div class="space-y-1">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700">${getMemberName(exp.memberId)}</span>
-                    <span class="font-bold text-slate-800 text-sm">${exp.name}</span>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-                    <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200">${exp.category}</span>
-                    <span>${exp.applyInflation ? `計通脹 (${state.settings.defaultInflation}%)` : '固定金額 (不計通脹)'}</span>
-                    <span class="text-slate-400">${exp.startYear}–${exp.endYear}年</span>
-                  </div>
-                </div>
-                <div class="text-right shrink-0">
-                  <div class="font-bold text-rose-600 text-sm">${fmtHKD(adjAmt)} / ${freqLabel}</div>
-                  <div class="flex items-center justify-end gap-2 mt-1.5 text-xs">
-                    <button onclick="openExpenseModal('${exp.id}')" class="text-indigo-600 hover:underline font-medium">編輯</button>
-                    <button onclick="deleteExpense('${exp.id}')" class="text-rose-500 hover:underline">刪除</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
+      renderSummaryView();
     }
 
-    function selectMember(id) {
-      selectedMemberId = id;
-      renderFamilyView();
-    }
-
-    // =========================================================================
-    // 7. TAB 2 渲染: 未來計劃 / 物業里程碑
-    // =========================================================================
-    function renderMilestonesView() {
-      const container = document.getElementById('milestonesContainer');
-      if (state.milestones.length === 0) {
-        container.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400 text-sm">暫無未來計劃，請點擊右上角「新增未來計劃」加入入伙、出租或大額開支規劃。</div>`;
-        return;
-      }
-
-      const typeMeta = {
-        add_expense: { label: '新增支出', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
-        add_income: { label: '新增收入', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-        reduce_expense: { label: '減少支出', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' }
-      };
-
-      container.innerHTML = state.milestones.map(ms => {
-        const meta = typeMeta[ms.type] || typeMeta.add_expense;
-        return `
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4">
-            <div class="space-y-3">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <div class="flex items-center gap-2 mb-1">
-                    <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${meta.badge}">${meta.label}</span>
-                    <span class="text-xs font-semibold text-slate-500">${ms.targetYear}年開始${ms.endYear ? ` (至 ${ms.endYear}年)` : ''}</span>
-                  </div>
-                  <h3 class="text-base font-bold text-slate-900">${ms.name}</h3>
-                </div>
-                <div class="flex items-center gap-2 text-xs shrink-0">
-                  <button onclick="openMilestoneModal('${ms.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-indigo-700 font-medium">編輯</button>
-                  <button onclick="deleteMilestone('${ms.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-medium">刪除</button>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
-                ${Number(ms.oneOffAmount) > 0 ? `
-                  <div class="rounded-xl bg-slate-50 p-3 border border-slate-100">
-                    <p class="text-[11px] text-slate-500">${ms.oneOffLabel || '一次性金額'} (${ms.targetYear}年)</p>
-                    <p class="font-bold text-slate-800 mt-0.5">${fmtHKD(ms.oneOffAmount)}</p>
-                  </div>
-                ` : ''}
-                ${Number(ms.monthlyAmount) > 0 ? `
-                  <div class="rounded-xl bg-slate-50 p-3 border border-slate-100">
-                    <p class="text-[11px] text-slate-500">${ms.monthlyLabel || '每月經常性金額'}</p>
-                    <p class="font-bold ${ms.type === 'add_income' ? 'text-emerald-600' : 'text-rose-600'} mt-0.5">${ms.type === 'add_income' ? '+' : ''}${fmtHKD(ms.monthlyAmount)} / 月</p>
-                  </div>
-                ` : ''}
-              </div>
-
-              ${ms.note ? `<p class="text-xs text-slate-500 leading-relaxed">${ms.note}</p>` : ''}
-            </div>
-
-            <div class="text-[11px] text-slate-400 pt-2 border-t border-slate-100 flex justify-between">
-              <span>通脹調整：${ms.applyInflation ? `是 (${state.settings.defaultInflation}%)` : '否 (固定金額)'}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // =========================================================================
-    // 8. TAB 3 渲染: 年度預測與總結 (自選年份範圍 + 圖表 + 可展開明細表)
-    // =========================================================================
     function onForecastControlChange() {
       let sY = Number(document.getElementById('forecastStartYear').value);
       let eY = Number(document.getElementById('forecastEndYear').value);
@@ -1080,7 +1117,7 @@
       state.settings.forecastStartYear = sY;
       state.settings.forecastEndYear = eY;
       saveState();
-      renderForecastView();
+      renderSummaryView();
     }
 
     function setForecastPreset(sY, eY) {
@@ -1092,227 +1129,208 @@
     function onStartingSavingsChange() {
       state.settings.startingSavings = Number(document.getElementById('startingSavingsInput').value) || 0;
       saveState();
-      renderForecastView();
+      renderSummaryView();
     }
 
-    function renderForecastView() {
-      const sY = Number(state.settings.forecastStartYear) || 2027;
-      const eY = Number(state.settings.forecastEndYear) || 2031;
+    function renderSummaryView() {
       const startSavings = Number(state.settings.startingSavings) || 0;
+      let periodLabel = '';
+      let rows = [];
+      let totalIncome = 0, totalFixedExpense = 0, totalOneOffExpense = 0, totalDailyExpense = 0, totalExpense = 0;
+      let allExpenseItemsForPie = [];
+      let avgMonthlyExpenseForEmergency = 0;
 
-      const yearlyList = [];
-      let runningSavings = startSavings;
-      let sumIncome = 0;
-      let sumExpense = 0;
-
-      for (let y = sY; y <= eY; y++) {
-        const d = calculateYearData(y);
-        runningSavings += d.netCashFlow;
-        sumIncome += d.totalIncome;
-        sumExpense += d.totalExpense;
-        yearlyList.push({ ...d, endingSavings: runningSavings });
-      }
-
-      const sumNet = sumIncome - sumExpense;
-      const totalMonths = yearlyList.length * 12;
-      const avgMonthlyNet = totalMonths > 0 ? sumNet / totalMonths : 0;
-
-      // 更新 KPI
-      document.getElementById('sumTotalIncome').textContent = fmtHKD(sumIncome);
-      document.getElementById('sumTotalExpense').textContent = fmtHKD(sumExpense);
-      const netEl = document.getElementById('sumTotalNet');
-      netEl.textContent = fmtHKD(sumNet);
-      netEl.className = `text-xl font-bold mt-1 ${sumNet >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
-      document.getElementById('sumAvgMonthlyNet').textContent = fmtHKD(avgMonthlyNet);
-      document.getElementById('sumEndingSavings').textContent = fmtHKD(runningSavings);
-      document.getElementById('sumRangeLabel1').textContent = `${sY}–${eY} (${yearlyList.length}年)`;
-      document.getElementById('sumRangeLabel2').textContent = `${sY}–${eY} (${yearlyList.length}年)`;
-
-      // 更新圓餅圖年份選單
-      const pieSelect = document.getElementById('pieYearSelect');
-      const curPieYear = Number(pieSelect.value);
-      pieSelect.innerHTML = yearlyList.map(d => `<option value="${d.year}" ${d.year === curPieYear ? 'selected' : ''}>${d.year}年</option>`).join('');
-      if (curPieYear < sY || curPieYear > eY) {
-        pieSelect.value = sY;
-      }
-
-      // 渲染圖表
-      renderCashflowChart(yearlyList);
-      renderSavingsChart(yearlyList, startSavings);
-      renderDoughnutChart();
-
-      // 渲染年度明細表
-      const tbody = document.getElementById('forecastTableBody');
-      tbody.innerHTML = yearlyList.map(d => {
-        const isExpanded = expandedForecastYears.has(d.year);
-        return `
-          <tr onclick="toggleYearExpand(${d.year})" class="cursor-pointer hover:bg-indigo-50/40 transition">
-            <td class="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap">
-              <span class="inline-block w-4 text-indigo-500">${isExpanded ? '▾' : '▸'}</span>
-              ${d.year}年
-            </td>
-            <td class="py-3.5 px-4 text-xs font-medium text-indigo-700">${d.mpsProgress}</td>
-            <td class="py-3.5 px-4 text-right whitespace-nowrap">
-              <div class="font-semibold text-emerald-600">${fmtHKD(d.totalIncome)}</div>
-              <div class="text-[11px] text-slate-400">月均 ${fmtHKD(d.monthlyAvgIncome)}</div>
-            </td>
-            <td class="py-3.5 px-4 text-right whitespace-nowrap">
-              <div class="font-semibold text-rose-600">${fmtHKD(d.totalExpense)}</div>
-              <div class="text-[11px] text-slate-400">月均 ${fmtHKD(d.monthlyAvgRecurringExpense)}</div>
-            </td>
-            <td class="py-3.5 px-4 text-right whitespace-nowrap font-medium ${d.totalOneOffExpense > 0 ? 'text-amber-600' : 'text-slate-400'}">
-              ${d.totalOneOffExpense > 0 ? fmtHKD(d.totalOneOffExpense) : '—'}
-            </td>
-            <td class="py-3.5 px-4 text-right whitespace-nowrap font-bold ${d.netCashFlow >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
-              ${fmtHKD(d.netCashFlow)}
-            </td>
-            <td class="py-3.5 px-4 text-right whitespace-nowrap font-bold text-slate-800">
-              ${fmtHKD(d.endingSavings)}
-            </td>
-          </tr>
-          ${isExpanded ? `
-            <tr class="bg-slate-50/80">
-              <td colspan="7" class="p-4">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                  <div class="bg-white rounded-xl p-3.5 border border-slate-200">
-                    <h4 class="font-bold text-emerald-700 mb-2">${d.year}年 收入明細</h4>
-                    <div class="space-y-1.5">
-                      ${d.incomeItems.map(item => `
-                        <div class="flex justify-between gap-2 border-b border-slate-50 pb-1">
-                          <div>
-                            <span class="font-semibold text-slate-700">${item.name}</span>
-                            <span class="text-slate-400 ml-1">(${item.memberName} · ${item.detailText})</span>
-                          </div>
-                          <span class="font-semibold text-emerald-600 shrink-0">${fmtHKD(item.annual)}</span>
-                        </div>
-                      `).join('')}
-                    </div>
-                  </div>
-                  <div class="bg-white rounded-xl p-3.5 border border-slate-200">
-                    <h4 class="font-bold text-rose-700 mb-2">${d.year}年 支出明細</h4>
-                    <div class="space-y-1.5">
-                      ${d.expenseItems.map(item => `
-                        <div class="flex justify-between gap-2 border-b border-slate-50 pb-1">
-                          <div>
-                            <span class="font-semibold text-slate-700">${item.name}</span>
-                            <span class="text-slate-400 ml-1">(${item.memberName} · ${item.detailText})</span>
-                          </div>
-                          <span class="font-semibold ${item.annual >= 0 ? 'text-rose-600' : 'text-indigo-600'} shrink-0">${fmtHKD(item.annual)}</span>
-                        </div>
-                      `).join('')}
-                    </div>
-                  </div>
-                </div>
-              </td>
-            </tr>
-          ` : ''}
-        `;
-      }).join('');
-    }
-
-    function toggleYearExpand(year) {
-      if (expandedForecastYears.has(year)) {
-        expandedForecastYears.delete(year);
+      if (summaryMode === 'monthly') {
+        const y = Number(document.getElementById('sumMonthYear').value) || 2026;
+        const m = Number(document.getElementById('sumMonthNum').value) || 12;
+        periodLabel = `${y}年${m}月 (單月報表)`;
+        const md = calculateMonthData(y, m);
+        rows = [{ ...md, key: `${y}-${m}`, endingSavings: startSavings + md.netCashFlow }];
+        totalIncome = md.totalIncome;
+        totalFixedExpense = md.fixedExpense;
+        totalOneOffExpense = md.totalOneOffExpense;
+        totalDailyExpense = md.dailyOneOffExpense;
+        totalExpense = md.totalExpense;
+        allExpenseItemsForPie = md.expenseItems;
+        avgMonthlyExpenseForEmergency = md.fixedExpense + md.dailyOneOffExpense;
+      } else if (summaryMode === 'single_year') {
+        const y = Number(document.getElementById('sumSingleYear').value) || 2026;
+        periodLabel = `${y}年 全年 (1–12月報表)`;
+        const yd = calculateYearData(y);
+        let run = startSavings;
+        rows = yd.months.map(md => {
+          run += md.netCashFlow;
+          return { ...md, key: `${y}-${md.month}`, endingSavings: run };
+        });
+        totalIncome = yd.totalIncome;
+        totalFixedExpense = yd.fixedExpense;
+        totalOneOffExpense = yd.totalOneOffExpense;
+        totalDailyExpense = yd.dailyOneOffExpense;
+        totalExpense = yd.totalExpense;
+        allExpenseItemsForPie = yd.expenseItems;
+        avgMonthlyExpenseForEmergency = (yd.fixedExpense + yd.dailyOneOffExpense) / 12;
       } else {
-        expandedForecastYears.add(year);
+        const sY = Number(state.settings.forecastStartYear) || 2027;
+        const eY = Number(state.settings.forecastEndYear) || 2031;
+        periodLabel = `${sY}年 至 ${eY}年 (${eY - sY + 1}年規劃)`;
+        let run = startSavings;
+        for (let y = sY; y <= eY; y++) {
+          const yd = calculateYearData(y);
+          run += yd.netCashFlow;
+          rows.push({ ...yd, key: String(y), endingSavings: run });
+          totalIncome += yd.totalIncome;
+          totalFixedExpense += yd.fixedExpense;
+          totalOneOffExpense += yd.totalOneOffExpense;
+          totalDailyExpense += yd.dailyOneOffExpense;
+          totalExpense += yd.totalExpense;
+          allExpenseItemsForPie.push(...yd.expenseItems);
+        }
+        avgMonthlyExpenseForEmergency = (totalFixedExpense + totalDailyExpense) / (rows.length * 12);
       }
-      renderForecastView();
+
+      const totalNet = totalIncome - totalExpense;
+      const endingSavings = rows.length ? rows[rows.length - 1].endingSavings : startSavings;
+      const savingsRate = totalIncome > 0 ? (totalNet / totalIncome) * 100 : 0;
+      const fixedRatio = totalIncome > 0 ? (totalFixedExpense / totalIncome) * 100 : 0;
+      const emergencyMonths = avgMonthlyExpenseForEmergency > 0 ? startSavings / avgMonthlyExpenseForEmergency : 0;
+
+      // 更新列印抬頭
+      document.getElementById('printReportPeriod').textContent = `報表期間：${periodLabel}`;
+      document.getElementById('printGeneratedAt').textContent = `列印日期：${new Date().toLocaleString('zh-HK')}`;
+      document.getElementById('printAssumptions').textContent = `通脹假設：${state.settings.defaultInflation}% | 期初儲蓄：${fmtHKD(startSavings)}`;
+
+      // 更新 6 個 KPI
+      document.getElementById('kpiTotalIncome').textContent = fmtHKD(totalIncome);
+      document.getElementById('kpiPeriodSub1').textContent = periodLabel;
+      document.getElementById('kpiTotalExpense').textContent = fmtHKD(totalExpense);
+      document.getElementById('kpiExpenseSub').textContent = `固定 ${fmtHKD(totalFixedExpense)} · 單次 ${fmtHKD(totalOneOffExpense)}`;
+
+      const netEl = document.getElementById('kpiTotalNet');
+      netEl.textContent = fmtHKD(totalNet);
+      netEl.className = `text-lg sm:text-xl font-bold mt-1 ${totalNet >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+      document.getElementById('kpiEndingSavingsSub').textContent = `期末儲蓄 ${fmtHKD(endingSavings)}`;
+
+      const srEl = document.getElementById('kpiSavingsRate');
+      srEl.textContent = `${savingsRate.toFixed(1)}%`;
+      srEl.className = `text-lg sm:text-xl font-bold mt-1 ${savingsRate >= 20 ? 'text-emerald-600' : savingsRate >= 10 ? 'text-amber-600' : 'text-rose-600'}`;
+
+      const frEl = document.getElementById('kpiFixedRatio');
+      frEl.textContent = `${fixedRatio.toFixed(1)}%`;
+      frEl.className = `text-lg sm:text-xl font-bold mt-1 ${fixedRatio <= 55 ? 'text-slate-800' : 'text-rose-600'}`;
+
+      document.getElementById('kpiEmergencyMonths').textContent = `${emergencyMonths.toFixed(1)} 個月`;
+
+      // 生成財務分析師診斷
+      renderAnalystInsights({
+        savingsRate, fixedRatio, emergencyMonths, totalIncome, totalExpense,
+        totalDailyExpense, totalOneOffExpense, rows, endingSavings
+      });
+
+      // 渲染圖表與明細表
+      renderSummaryCharts(rows, startSavings, allExpenseItemsForPie);
+      renderSummaryTable(rows);
     }
 
-    function renderCashflowChart(yearlyList) {
-      const ctx = document.getElementById('cashflowChart').getContext('2d');
+    function renderAnalystInsights(m) {
+      const insights = [];
+      let score = 0;
+
+      if (m.savingsRate >= 25) {
+        score += 2;
+        insights.push(`<strong>儲蓄能力優秀（${m.savingsRate.toFixed(1)}%）：</strong>家庭現金流充裕，建議將超出 6 個月應急基金的餘額分批配置至收息股、高息定存或 ETF，對抗通脹。`);
+      } else if (m.savingsRate >= 15) {
+        score += 1;
+        insights.push(`<strong>儲蓄率達標（${m.savingsRate.toFixed(1)}%）：</strong>收支結構穩健，若能維持每年薪金增長並控制非必要消費，中長線資產累積理想。`);
+      } else if (m.savingsRate >= 0) {
+        insights.push(`<strong>儲蓄緩衝偏低（${m.savingsRate.toFixed(1)}%）：</strong>建議檢視日常及非必要開支，目標將儲蓄率提升至 20% 以上，以應對未來加息或突發開支。`);
+      } else {
+        score -= 2;
+        insights.push(`<strong>現金流出現赤字（${m.savingsRate.toFixed(1)}%）：</strong>期內總支出高於總收入（可能受大額一次性裝修或物業開支影響），請確保期初儲蓄足以覆蓋缺口。`);
+      }
+
+      if (m.fixedRatio > 60) {
+        score -= 1;
+        insights.push(`<strong>固定開支佔比偏高（${m.fixedRatio.toFixed(1)}%）：</strong>供樓、管理費及固定生活費已佔總收入逾六成，抗風險彈性較低，建議預留額外現金緩衝或審視按揭轉按空間。`);
+      } else {
+        score += 1;
+        insights.push(`<strong>固定開支控制理想（${m.fixedRatio.toFixed(1)}%）：</strong>固定開支維持在健康水平（≤60%），家庭財務具備良好彈性。`);
+      }
+
+      if (m.emergencyMonths < 6) {
+        insights.push(`<strong>應急儲備提示（目前 ${m.emergencyMonths.toFixed(1)} 個月）：</strong>以目前月均開支計算，現有流動現金低於標準的 6 個月安全線，建議優先補足應急基金。`);
+      } else {
+        score += 1;
+        insights.push(`<strong>應急基金充足（${m.emergencyMonths.toFixed(1)} 個月）：</strong>流動儲蓄足以覆蓋逾半年家庭開支，防守力穩固。`);
+      }
+
+      const negativePeriods = m.rows.filter(r => r.netCashFlow < 0);
+      if (negativePeriods.length > 0) {
+        const labels = negativePeriods.map(r => r.label).slice(0, 3).join('、');
+        insights.push(`<strong>現金流壓力點預警：</strong>系統偵測到 <strong>${labels}</strong> 出現淨流出（主要與里程碑一次性大額支出有關），建議提前 12 個月預留流動資金。`);
+      }
+
+      const badge = document.getElementById('analystHealthBadge');
+      if (score >= 3) {
+        badge.textContent = '財務健康：優秀';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else if (score >= 1) {
+        badge.textContent = '財務健康：穩健';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200';
+      } else {
+        badge.textContent = '財務健康：需關注';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200';
+      }
+
+      document.getElementById('analystInsightsList').innerHTML = insights.map(txt =>
+        `<li class="flex items-start gap-2"><span class="text-indigo-500 mt-0.5">▸</span><span>${txt}</span></li>`
+      ).join('');
+    }
+
+    function renderSummaryCharts(rows, startSavings, allExpenseItems) {
+      // 1. 收入 vs 支出對比圖
+      const cfCtx = document.getElementById('cashflowChart').getContext('2d');
       if (cashflowChartInst) cashflowChartInst.destroy();
-      cashflowChartInst = new Chart(ctx, {
+      cashflowChartInst = new Chart(cfCtx, {
         type: 'bar',
         data: {
-          labels: yearlyList.map(d => `${d.year}年`),
+          labels: rows.map(r => r.label),
           datasets: [
-            {
-              label: '年度總收入',
-              data: yearlyList.map(d => Math.round(d.totalIncome)),
-              backgroundColor: 'rgba(16, 185, 129, 0.8)',
-              borderRadius: 6
-            },
-            {
-              label: '年度總支出',
-              data: yearlyList.map(d => Math.round(d.totalExpense)),
-              backgroundColor: 'rgba(244, 63, 94, 0.8)',
-              borderRadius: 6
-            },
-            {
-              label: '年度淨結餘',
-              type: 'line',
-              data: yearlyList.map(d => Math.round(d.netCashFlow)),
-              borderColor: '#4f46e5',
-              backgroundColor: '#4f46e5',
-              borderWidth: 2.5,
-              tension: 0.3,
-              pointRadius: 4
-            }
+            { label: '總收入', data: rows.map(r => Math.round(r.totalIncome)), backgroundColor: 'rgba(16, 185, 129, 0.82)', borderRadius: 5 },
+            { label: '總支出', data: rows.map(r => Math.round(r.totalExpense)), backgroundColor: 'rgba(244, 63, 94, 0.82)', borderRadius: 5 },
+            { label: '淨結餘', type: 'line', data: rows.map(r => Math.round(r.netCashFlow)), borderColor: '#4f46e5', backgroundColor: '#4f46e5', borderWidth: 2.5, tension: 0.3, pointRadius: 3.5 }
           ]
         },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            tooltip: {
-              callbacks: {
-                label: ctx => `${ctx.dataset.label}: ${fmtHKD(ctx.raw)}`
-              }
-            }
-          },
-          scales: {
-            y: {
-              ticks: {
-                callback: v => 'HK$' + (v / 10000).toFixed(0) + '萬'
-              }
-            }
-          }
+          responsive: true, maintainAspectRatio: false,
+          plugins: { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtHKD(c.raw)}` } } },
+          scales: { y: { ticks: { callback: v => Math.abs(v) >= 10000 ? 'HK$' + (v / 10000).toFixed(0) + '萬' : 'HK$' + v } } }
         }
       });
-    }
 
-    function renderSavingsChart(yearlyList, startSavings) {
-      const ctx = document.getElementById('savingsChart').getContext('2d');
+      // 2. 累積儲蓄走勢圖
+      const svCtx = document.getElementById('savingsChart').getContext('2d');
       if (savingsChartInst) savingsChartInst.destroy();
-      const labels = ['期初', ...yearlyList.map(d => `${d.year}年底`)];
-      const data = [Math.round(startSavings), ...yearlyList.map(d => Math.round(d.endingSavings))];
-
-      savingsChartInst = new Chart(ctx, {
+      savingsChartInst = new Chart(svCtx, {
         type: 'line',
         data: {
-          labels,
+          labels: ['期初', ...rows.map(r => r.label)],
           datasets: [{
             label: '預計累積儲蓄',
-            data,
-            borderColor: '#4f46e5',
-            backgroundColor: 'rgba(79, 70, 229, 0.12)',
-            fill: true,
-            tension: 0.3,
-            borderWidth: 2.5,
-            pointRadius: 4,
-            pointBackgroundColor: '#4f46e5'
+            data: [Math.round(startSavings), ...rows.map(r => Math.round(r.endingSavings))],
+            borderColor: '#4f46e5', backgroundColor: 'rgba(79, 70, 229, 0.12)',
+            fill: true, tension: 0.3, borderWidth: 2.5, pointRadius: 3.5, pointBackgroundColor: '#4f46e5'
           }]
         },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            tooltip: {
-              callbacks: {
-                label: ctx => `累積儲蓄: ${fmtHKD(ctx.raw)}`
-              }
-            }
-          },
-          scales: {
-            y: {
-              ticks: {
-                callback: v => 'HK$' + (v / 10000).toFixed(0) + '萬'
-              }
-            }
-          }
+          responsive: true, maintainAspectRatio: false,
+          plugins: { tooltip: { callbacks: { label: c => `累積儲蓄: ${fmtHKD(c.raw)}` } } },
+          scales: { y: { ticks: { callback: v => 'HK$' + (v / 10000).toFixed(0) + '萬' } } }
         }
       });
+
+      // 3. 支出圓餅圖
+      window._lastPieItems = allExpenseItems;
+      renderDoughnutChart();
     }
 
     function setPieMode(mode) {
@@ -1327,19 +1345,16 @@
     }
 
     function renderDoughnutChart() {
-      const year = Number(document.getElementById('pieYearSelect').value) || 2027;
-      const d = calculateYearData(year);
+      const items = window._lastPieItems || [];
       const map = {};
-
-      d.expenseItems.forEach(item => {
-        if (item.isOneOff || item.monthlyAvg <= 0) return;
-        const key = pieMode === 'category' ? item.category : item.memberName;
-        map[key] = (map[key] || 0) + item.monthlyAvg;
+      items.forEach(item => {
+        if (item.amount <= 0) return;
+        const key = pieMode === 'category' ? (item.category || '其他') : (item.memberName || '家庭共同');
+        map[key] = (map[key] || 0) + item.amount;
       });
-
       const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
       const total = entries.reduce((acc, [, v]) => acc + v, 0);
-      const colors = ['#4f46e5', '#f43f5e', '#10b981', '#f59e0b', '#0ea5e9', '#8b5cf6', '#ec4899', '#14b8a6', '#64748b'];
+      const colors = ['#4f46e5', '#f43f5e', '#10b981', '#f59e0b', '#0ea5e9', '#8b5cf6', '#ec4899', '#14b8a6', '#64748b', '#84cc16'];
 
       const ctx = document.getElementById('expensePieChart').getContext('2d');
       if (expensePieChartInst) expensePieChartInst.destroy();
@@ -1347,30 +1362,15 @@
         type: 'doughnut',
         data: {
           labels: entries.map(e => e[0]),
-          datasets: [{
-            data: entries.map(e => Math.round(e[1])),
-            backgroundColor: entries.map((_, i) => colors[i % colors.length]),
-            borderWidth: 2,
-            borderColor: '#ffffff'
-          }]
+          datasets: [{ data: entries.map(e => Math.round(e[1])), backgroundColor: entries.map((_, i) => colors[i % colors.length]), borderWidth: 2, borderColor: '#ffffff' }]
         },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '62%',
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              callbacks: {
-                label: ctx => `${ctx.label}: ${fmtHKD(ctx.raw)} / 月`
-              }
-            }
-          }
+          responsive: true, maintainAspectRatio: false, cutout: '60%',
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.label}: ${fmtHKD(c.raw)}` } } }
         }
       });
 
-      const legendEl = document.getElementById('pieLegendList');
-      legendEl.innerHTML = entries.map(([label, val], i) => {
+      document.getElementById('pieLegendList').innerHTML = entries.map(([label, val], i) => {
         const pct = total > 0 ? ((val / total) * 100).toFixed(1) : '0.0';
         return `
           <div class="flex items-center justify-between py-1.5 border-b border-slate-100">
@@ -1379,7 +1379,7 @@
               <span class="font-medium text-slate-700">${label}</span>
             </div>
             <div class="text-right">
-              <span class="font-bold text-slate-800">${fmtHKD(val)}/月</span>
+              <span class="font-bold text-slate-800">${fmtHKD(val)}</span>
               <span class="text-xs text-slate-400 ml-1.5">${pct}%</span>
             </div>
           </div>
@@ -1387,15 +1387,388 @@
       }).join('');
     }
 
+    function renderSummaryTable(rows) {
+      window._lastSummaryRows = rows;
+      // 單月模式預設展開
+      if (summaryMode === 'monthly' && rows.length === 1) {
+        expandedRows.add(rows[0].key);
+      }
+
+      document.getElementById('summaryTableHead').innerHTML = `
+        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+          <th class="py-3 px-4">期間</th>
+          <th class="py-3 px-4">MPS 進度</th>
+          <th class="py-3 px-4 text-right">總收入</th>
+          <th class="py-3 px-4 text-right">固定支出</th>
+          <th class="py-3 px-4 text-right">單次/里程碑支出</th>
+          <th class="py-3 px-4 text-right">淨結餘</th>
+          <th class="py-3 px-4 text-right">期末累積儲蓄</th>
+        </tr>
+      `;
+
+      document.getElementById('summaryTableBody').innerHTML = rows.map(r => {
+        const isExp = expandedRows.has(r.key);
+        return `
+          <tr onclick="toggleSummaryRow('${r.key}')" class="cursor-pointer hover:bg-indigo-50/40 transition print-break-avoid">
+            <td class="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
+              <span class="inline-block w-4 text-indigo-500 no-print">${isExp ? '▾' : '▸'}</span>${r.label}
+            </td>
+            <td class="py-3 px-4 text-xs font-medium text-indigo-700">${r.mpsProgress}</td>
+            <td class="py-3 px-4 text-right font-semibold text-emerald-600 whitespace-nowrap">${fmtHKD(r.totalIncome)}</td>
+            <td class="py-3 px-4 text-right font-semibold text-rose-600 whitespace-nowrap">${fmtHKD(r.fixedExpense)}</td>
+            <td class="py-3 px-4 text-right font-medium ${r.totalOneOffExpense > 0 ? 'text-amber-600' : 'text-slate-400'} whitespace-nowrap">
+              ${r.totalOneOffExpense > 0 ? fmtHKD(r.totalOneOffExpense) : '—'}
+            </td>
+            <td class="py-3 px-4 text-right font-bold ${r.netCashFlow >= 0 ? 'text-emerald-600' : 'text-rose-600'} whitespace-nowrap">${fmtHKD(r.netCashFlow)}</td>
+            <td class="py-3 px-4 text-right font-bold text-slate-800 whitespace-nowrap">${fmtHKD(r.endingSavings)}</td>
+          </tr>
+          ${isExp ? `
+            <tr class="bg-slate-50/80 print-break-avoid">
+              <td colspan="7" class="p-3 sm:p-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  <div class="bg-white rounded-xl p-3 border border-slate-200">
+                    <h4 class="font-bold text-emerald-700 mb-2">${r.label} 收入明細</h4>
+                    <div class="space-y-1">
+                      ${r.incomeItems.map(it => `
+                        <div class="flex justify-between gap-2 border-b border-slate-50 pb-1">
+                          <div><span class="font-semibold text-slate-700">${it.name}</span> <span class="text-slate-400">(${it.memberName} · ${it.detailText})</span></div>
+                          <span class="font-semibold text-emerald-600 shrink-0">${fmtHKD(it.amount)}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <div class="bg-white rounded-xl p-3 border border-slate-200">
+                    <h4 class="font-bold text-rose-700 mb-2">${r.label} 支出明細 (含固定及單次)</h4>
+                    <div class="space-y-1">
+                      ${r.expenseItems.map(it => `
+                        <div class="flex justify-between gap-2 border-b border-slate-50 pb-1">
+                          <div><span class="font-semibold text-slate-700">${it.name}</span> <span class="text-slate-400">(${it.memberName} · ${it.detailText})</span></div>
+                          <span class="font-semibold ${it.amount >= 0 ? 'text-rose-600' : 'text-indigo-600'} shrink-0">${fmtHKD(it.amount)}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          ` : ''}
+        `;
+      }).join('');
+    }
+
+    function toggleSummaryRow(key) {
+      if (expandedRows.has(key)) expandedRows.delete(key);
+      else expandedRows.add(key);
+      renderSummaryTable(window._lastSummaryRows || []);
+    }
+
+    function toggleExpandAllSummary() {
+      const rows = window._lastSummaryRows || [];
+      if (expandedRows.size >= rows.length) expandedRows.clear();
+      else rows.forEach(r => expandedRows.add(r.key));
+      renderSummaryTable(rows);
+    }
+
+    function printReport() {
+      window.print();
+    }
+
     // =========================================================================
-    // 9. TAB 4 渲染: 設定與 MPS 參考表
+    // 8. TAB 2: 每日 / 每月單次性支出記帳
+    // =========================================================================
+    function renderDailyView() {
+      // 更新成員下拉選單
+      const memSel = document.getElementById('d_member');
+      const curMem = memSel.value;
+      memSel.innerHTML = state.members.map(m => `<option value="${m.id}" ${m.id === curMem ? 'selected' : ''}>${m.name}</option>`).join('');
+
+      const fY = Number(document.getElementById('dailyFilterYear').value) || 2026;
+      const fM = Number(document.getElementById('dailyFilterMonth').value) || 12;
+      const prefix = `${fY}-${pad2(fM)}`;
+
+      const list = state.oneOffExpenses
+        .filter(x => x.date && x.date.startsWith(prefix))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const total = list.reduce((acc, x) => acc + (Number(x.amount) || 0), 0);
+      document.getElementById('dailyFilterSummary').textContent = `${fY}年${fM}月 共 ${list.length} 筆單次消費，合計 ${fmtHKD(total)}`;
+
+      const listEl = document.getElementById('dailyListContainer');
+      if (list.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">本月暫無單次消費記錄，可在上方快速「記一筆」。</div>`;
+      } else {
+        listEl.innerHTML = list.map(item => `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200/80 bg-slate-50/40 hover:border-rose-200 transition">
+            <div class="space-y-0.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-mono text-slate-500">${item.date}</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${item.category}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-slate-200/70 text-slate-700">${getMemberName(item.memberId)}</span>
+              </div>
+              <p class="text-sm font-bold text-slate-800">${item.note}</p>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="text-sm font-bold text-rose-600">${fmtHKD(item.amount)}</span>
+              <button onclick="deleteDailyExpense('${item.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="刪除">✕</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // 類別佔比條
+      const catMap = {};
+      list.forEach(x => { catMap[x.category] = (catMap[x.category] || 0) + (Number(x.amount) || 0); });
+      const catEntries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+      const barsEl = document.getElementById('dailyCategoryBars');
+      if (catEntries.length === 0) {
+        barsEl.innerHTML = `<p class="text-xs text-slate-400">暫無數據</p>`;
+      } else {
+        barsEl.innerHTML = catEntries.map(([cat, amt]) => {
+          const pct = total > 0 ? (amt / total) * 100 : 0;
+          return `
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="font-semibold text-slate-700">${cat}</span>
+                <span class="text-slate-600 font-medium">${fmtHKD(amt)} (${pct.toFixed(1)}%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full rounded-full bg-rose-500" style="width:${pct.toFixed(1)}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function addDailyExpense(e) {
+      e.preventDefault();
+      const date = document.getElementById('d_date').value;
+      const memberId = document.getElementById('d_member').value;
+      const category = document.getElementById('d_category').value;
+      const note = document.getElementById('d_note').value.trim();
+      const amount = Number(document.getElementById('d_amount').value) || 0;
+      if (!date || !note || amount <= 0) return;
+
+      state.oneOffExpenses.push({ id: uid('day'), date, memberId, category, note, amount });
+      saveState();
+
+      // 自動切換篩選至剛輸入的年月
+      const [y, m] = date.split('-').map(Number);
+      document.getElementById('dailyFilterYear').value = y;
+      document.getElementById('dailyFilterMonth').value = m;
+      document.getElementById('d_note').value = '';
+      document.getElementById('d_amount').value = '';
+
+      renderDailyView();
+      showToast('已新增單次消費記錄');
+    }
+
+    function deleteDailyExpense(id) {
+      state.oneOffExpenses = state.oneOffExpenses.filter(x => x.id !== id);
+      saveState();
+      renderDailyView();
+      showToast('已刪除該筆消費記錄');
+    }
+
+    // =========================================================================
+    // 9. TAB 3: 家庭成員與固定收支
+    // =========================================================================
+    function renderFamilyView() {
+      const year = Number(document.getElementById('overviewYearSelect').value) || 2026;
+      const md = calculateMonthData(year, 1);
+
+      document.getElementById('kpiMonthlyIncome').textContent = fmtHKD(md.totalIncome);
+      document.getElementById('kpiMonthlyExpense').textContent = fmtHKD(md.fixedExpense);
+      const net = md.totalIncome - md.fixedExpense;
+      const netEl = document.getElementById('kpiMonthlyNet');
+      netEl.textContent = fmtHKD(net);
+      netEl.className = `text-2xl font-bold ${net >= 0 ? 'text-indigo-700' : 'text-rose-600'}`;
+
+      const memberStats = {};
+      state.members.forEach(m => { memberStats[m.id] = { income: 0, expense: 0 }; });
+      md.incomeItems.forEach(it => { if (!it.isOneOff && memberStats[it.memberId]) memberStats[it.memberId].income += it.amount; });
+      md.expenseItems.forEach(it => { if (!it.isOneOff && memberStats[it.memberId]) memberStats[it.memberId].expense += it.amount; });
+
+      const cardsEl = document.getElementById('memberCardsContainer');
+      const allActive = selectedMemberId === 'all';
+      let html = `
+        <div onclick="selectMember('all')" class="cursor-pointer rounded-2xl p-4 border-2 transition-all ${allActive ? 'border-indigo-600 bg-indigo-50/40 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300'}">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-bold text-slate-900 text-sm">全部成員</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold">${state.members.length} 組</span>
+          </div>
+          <div class="space-y-1 text-xs">
+            <div class="flex justify-between"><span class="text-slate-500">月入</span><span class="font-semibold text-emerald-600">${fmtHKD(md.totalIncome)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">月支</span><span class="font-semibold text-rose-600">${fmtHKD(md.fixedExpense)}</span></div>
+          </div>
+        </div>
+      `;
+
+      state.members.forEach(m => {
+        const st = memberStats[m.id] || { income: 0, expense: 0 };
+        const mNet = st.income - st.expense;
+        const isSel = selectedMemberId === m.id;
+        html += `
+          <div onclick="selectMember('${m.id}')" class="cursor-pointer rounded-2xl p-4 border-2 transition-all group ${isSel ? 'border-indigo-600 bg-indigo-50/40 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300'}">
+            <div class="flex items-center justify-between mb-2 gap-1">
+              <span class="font-bold text-slate-900 text-sm truncate">${m.name}</span>
+              ${!m.isFixed ? `
+                <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                  <button onclick="openMemberModal('${m.id}')" class="p-1 rounded hover:bg-slate-100 text-slate-400 hover:text-indigo-600" title="編輯">✎</button>
+                  <button onclick="requestDeleteMember('${m.id}')" class="p-1 rounded hover:bg-rose-50 text-slate-400 hover:text-rose-600" title="刪除">✕</button>
+                </div>
+              ` : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">共同</span>`}
+            </div>
+            <div class="space-y-1 text-xs">
+              <div class="flex justify-between"><span class="text-slate-500">月入</span><span class="font-semibold text-emerald-600">${fmtHKD(st.income)}</span></div>
+              <div class="flex justify-between"><span class="text-slate-500">月支</span><span class="font-semibold text-rose-600">${fmtHKD(st.expense)}</span></div>
+              <div class="flex justify-between pt-1 border-t border-slate-100">
+                <span class="text-slate-500">淨貢獻</span>
+                <span class="font-bold ${mNet >= 0 ? 'text-indigo-600' : 'text-rose-600'}">${fmtHKD(mNet)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+      cardsEl.innerHTML = html;
+
+      const filterLabel = selectedMemberId === 'all' ? '全部' : getMemberName(selectedMemberId);
+      document.getElementById('incomeFilterBadge').textContent = filterLabel;
+      document.getElementById('expenseFilterBadge').textContent = filterLabel;
+
+      // 收入列表
+      const filteredIncomes = state.incomes.filter(i => selectedMemberId === 'all' || i.memberId === selectedMemberId);
+      document.getElementById('incomeListContainer').innerHTML = filteredIncomes.length === 0
+        ? `<div class="text-center py-8 text-slate-400 text-sm">暫無收入項目</div>`
+        : filteredIncomes.map(inc => {
+          let amountText = '', subBadge = '';
+          if (inc.type === 'mps') {
+            const res = calculateMPSForYear(inc, year);
+            const nextRes = calculateMPSForYear(inc, year + 1);
+            amountText = `${fmtHKD(res.adjustedMonthly)} / 月`;
+            subBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700">Pt ${res.currentPoint} → 明年 Pt ${nextRes.currentPoint}</span>`;
+          } else {
+            const adjAmt = (Number(inc.amount) || 0) * Math.pow(1 + (Number(inc.growthRate) || 0) / 100, Math.max(0, year - 2026));
+            amountText = `${fmtHKD(adjAmt)} / ${inc.frequency === 'yearly' ? '年' : '月'}`;
+            const extra = inc.type === 'salary' && inc.bonusMonths > 0 ? ` · ${12 + Number(inc.bonusMonths)}個月糧` : '';
+            subBadge = `<span class="text-[11px] text-slate-500">年增 ${inc.growthRate || 0}%${extra}</span>`;
+          }
+          return `
+            <div class="rounded-xl border border-slate-200/80 p-3.5 bg-slate-50/40 flex items-start justify-between gap-2">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-200/70 text-slate-700">${getMemberName(inc.memberId)}</span>
+                  <span class="font-bold text-slate-800 text-sm">${inc.name}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">${subBadge}<span class="text-[11px] text-slate-400">${inc.startYear}–${inc.endYear}年</span></div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="font-bold text-emerald-600 text-sm">${amountText}</div>
+                <div class="flex justify-end gap-2 mt-1.5 text-xs">
+                  <button onclick="openIncomeModal('${inc.id}')" class="text-indigo-600 hover:underline font-medium">編輯</button>
+                  <button onclick="deleteIncome('${inc.id}')" class="text-rose-500 hover:underline">刪除</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      // 支出列表
+      const filteredExpenses = state.expenses.filter(e => selectedMemberId === 'all' || e.memberId === selectedMemberId);
+      document.getElementById('expenseListContainer').innerHTML = filteredExpenses.length === 0
+        ? `<div class="text-center py-8 text-slate-400 text-sm">暫無支出項目</div>`
+        : filteredExpenses.map(exp => {
+          const factor = exp.applyInflation ? Math.pow(1 + (Number(state.settings.defaultInflation) || 0) / 100, Math.max(0, year - 2026)) : 1;
+          const adjAmt = (Number(exp.amount) || 0) * factor;
+          return `
+            <div class="rounded-xl border border-slate-200/80 p-3.5 bg-slate-50/40 flex items-start justify-between gap-2">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-200/70 text-slate-700">${getMemberName(exp.memberId)}</span>
+                  <span class="font-bold text-slate-800 text-sm">${exp.name}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                  <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200">${exp.category}</span>
+                  <span>${exp.applyInflation ? `計通脹 (${state.settings.defaultInflation}%)` : '固定金額'}</span>
+                  <span class="text-slate-400">${exp.startYear}–${exp.endYear}年</span>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="font-bold text-rose-600 text-sm">${fmtHKD(adjAmt)} / ${exp.frequency === 'yearly' ? '年' : '月'}</div>
+                <div class="flex justify-end gap-2 mt-1.5 text-xs">
+                  <button onclick="openExpenseModal('${exp.id}')" class="text-indigo-600 hover:underline font-medium">編輯</button>
+                  <button onclick="deleteExpense('${exp.id}')" class="text-rose-500 hover:underline">刪除</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+    }
+
+    function selectMember(id) {
+      selectedMemberId = id;
+      renderFamilyView();
+    }
+
+    // =========================================================================
+    // 10. TAB 4: 未來計劃 / 物業里程碑
+    // =========================================================================
+    function renderMilestonesView() {
+      const container = document.getElementById('milestonesContainer');
+      if (state.milestones.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400 text-sm">暫無未來計劃</div>`;
+        return;
+      }
+      const typeMeta = {
+        add_expense: { label: '新增支出', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
+        add_income: { label: '新增收入', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        reduce_expense: { label: '減少支出', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' }
+      };
+      container.innerHTML = state.milestones.map(ms => {
+        const meta = typeMeta[ms.type] || typeMeta.add_expense;
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${meta.badge}">${meta.label}</span>
+                    <span class="text-xs font-semibold text-slate-500">${ms.targetYear}年${ms.targetMonth || 1}月起 (至 ${ms.endYear || 2045}年)</span>
+                  </div>
+                  <h3 class="text-base font-bold text-slate-900">${ms.name}</h3>
+                </div>
+                <div class="flex items-center gap-2 text-xs shrink-0">
+                  <button onclick="openMilestoneModal('${ms.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-indigo-700 font-medium">編輯</button>
+                  <button onclick="deleteMilestone('${ms.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-medium">刪除</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+                ${Number(ms.oneOffAmount) > 0 ? `
+                  <div class="rounded-xl bg-slate-50 p-3 border border-slate-100">
+                    <p class="text-[11px] text-slate-500">${ms.oneOffLabel || '一次性金額'} (${ms.targetYear}年${ms.targetMonth || 1}月)</p>
+                    <p class="font-bold text-slate-800 mt-0.5">${fmtHKD(ms.oneOffAmount)}</p>
+                  </div>` : ''}
+                ${Number(ms.monthlyAmount) > 0 ? `
+                  <div class="rounded-xl bg-slate-50 p-3 border border-slate-100">
+                    <p class="text-[11px] text-slate-500">${ms.monthlyLabel || '每月經常性'}</p>
+                    <p class="font-bold ${ms.type === 'add_income' ? 'text-emerald-600' : 'text-rose-600'} mt-0.5">${ms.type === 'add_income' ? '+' : ''}${fmtHKD(ms.monthlyAmount)} / 月</p>
+                  </div>` : ''}
+              </div>
+              ${ms.note ? `<p class="text-xs text-slate-500">${ms.note}</p>` : ''}
+            </div>
+            <div class="text-[11px] text-slate-400 pt-2 border-t border-slate-100">通脹調整：${ms.applyInflation ? `是 (${state.settings.defaultInflation}%)` : '否 (固定金額)'}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 11. TAB 5: 設定、手動匯出 / 匯入備份還原
     // =========================================================================
     function renderSettingsView() {
       document.getElementById('settingInflation').value = state.settings.defaultInflation;
       document.getElementById('settingPayTrend').value = state.settings.defaultPayTrend;
-
-      const grid = document.getElementById('mpsReferenceGrid');
-      grid.innerHTML = Object.entries(MPS_TABLE).map(([pt, sal]) => `
+      document.getElementById('mpsReferenceGrid').innerHTML = Object.entries(MPS_TABLE).map(([pt, sal]) => `
         <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-2 text-center">
           <div class="font-bold text-indigo-700">Pt ${pt}</div>
           <div class="text-slate-600 mt-0.5">$${sal.toLocaleString()}</div>
@@ -1411,6 +1784,8 @@
     }
 
     function exportData() {
+      state.settings.lastBackupAt = new Date().toISOString();
+      saveState(false);
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1418,34 +1793,67 @@
       a.download = `hk_family_finance_backup_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('已匯出 JSON 備份檔案');
+      showToast('已匯出 JSON 備份檔，可手動上傳至 Google Drive 保存');
     }
 
-    function importData(event) {
+    function handleImportFileSelect(event) {
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = e => {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (!parsed.members || !parsed.incomes || !parsed.expenses) {
-            throw new Error('格式不正確');
+          if (!parsed || !Array.isArray(parsed.members) || !Array.isArray(parsed.incomes) || !Array.isArray(parsed.expenses)) {
+            throw new Error('缺少必要欄位');
           }
-          state = parsed;
-          saveState();
-          initYearSelects();
-          switchTab('family');
-          showToast('成功匯入備份資料！');
+          pendingImportData = parsed;
+          const dailyCount = Array.isArray(parsed.oneOffExpenses) ? parsed.oneOffExpenses.length : 0;
+          const msCount = Array.isArray(parsed.milestones) ? parsed.milestones.length : 0;
+          openModal('確認匯入備份還原', `
+            <div class="space-y-3">
+              <p class="text-slate-600">已驗證備份檔案 <strong>${file.name}</strong>，包含以下資料：</p>
+              <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div>家庭成員：<strong>${parsed.members.length} 個</strong></div>
+                <div>固定收入：<strong>${parsed.incomes.length} 項</strong></div>
+                <div>固定支出：<strong>${parsed.expenses.length} 項</strong></div>
+                <div>未來計劃：<strong>${msCount} 項</strong></div>
+                <div>單次支出記錄：<strong>${dailyCount} 筆</strong></div>
+              </div>
+              <p class="text-xs text-amber-700 bg-amber-50 p-2.5 rounded-lg border border-amber-200">注意：匯入將會覆蓋目前瀏覽器內的現有數據，確定要繼續嗎？</p>
+              <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-medium">取消</button>
+                <button onclick="confirmImportRestore()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium">確認還原資料</button>
+              </div>
+            </div>
+          `);
         } catch (err) {
-          showToast('匯入失敗：檔案格式不正確', 'error');
+          showToast('匯入失敗：JSON 檔案格式不正確', 'error');
         }
       };
       reader.readAsText(file);
       event.target.value = '';
     }
 
+    function confirmImportRestore() {
+      if (!pendingImportData) return;
+      const def = getDefaultState();
+      state = {
+        ...def,
+        ...pendingImportData,
+        settings: { ...def.settings, ...(pendingImportData.settings || {}) },
+        milestones: (pendingImportData.milestones || []).map(m => ({ targetMonth: 1, ...m })),
+        oneOffExpenses: Array.isArray(pendingImportData.oneOffExpenses) ? pendingImportData.oneOffExpenses : []
+      };
+      pendingImportData = null;
+      saveState(false);
+      initSelects();
+      closeModal();
+      switchTab('summary');
+      showToast('已成功從 JSON 備份還原所有資料！');
+    }
+
     // =========================================================================
-    // 10. Modal 視窗與 CRUD 操作 (成員、收入、支出、里程碑、確認框)
+    // 12. Modal 視窗與 CRUD 操作
     // =========================================================================
     function openModal(title, bodyHtml) {
       document.getElementById('modalTitle').textContent = title;
@@ -1461,16 +1869,15 @@
       overlay.classList.remove('flex');
     }
 
-    // --- 成員 CRUD ---
     function openMemberModal(id = null) {
       const existing = id ? state.members.find(m => m.id === id) : null;
       openModal(existing ? '編輯家庭成員' : '新增家庭成員', `
         <form onsubmit="saveMember(event, '${id || ''}')" class="space-y-4">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">成員稱呼 *</label>
-            <input type="text" id="f_memberName" required value="${existing ? existing.name : ''}" placeholder="例如：爸爸、媽媽、工人姐姐、長輩" class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            <input type="text" id="f_memberName" required value="${existing ? existing.name : ''}" placeholder="例如：爸爸、媽媽、工人姐姐" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
           </div>
-          <div class="flex justify-end gap-2 pt-2">
+          <div class="flex justify-end gap-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-medium">取消</button>
             <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium">儲存</button>
           </div>
@@ -1486,19 +1893,16 @@
         const m = state.members.find(x => x.id === id);
         if (m) m.name = name;
       } else {
-        state.members.push({ id: uid('m'), name, role: '家庭成員', color: 'indigo', isFixed: false });
+        state.members.push({ id: uid('m'), name, role: '家庭成員', isFixed: false });
       }
-      saveState();
-      closeModal();
-      renderFamilyView();
-      showToast('已儲存家庭成員');
+      saveState(); closeModal(); renderFamilyView(); showToast('已儲存家庭成員');
     }
 
     function requestDeleteMember(id) {
       const m = state.members.find(x => x.id === id);
       if (!m) return;
       openModal('確認刪除成員', `
-        <p class="text-slate-600">確定要刪除「<strong>${m.name}</strong>」嗎？該成員名下的收入及支出項目亦會一併移除。</p>
+        <p class="text-slate-600">確定要刪除「<strong>${m.name}</strong>」嗎？該成員名下的固定收支亦會一併移除。</p>
         <div class="flex justify-end gap-2 pt-4">
           <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-medium">取消</button>
           <button onclick="confirmDeleteMember('${id}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-medium">確認刪除</button>
@@ -1511,119 +1915,52 @@
       state.incomes = state.incomes.filter(x => x.memberId !== id);
       state.expenses = state.expenses.filter(x => x.memberId !== id);
       if (selectedMemberId === id) selectedMemberId = 'all';
-      saveState();
-      closeModal();
-      renderFamilyView();
-      showToast('已刪除成員');
+      saveState(); closeModal(); renderFamilyView(); showToast('已刪除成員');
     }
 
-    // --- 收入 CRUD ---
     function openIncomeModal(id = null) {
       const inc = id ? state.incomes.find(x => x.id === id) : {
         memberId: selectedMemberId !== 'all' ? selectedMemberId : (state.members[1]?.id || 'shared'),
-        name: '',
-        type: 'mps',
-        baseYear: 2026,
-        startPoint: 24,
-        maxPoint: 33,
-        payTrendRate: state.settings.defaultPayTrend,
-        amount: 30000,
-        frequency: 'monthly',
-        growthRate: 2.5,
-        bonusMonths: 0,
-        extraAnnual: 0,
-        startYear: 2026,
-        endYear: 2045
+        name: '', type: 'mps', baseYear: 2026, startPoint: 24, maxPoint: 33,
+        payTrendRate: state.settings.defaultPayTrend, amount: 30000, frequency: 'monthly',
+        growthRate: 2.5, bonusMonths: 0, extraAnnual: 0, startYear: 2026, endYear: 2045
       };
-
       const memberOptions = state.members.map(m => `<option value="${m.id}" ${m.id === inc.memberId ? 'selected' : ''}>${m.name}</option>`).join('');
       const typeOptions = Object.entries(INCOME_TYPES).map(([k, v]) => `<option value="${k}" ${k === inc.type ? 'selected' : ''}>${v}</option>`).join('');
 
       openModal(id ? '編輯收入項目' : '新增收入項目', `
         <form onsubmit="saveIncome(event, '${id || ''}')" class="space-y-3.5">
           <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">所屬成員</label>
-              <select id="f_incMember" class="w-full rounded-xl border border-slate-300 px-3 py-2">${memberOptions}</select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">收入類型</label>
-              <select id="f_incType" onchange="toggleIncomeTypeFields()" class="w-full rounded-xl border border-slate-300 px-3 py-2">${typeOptions}</select>
-            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">所屬成員</label><select id="f_incMember" class="w-full rounded-xl border border-slate-300 px-3 py-2">${memberOptions}</select></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">收入類型</label><select id="f_incType" onchange="toggleIncomeTypeFields()" class="w-full rounded-xl border border-slate-300 px-3 py-2">${typeOptions}</select></div>
           </div>
-
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">項目名稱 *</label>
-            <input type="text" id="f_incName" required value="${inc.name}" placeholder="例如：政府薪金、月薪、股息、收租" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
-          </div>
-
-          <!-- MPS 專用欄位 -->
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">項目名稱 *</label><input type="text" id="f_incName" required value="${inc.name}" class="w-full rounded-xl border border-slate-300 px-3 py-2" /></div>
           <div id="mpsFields" class="space-y-3 p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100">
-            <div class="grid grid-cols-3 gap-2.5">
-              <div>
-                <label class="block text-[11px] font-semibold text-indigo-900 mb-1">基準年份</label>
-                <input type="number" id="f_mpsBaseYear" value="${inc.baseYear || 2026}" min="2026" max="2045" oninput="updateMpsPreview()" class="w-full rounded-lg border border-indigo-200 px-2.5 py-1.5 bg-white" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-indigo-900 mb-1">起始 Point (0-49)</label>
-                <input type="number" id="f_mpsStartPt" value="${inc.startPoint ?? 24}" min="0" max="49" oninput="updateMpsPreview()" class="w-full rounded-lg border border-indigo-200 px-2.5 py-1.5 bg-white" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-indigo-900 mb-1">頂薪 Point</label>
-                <input type="number" id="f_mpsMaxPt" value="${inc.maxPoint ?? 33}" min="0" max="49" oninput="updateMpsPreview()" class="w-full rounded-lg border border-indigo-200 px-2.5 py-1.5 bg-white" />
-              </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div><label class="block text-[11px] font-semibold text-indigo-900 mb-1">基準年份</label><input type="number" id="f_mpsBaseYear" value="${inc.baseYear || 2026}" min="2026" max="2045" oninput="updateMpsPreview()" class="w-full rounded-lg border border-indigo-200 px-2 py-1.5 bg-white" /></div>
+              <div><label class="block text-[11px] font-semibold text-indigo-900 mb-1">起始 Point</label><input type="number" id="f_mpsStartPt" value="${inc.startPoint ?? 24}" min="0" max="49" oninput="updateMpsPreview()" class="w-full rounded-lg border border-indigo-200 px-2 py-1.5 bg-white" /></div>
+              <div><label class="block text-[11px] font-semibold text-indigo-900 mb-1">頂薪 Point</label><input type="number" id="f_mpsMaxPt" value="${inc.maxPoint ?? 33}" min="0" max="49" oninput="updateMpsPreview()" class="w-full rounded-lg border border-indigo-200 px-2 py-1.5 bg-white" /></div>
             </div>
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-[11px] font-semibold text-indigo-900 mb-1">每年通脹加薪 (%)</label>
-                <input type="number" id="f_mpsTrend" step="0.1" value="${inc.payTrendRate ?? 2.0}" class="w-full rounded-lg border border-indigo-200 px-2.5 py-1.5 bg-white" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-indigo-900 mb-1">額外津貼 (每年 HK$)</label>
-                <input type="number" id="f_mpsExtra" value="${inc.extraAnnual || 0}" class="w-full rounded-lg border border-indigo-200 px-2.5 py-1.5 bg-white" />
-              </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-[11px] font-semibold text-indigo-900 mb-1">每年通脹加薪 (%)</label><input type="number" id="f_mpsTrend" step="0.1" value="${inc.payTrendRate ?? 2.0}" class="w-full rounded-lg border border-indigo-200 px-2 py-1.5 bg-white" /></div>
+              <div><label class="block text-[11px] font-semibold text-indigo-900 mb-1">額外津貼 (年 HK$)</label><input type="number" id="f_mpsExtra" value="${inc.extraAnnual || 0}" class="w-full rounded-lg border border-indigo-200 px-2 py-1.5 bg-white" /></div>
             </div>
-            <div id="mpsLivePreview" class="text-xs font-semibold text-indigo-700 pt-1"></div>
+            <div id="mpsLivePreview" class="text-xs font-semibold text-indigo-700"></div>
           </div>
-
-          <!-- 非 MPS 專用欄位 -->
           <div id="normalIncFields" class="space-y-3">
             <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">金額 (HK$)</label>
-                <input type="number" id="f_incAmount" value="${inc.amount || 0}" min="0" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">頻率</label>
-                <select id="f_incFreq" class="w-full rounded-xl border border-slate-300 px-3 py-2">
-                  <option value="monthly" ${inc.frequency === 'monthly' ? 'selected' : ''}>每月</option>
-                  <option value="yearly" ${inc.frequency === 'yearly' ? 'selected' : ''}>每年</option>
-                </select>
-              </div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">金額 (HK$)</label><input type="number" id="f_incAmount" value="${inc.amount || 0}" min="0" class="w-full rounded-xl border border-slate-300 px-3 py-2" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">頻率</label><select id="f_incFreq" class="w-full rounded-xl border border-slate-300 px-3 py-2"><option value="monthly" ${inc.frequency === 'monthly' ? 'selected' : ''}>每月</option><option value="yearly" ${inc.frequency === 'yearly' ? 'selected' : ''}>每年</option></select></div>
             </div>
             <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">每年加薪 / 增長 (%)</label>
-                <input type="number" id="f_incGrowth" step="0.1" value="${inc.growthRate ?? 2.5}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
-              </div>
-              <div id="bonusMonthsWrap">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">額外花紅 / 雙糧 (月數)</label>
-                <input type="number" id="f_incBonus" step="0.5" value="${inc.bonusMonths || 0}" min="0" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
-              </div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">每年增長 (%)</label><input type="number" id="f_incGrowth" step="0.1" value="${inc.growthRate ?? 2.5}" class="w-full rounded-xl border border-slate-300 px-3 py-2" /></div>
+              <div id="bonusMonthsWrap"><label class="block text-xs font-semibold text-slate-600 mb-1">雙糧/花紅 (月數)</label><input type="number" id="f_incBonus" step="0.5" value="${inc.bonusMonths || 0}" min="0" class="w-full rounded-xl border border-slate-300 px-3 py-2" /></div>
             </div>
           </div>
-
           <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">開始年份</label>
-              <input type="number" id="f_incStartY" value="${inc.startYear || 2026}" min="2026" max="2045" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">結束年份</label>
-              <input type="number" id="f_incEndY" value="${inc.endYear || 2045}" min="2026" max="2045" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
-            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">開始年份</label><input type="number" id="f_incStartY" value="${inc.startYear || 2026}" min="2026" max="2045" class="w-full rounded-xl border border-slate-300 px-3 py-2" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">結束年份</label><input type="number" id="f_incEndY" value="${inc.endYear || 2045}" min="2026" max="2045" class="w-full rounded-xl border border-slate-300 px-3 py-2" /></div>
           </div>
-
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-medium">取消</button>
             <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-medium">儲存收入</button>
@@ -1645,23 +1982,18 @@
       const pt = Math.max(0, Math.min(49, Number(document.getElementById('f_mpsStartPt').value) || 0));
       const maxPt = Math.max(pt, Math.min(49, Number(document.getElementById('f_mpsMaxPt').value) || 49));
       const nextPt = Math.min(maxPt, pt + 1);
-      const sal1 = MPS_TABLE[pt] || 0;
-      const sal2 = MPS_TABLE[nextPt] || 0;
-      document.getElementById('mpsLivePreview').textContent = `2026表參考：Pt ${pt} (${fmtHKD(sal1)}/月) → 下年 Pt ${nextPt} (${fmtHKD(sal2)}/月)`;
+      document.getElementById('mpsLivePreview').textContent = `2026表參考：Pt ${pt} (${fmtHKD(MPS_TABLE[pt])}/月) → 下年 Pt ${nextPt} (${fmtHKD(MPS_TABLE[nextPt])}/月)`;
     }
 
     function saveIncome(e, id) {
       e.preventDefault();
       const type = document.getElementById('f_incType').value;
       const item = {
-        id: id || uid('inc'),
-        memberId: document.getElementById('f_incMember').value,
-        name: document.getElementById('f_incName').value.trim(),
-        type,
+        id: id || uid('inc'), memberId: document.getElementById('f_incMember').value,
+        name: document.getElementById('f_incName').value.trim(), type,
         startYear: Number(document.getElementById('f_incStartY').value) || 2026,
         endYear: Number(document.getElementById('f_incEndY').value) || 2045
       };
-
       if (type === 'mps') {
         item.baseYear = Number(document.getElementById('f_mpsBaseYear').value) || 2026;
         item.startPoint = Math.max(0, Math.min(49, Number(document.getElementById('f_mpsStartPt').value) || 0));
@@ -1675,90 +2007,48 @@
         item.growthRate = Number(document.getElementById('f_incGrowth').value) || 0;
         item.bonusMonths = type === 'salary' ? (Number(document.getElementById('f_incBonus').value) || 0) : 0;
       }
-
       if (id) {
         const idx = state.incomes.findIndex(x => x.id === id);
         if (idx !== -1) state.incomes[idx] = item;
       } else {
         state.incomes.push(item);
       }
-      saveState();
-      closeModal();
-      renderFamilyView();
-      showToast('已儲存收入項目');
+      saveState(); closeModal(); renderFamilyView(); showToast('已儲存收入項目');
     }
 
     function deleteIncome(id) {
       state.incomes = state.incomes.filter(x => x.id !== id);
-      saveState();
-      renderFamilyView();
-      showToast('已刪除收入項目');
+      saveState(); renderFamilyView(); showToast('已刪除收入項目');
     }
 
-    // --- 支出 CRUD ---
     function openExpenseModal(id = null) {
       const exp = id ? state.expenses.find(x => x.id === id) : {
         memberId: selectedMemberId !== 'all' ? selectedMemberId : 'shared',
-        name: '',
-        category: '飲食日常',
-        amount: 3000,
-        frequency: 'monthly',
-        startYear: 2026,
-        endYear: 2045,
-        applyInflation: true
+        name: '', category: '飲食日常', amount: 3000, frequency: 'monthly',
+        startYear: 2026, endYear: 2045, applyInflation: true
       };
-
       const memberOptions = state.members.map(m => `<option value="${m.id}" ${m.id === exp.memberId ? 'selected' : ''}>${m.name}</option>`).join('');
       const catOptions = EXPENSE_CATEGORIES.map(c => `<option value="${c}" ${c === exp.category ? 'selected' : ''}>${c}</option>`).join('');
 
       openModal(id ? '編輯支出項目' : '新增支出項目', `
         <form onsubmit="saveExpense(event, '${id || ''}')" class="space-y-3.5">
           <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">所屬成員 / 組別</label>
-              <select id="f_expMember" class="w-full rounded-xl border border-slate-300 px-3 py-2">${memberOptions}</select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">支出類別</label>
-              <select id="f_expCat" class="w-full rounded-xl border border-slate-300 px-3 py-2">${catOptions}</select>
-            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">所屬成員</label><select id="f_expMember" class="w-full rounded-xl border border-slate-300 px-3 py-2">${memberOptions}</select></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">支出類別</label><select id="f_expCat" class="w-full rounded-xl border border-slate-300 px-3 py-2">${catOptions}</select></div>
           </div>
-
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">項目名稱 *</label>
-            <input type="text" id="f_expName" required value="${exp.name}" placeholder="例如：供樓、管理費、學費、保險" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
-          </div>
-
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">項目名稱 *</label><input type="text" id="f_expName" required value="${exp.name}" class="w-full rounded-xl border border-slate-300 px-3 py-2" /></div>
           <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">金額 (HK$)</label>
-              <input type="number" id="f_expAmount" required value="${exp.amount}" min="0" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">頻率</label>
-              <select id="f_expFreq" class="w-full rounded-xl border border-slate-300 px-3 py-2">
-                <option value="monthly" ${exp.frequency === 'monthly' ? 'selected' : ''}>每月</option>
-                <option value="yearly" ${exp.frequency === 'yearly' ? 'selected' : ''}>每年</option>
-              </select>
-            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">金額 (HK$)</label><input type="number" id="f_expAmount" required value="${exp.amount}" min="0" class="w-full rounded-xl border border-slate-300 px-3 py-2" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">頻率</label><select id="f_expFreq" class="w-full rounded-xl border border-slate-300 px-3 py-2"><option value="monthly" ${exp.frequency === 'monthly' ? 'selected' : ''}>每月</option><option value="yearly" ${exp.frequency === 'yearly' ? 'selected' : ''}>每年</option></select></div>
           </div>
-
           <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">開始年份</label>
-              <input type="number" id="f_expStartY" value="${exp.startYear}" min="2026" max="2045" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">結束年份</label>
-              <input type="number" id="f_expEndY" value="${exp.endYear}" min="2026" max="2045" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
-            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">開始年份</label><input type="number" id="f_expStartY" value="${exp.startYear}" min="2026" max="2045" class="w-full rounded-xl border border-slate-300 px-3 py-2" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">結束年份</label><input type="number" id="f_expEndY" value="${exp.endYear}" min="2026" max="2045" class="w-full rounded-xl border border-slate-300 px-3 py-2" /></div>
           </div>
-
-          <label class="flex items-center gap-2 pt-1 cursor-pointer">
+          <label class="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" id="f_expInflation" ${exp.applyInflation ? 'checked' : ''} class="w-4 h-4 rounded text-indigo-600" />
-            <span class="text-xs text-slate-700 font-medium">每年隨通脹遞增 (預設 ${state.settings.defaultInflation}%；供樓按揭通常不勾選)</span>
+            <span class="text-xs text-slate-700 font-medium">每年隨通脹遞增 (預設 ${state.settings.defaultInflation}%)</span>
           </label>
-
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-medium">取消</button>
             <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-medium">儲存支出</button>
@@ -1770,109 +2060,64 @@
     function saveExpense(e, id) {
       e.preventDefault();
       const item = {
-        id: id || uid('exp'),
-        memberId: document.getElementById('f_expMember').value,
-        category: document.getElementById('f_expCat').value,
-        name: document.getElementById('f_expName').value.trim(),
-        amount: Number(document.getElementById('f_expAmount').value) || 0,
-        frequency: document.getElementById('f_expFreq').value,
+        id: id || uid('exp'), memberId: document.getElementById('f_expMember').value,
+        category: document.getElementById('f_expCat').value, name: document.getElementById('f_expName').value.trim(),
+        amount: Number(document.getElementById('f_expAmount').value) || 0, frequency: document.getElementById('f_expFreq').value,
         startYear: Number(document.getElementById('f_expStartY').value) || 2026,
         endYear: Number(document.getElementById('f_expEndY').value) || 2045,
         applyInflation: document.getElementById('f_expInflation').checked
       };
-
       if (id) {
         const idx = state.expenses.findIndex(x => x.id === id);
         if (idx !== -1) state.expenses[idx] = item;
       } else {
         state.expenses.push(item);
       }
-      saveState();
-      closeModal();
-      renderFamilyView();
-      showToast('已儲存支出項目');
+      saveState(); closeModal(); renderFamilyView(); showToast('已儲存支出項目');
     }
 
     function deleteExpense(id) {
       state.expenses = state.expenses.filter(x => x.id !== id);
-      saveState();
-      renderFamilyView();
-      showToast('已刪除支出項目');
+      saveState(); renderFamilyView(); showToast('已刪除支出項目');
     }
 
-    // --- 未來計劃 / 里程碑 CRUD ---
     function openMilestoneModal(id = null) {
       const ms = id ? state.milestones.find(x => x.id === id) : {
-        name: '',
-        type: 'add_expense',
-        targetYear: 2029,
-        endYear: 2045,
-        oneOffAmount: 0,
-        oneOffLabel: '',
-        monthlyAmount: 0,
-        monthlyLabel: '',
-        applyInflation: false,
-        note: ''
+        name: '', type: 'add_expense', targetYear: 2029, targetMonth: 1, endYear: 2045,
+        oneOffAmount: 0, oneOffLabel: '', monthlyAmount: 0, monthlyLabel: '', applyInflation: false, note: ''
       };
+      const mOpts = Array.from({ length: 12 }, (_, i) => i + 1)
+        .map(m => `<option value="${m}" ${m === (ms.targetMonth || 1) ? 'selected' : ''}>${m}月</option>`).join('');
 
       openModal(id ? '編輯未來計劃' : '新增未來計劃 / 物業里程碑', `
         <form onsubmit="saveMilestone(event, '${id || ''}')" class="space-y-3.5">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">計劃名稱 *</label>
-            <input type="text" id="f_msName" required value="${ms.name}" placeholder="例如：3年後入伙新單位、舊屋放租、換車" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
-          </div>
-
-          <div class="grid grid-cols-3 gap-2.5">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">計劃名稱 *</label><input type="text" id="f_msName" required value="${ms.name}" class="w-full rounded-xl border border-slate-300 px-3 py-2" /></div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">影響類型</label>
-              <select id="f_msType" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs">
+              <select id="f_msType" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-xs">
                 <option value="add_expense" ${ms.type === 'add_expense' ? 'selected' : ''}>新增支出</option>
                 <option value="add_income" ${ms.type === 'add_income' ? 'selected' : ''}>新增收入</option>
                 <option value="reduce_expense" ${ms.type === 'reduce_expense' ? 'selected' : ''}>減少支出</option>
               </select>
             </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">觸發年份</label>
-              <input type="number" id="f_msTargetY" value="${ms.targetYear}" min="2026" max="2045" class="w-full rounded-xl border border-slate-300 px-2.5 py-2" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">結束年份</label>
-              <input type="number" id="f_msEndY" value="${ms.endYear || 2045}" min="2026" max="2045" class="w-full rounded-xl border border-slate-300 px-2.5 py-2" />
-            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">生效年份</label><input type="number" id="f_msTargetY" value="${ms.targetYear}" min="2026" max="2045" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-xs" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">生效月份</label><select id="f_msTargetM" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-xs">${mOpts}</select></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">結束年份</label><input type="number" id="f_msEndY" value="${ms.endYear || 2045}" min="2026" max="2045" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-xs" /></div>
           </div>
-
           <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">一次性金額 (HK$)</label>
-              <input type="number" id="f_msOneOff" value="${ms.oneOffAmount || 0}" min="0" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">一次性說明</label>
-              <input type="text" id="f_msOneOffLbl" value="${ms.oneOffLabel || ''}" placeholder="如：裝修及家具" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
-            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">一次性金額 (HK$)</label><input type="number" id="f_msOneOff" value="${ms.oneOffAmount || 0}" min="0" class="w-full rounded-xl border border-slate-300 px-3 py-2" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">一次性說明</label><input type="text" id="f_msOneOffLbl" value="${ms.oneOffLabel || ''}" class="w-full rounded-xl border border-slate-300 px-3 py-2" /></div>
           </div>
-
           <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">每月經常性金額 (HK$)</label>
-              <input type="number" id="f_msMonthly" value="${ms.monthlyAmount || 0}" min="0" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">每月項目說明</label>
-              <input type="text" id="f_msMonthlyLbl" value="${ms.monthlyLabel || ''}" placeholder="如：新樓供樓 / 租金" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
-            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">每月經常性 (HK$)</label><input type="number" id="f_msMonthly" value="${ms.monthlyAmount || 0}" min="0" class="w-full rounded-xl border border-slate-300 px-3 py-2" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">每月說明</label><input type="text" id="f_msMonthlyLbl" value="${ms.monthlyLabel || ''}" class="w-full rounded-xl border border-slate-300 px-3 py-2" /></div>
           </div>
-
           <label class="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" id="f_msInflation" ${ms.applyInflation ? 'checked' : ''} class="w-4 h-4 rounded text-indigo-600" />
-            <span class="text-xs text-slate-700 font-medium">每月經常性金額隨通脹遞增 (${state.settings.defaultInflation}%)</span>
+            <span class="text-xs text-slate-700 font-medium">每月金額隨通脹遞增 (${state.settings.defaultInflation}%)</span>
           </label>
-
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">備註</label>
-            <textarea id="f_msNote" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">${ms.note || ''}</textarea>
-          </div>
-
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">備註</label><textarea id="f_msNote" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">${ms.note || ''}</textarea></div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-medium">取消</button>
             <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium">儲存計劃</button>
@@ -1884,10 +2129,10 @@
     function saveMilestone(e, id) {
       e.preventDefault();
       const item = {
-        id: id || uid('ms'),
-        name: document.getElementById('f_msName').value.trim(),
+        id: id || uid('ms'), name: document.getElementById('f_msName').value.trim(),
         type: document.getElementById('f_msType').value,
         targetYear: Number(document.getElementById('f_msTargetY').value) || 2029,
+        targetMonth: Number(document.getElementById('f_msTargetM').value) || 1,
         endYear: Number(document.getElementById('f_msEndY').value) || 2045,
         oneOffAmount: Number(document.getElementById('f_msOneOff').value) || 0,
         oneOffLabel: document.getElementById('f_msOneOffLbl').value.trim(),
@@ -1896,30 +2141,23 @@
         applyInflation: document.getElementById('f_msInflation').checked,
         note: document.getElementById('f_msNote').value.trim()
       };
-
       if (id) {
         const idx = state.milestones.findIndex(x => x.id === id);
         if (idx !== -1) state.milestones[idx] = item;
       } else {
         state.milestones.push(item);
       }
-      saveState();
-      closeModal();
-      renderMilestonesView();
-      showToast('已儲存未來計劃');
+      saveState(); closeModal(); renderMilestonesView(); showToast('已儲存未來計劃');
     }
 
     function deleteMilestone(id) {
       state.milestones = state.milestones.filter(x => x.id !== id);
-      saveState();
-      renderMilestonesView();
-      showToast('已刪除未來計劃');
+      saveState(); renderMilestonesView(); showToast('已刪除未來計劃');
     }
 
-    // --- 重設示範數據 ---
     function requestResetDemo() {
       openModal('確認重設示範數據', `
-        <p class="text-slate-600">確定要清除目前所有自訂資料，並還原為預設的香港家庭示範數據嗎？</p>
+        <p class="text-slate-600">確定要清除目前所有自訂資料，並還原為預設示範數據嗎？</p>
         <div class="flex justify-end gap-2 pt-4">
           <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-medium">取消</button>
           <button onclick="confirmResetDemo()" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-medium">確認重設</button>
@@ -1929,19 +2167,20 @@
 
     function confirmResetDemo() {
       state = getDefaultState();
-      saveState();
+      saveState(false);
       selectedMemberId = 'all';
-      expandedForecastYears.clear();
-      initYearSelects();
+      expandedRows.clear();
+      initSelects();
       closeModal();
-      switchTab('family');
+      switchTab('summary');
       showToast('已重設為示範數據');
     }
 
-    // 頁面啟動初始化
+    // 啟動初始化
     window.addEventListener('DOMContentLoaded', () => {
-      initYearSelects();
-      renderFamilyView();
+      initSelects();
+      updateBackupStatusUI();
+      setSummaryMode('multi_year');
     });
   </script>
 </body>
