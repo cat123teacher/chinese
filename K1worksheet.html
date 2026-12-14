@@ -1,0 +1,2000 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K1 中英數練習（私校程度）</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 圓潤易讀的童趣字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-zh: 'Noto Sans TC', 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+      --font-en: 'Fredoka', 'Comic Sans MS', 'Noto Sans TC', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-zh);
+      background-color: #FFF9F0;
+      background-image: radial-gradient(#FDE6C4 2px, transparent 2px);
+      background-size: 24px 24px;
+      color: #334155;
+      margin: 0;
+      padding: 0;
+    }
+
+    .font-en { font-family: var(--font-en); }
+
+    /* A4 練習紙預覽容器 */
+    .a4-sheet {
+      width: 100%;
+      max-width: 210mm;
+      min-height: 290mm;
+      margin: 0 auto 24px auto;
+      background: #FFFFFF;
+      border-radius: 24px;
+      box-shadow: 0 12px 35px rgba(251, 146, 60, 0.14), 0 4px 12px rgba(0, 0, 0, 0.05);
+      border: 4px solid #FFE4B5;
+      padding: 16px 20px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 標準中文綠色虛線田字格 */
+    .tianzige {
+      width: 54px;
+      height: 54px;
+      border: 2px solid #22C55E;
+      border-radius: 6px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #F0FDF4;
+      flex-shrink: 0;
+    }
+    .tianzige::before {
+      content: '';
+      position: absolute;
+      top: 50%; left: 0; right: 0;
+      border-top: 1.5px dashed #86EFAC;
+      pointer-events: none;
+    }
+    .tianzige::after {
+      content: '';
+      position: absolute;
+      left: 50%; top: 0; bottom: 0;
+      border-left: 1.5px dashed #86EFAC;
+      pointer-events: none;
+    }
+    .tianzige-char {
+      position: relative;
+      z-index: 1;
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 700;
+    }
+    .tianzige-trace { color: #CBD5E1; }
+
+    /* 英文標準紅藍四線格 */
+    .en-four-line {
+      width: 112px;
+      height: 52px;
+      position: relative;
+      background: #F8FAFC;
+      border-radius: 6px;
+      border: 1px solid #E2E8F0;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 6px;
+      flex-shrink: 0;
+    }
+    .en-four-line .line-1 { position: absolute; top: 9px; left: 0; right: 0; border-top: 1.5px solid #93C5FD; }
+    .en-four-line .line-2 { position: absolute; top: 21px; left: 0; right: 0; border-top: 1.5px dashed #FCA5A5; }
+    .en-four-line .line-3 { position: absolute; top: 36px; left: 0; right: 0; border-top: 1.5px solid #F87171; }
+    .en-four-line .line-4 { position: absolute; top: 46px; left: 0; right: 0; border-top: 1.5px solid #93C5FD; }
+    .en-trace-letter {
+      position: relative;
+      z-index: 2;
+      font-family: var(--font-en);
+      font-size: 28px;
+      color: #CBD5E1;
+      line-height: 1;
+      margin-top: -2px;
+    }
+
+    /* 可愛圓角選項泡泡 */
+    .option-bubble {
+      border: 2.5px dashed #94A3B8;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      transition: all 0.2s ease;
+    }
+    .option-bubble.answer-highlight {
+      border: 3px solid #EF4444 !important;
+      background-color: #FEF2F2 !important;
+      color: #DC2626 !important;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+    }
+
+    /* 減法紅色斜線劃掉效果 */
+    .crossed-item {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.72;
+    }
+    .crossed-item::after {
+      content: '';
+      position: absolute;
+      width: 115%;
+      height: 3px;
+      background-color: #EF4444;
+      border-radius: 2px;
+      transform: rotate(-35deg);
+      pointer-events: none;
+    }
+
+    /* 答案提示徽章 */
+    .answer-badge { display: none; }
+    .show-answers .answer-badge { display: inline-flex; }
+
+    /* 題目卡片避免跨頁截斷 */
+    .question-card {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    /* Teacher Cat Tips 溫馨家長引導方框 */
+    .teacher-cat-tip {
+      background-color: #FFFBEB;
+      border: 1.5px dashed #FCD34D;
+      border-radius: 12px;
+      padding: 5px 10px;
+      margin-top: 6px;
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: #78350F;
+    }
+
+    .hide-tips .teacher-cat-tip {
+      display: none !important;
+    }
+
+    .btn-bouncy { transition: transform 0.15s ease; }
+    .btn-bouncy:active { transform: scale(0.96); }
+
+    /* ==================== A4 專屬列印樣式 ==================== */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 7mm;
+      }
+
+      body {
+        background: #FFFFFF !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .no-print { display: none !important; }
+      .print-wrapper { padding: 0 !important; margin: 0 !important; }
+
+      .a4-sheet {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 279mm !important;
+        min-height: 279mm !important;
+        max-height: 279mm !important;
+        margin: 0 !important;
+        padding: 8px 12px !important;
+        box-shadow: none !important;
+        border: 3px solid #FDBA74 !important;
+        border-radius: 16px !important;
+        break-after: page;
+        page-break-after: always;
+        overflow: hidden !important;
+      }
+
+      .a4-sheet:last-child {
+        break-after: auto !important;
+        page-break-after: auto !important;
+      }
+
+      .question-card {
+        padding: 5px 10px !important;
+        margin-bottom: 0 !important;
+      }
+
+      .tianzige {
+        width: 46px !important;
+        height: 46px !important;
+      }
+      .tianzige-char {
+        font-size: 29px !important;
+      }
+
+      .en-four-line {
+        height: 46px !important;
+      }
+
+      .teacher-cat-tip {
+        padding: 3.5px 8px !important;
+        margin-top: 4px !important;
+        font-size: 10.5px !important;
+        line-height: 1.32 !important;
+      }
+
+      /* 列印時自動強制隱藏所有參考答案 */
+      .hide-answers-on-print .answer-badge { display: none !important; }
+      .hide-answers-on-print .ans-text-fill { visibility: hidden !important; }
+      .hide-answers-on-print .option-bubble.answer-highlight {
+        border: 2.5px dashed #94A3B8 !important;
+        background-color: #FFFFFF !important;
+        color: inherit !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-10">
+
+  <!-- ==================== 頂部彩色卡通控制面板 (列印時隱藏) ==================== -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b-4 border-amber-200 shadow-sm">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3">
+      <!-- 第一列：標題、題庫總覽徽章與功能按鈕 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div class="flex items-center gap-2.5">
+          <div id="header-mascot" class="w-11 h-11 flex-shrink-0"></div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-xl sm:text-2xl font-black text-amber-600 tracking-wide">K1 中英數練習（私校程度）</h1>
+              <span class="text-xs font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full border border-amber-300">香港私校 K1 專屬</span>
+              <span id="bank-count-badge" class="text-xs font-bold bg-pink-100 text-pink-700 px-2.5 py-0.5 rounded-full border border-pink-300">本主題題庫：200 題（總題庫 1,800 題）</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">嚴格鎖定 K1 私校課程 · 9 大核心主題各 200 題 + 3 大綜合練習 · 洗牌隨機抽出 5 題不重複 · 支援 A4 彩色多頁列印</p>
+          </div>
+        </div>
+
+        <!-- 操作按鈕組 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-shuffle" class="btn-bouncy flex items-center gap-1.5 bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-bold px-3.5 py-2 rounded-2xl shadow-md border-b-4 border-orange-700 text-sm">
+            <span>🎲</span>
+            <span>隨機重新出題</span>
+          </button>
+
+          <button id="btn-toggle-answer" class="btn-bouncy flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 font-bold px-3.5 py-2 rounded-2xl shadow-sm border-2 border-slate-300 text-sm">
+            <span id="answer-eye-icon">👁️</span>
+            <span id="answer-btn-text">顯示參考答案</span>
+          </button>
+
+          <button id="btn-toggle-tips" class="btn-bouncy flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-3.5 py-2 rounded-2xl shadow-sm border-2 border-amber-400 text-sm">
+            <span>🐱</span>
+            <span id="tips-btn-text">顯示 Teacher Cat Tips（含列印）</span>
+          </button>
+
+          <!-- 列印張數選擇器 -->
+          <div class="flex items-center bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-1 gap-1" role="group" aria-label="列印張數選擇">
+            <span class="text-xs font-black text-emerald-700 px-1.5 hidden sm:inline">張數：</span>
+            <button data-count="1" class="sheet-count-btn btn-bouncy px-2.5 py-1 rounded-xl text-xs font-black transition-all">1張</button>
+            <button data-count="3" class="sheet-count-btn btn-bouncy px-2.5 py-1 rounded-xl text-xs font-black transition-all">3張</button>
+            <button data-count="5" class="sheet-count-btn btn-bouncy px-2.5 py-1 rounded-xl text-xs font-black transition-all">5張</button>
+            <button data-count="10" class="sheet-count-btn btn-bouncy px-2.5 py-1 rounded-xl text-xs font-black transition-all">10張</button>
+          </div>
+
+          <button id="btn-print" class="btn-bouncy flex items-center gap-1.5 bg-gradient-to-b from-emerald-400 to-teal-500 hover:from-emerald-500 hover:to-teal-600 text-white font-bold px-4 py-2 rounded-2xl shadow-md border-b-4 border-teal-700 text-sm">
+            <span>🖨️</span>
+            <span id="print-btn-text">列印練習紙 (共 1 張)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 第二列：三大科切換標籤頁 -->
+      <div class="flex flex-wrap items-center gap-2 mb-2.5">
+        <button data-subject="zh" class="subject-tab btn-bouncy flex-1 sm:flex-none px-5 py-2 rounded-2xl font-black text-base border-2 transition-all">
+          🍎 中文 (600題)
+        </button>
+        <button data-subject="en" class="subject-tab btn-bouncy flex-1 sm:flex-none px-5 py-2 rounded-2xl font-black text-base border-2 transition-all">
+          🔤 英文 (600題)
+        </button>
+        <button data-subject="math" class="subject-tab btn-bouncy flex-1 sm:flex-none px-5 py-2 rounded-2xl font-black text-base border-2 transition-all">
+          🔢 數學 (600題)
+        </button>
+      </div>
+
+      <!-- 第三列：Topic 選擇按鈕 -->
+      <div id="topic-container" class="flex flex-wrap items-center gap-2"></div>
+    </div>
+  </header>
+
+  <!-- ==================== A4 練習紙預覽與列印區域 ==================== -->
+  <main class="print-wrapper px-2 sm:px-4 py-5">
+    <div id="worksheets-container" class="hide-answers-on-print"></div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 一、內嵌彩色卡通 SVG 向量插畫與平面幾何圖形庫 (免外部圖檔，離線完美列印)
+    // =========================================================================
+    const SVG_ASSETS = {
+      sun: `<svg viewBox="0 0 64 64" class="w-full h-full"><g stroke="#F59E0B" stroke-width="4" stroke-linecap="round"><line x1="32" y1="4" x2="32" y2="12"/><line x1="32" y1="52" x2="32" y2="60"/><line x1="4" y1="32" x2="12" y2="32"/><line x1="52" y1="32" x2="60" y2="32"/><line x1="12" y1="12" x2="18" y2="18"/><line x1="46" y1="46" x2="52" y2="52"/><line x1="52" y1="12" x2="46" y2="18"/><line x1="18" y1="46" x2="12" y2="52"/></g><circle cx="32" cy="32" r="16" fill="#FDE047" stroke="#F59E0B" stroke-width="3"/><circle cx="26" cy="29" r="2.2" fill="#78350F"/><circle cx="38" cy="29" r="2.2" fill="#78350F"/><circle cx="23" cy="33" r="2.5" fill="#FB7185" opacity="0.6"/><circle cx="41" cy="33" r="2.5" fill="#FB7185" opacity="0.6"/><path d="M27 36 Q32 41 37 36" fill="none" stroke="#78350F" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+      rainbow: `<svg viewBox="0 0 80 56" class="w-full h-full"><path d="M10 44 A30 30 0 0 1 70 44" fill="none" stroke="#FB7185" stroke-width="6" stroke-linecap="round"/><path d="M16 44 A24 24 0 0 1 64 44" fill="none" stroke="#FBBF24" stroke-width="6" stroke-linecap="round"/><path d="M22 44 A18 18 0 0 1 58 44" fill="none" stroke="#34D399" stroke-width="6" stroke-linecap="round"/><path d="M28 44 A12 12 0 0 1 52 44" fill="none" stroke="#60A5FA" stroke-width="6" stroke-linecap="round"/><circle cx="14" cy="45" r="7" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="2"/><circle cx="22" cy="46" r="6" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="2"/><circle cx="66" cy="45" r="7" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="2"/><circle cx="58" cy="46" r="6" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="2"/></svg>`,
+      bear: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="16" cy="18" r="9" fill="#D97706"/><circle cx="16" cy="18" r="5" fill="#FDE68A"/><circle cx="48" cy="18" r="9" fill="#D97706"/><circle cx="48" cy="18" r="5" fill="#FDE68A"/><circle cx="32" cy="34" r="22" fill="#F59E0B" stroke="#B45309" stroke-width="2.5"/><ellipse cx="32" cy="40" rx="10" ry="8" fill="#FEF3C7"/><circle cx="24" cy="30" r="2.8" fill="#451A03"/><circle cx="40" cy="30" r="2.8" fill="#451A03"/><ellipse cx="32" cy="37" rx="3.5" ry="2.5" fill="#451A03"/><path d="M28 42 Q32 45 36 42" fill="none" stroke="#451A03" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="36" r="3" fill="#FDA4AF" opacity="0.7"/><circle cx="45" cy="36" r="3" fill="#FDA4AF" opacity="0.7"/></svg>`,
+      bunny: `<svg viewBox="0 0 64 64" class="w-full h-full"><ellipse cx="22" cy="18" rx="6" ry="15" fill="#FFFFFF" stroke="#F472B6" stroke-width="2.5"/><ellipse cx="22" cy="19" rx="3" ry="10" fill="#FBCFE8"/><ellipse cx="42" cy="18" rx="6" ry="15" fill="#FFFFFF" stroke="#F472B6" stroke-width="2.5"/><ellipse cx="42" cy="19" rx="3" ry="10" fill="#FBCFE8"/><circle cx="32" cy="40" r="18" fill="#FFFFFF" stroke="#F472B6" stroke-width="2.5"/><circle cx="25" cy="38" r="2.5" fill="#334155"/><circle cx="39" cy="38" r="2.5" fill="#334155"/><polygon points="32,43 29,40 35,40" fill="#F472B6"/><path d="M28 46 Q32 49 36 46" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="43" r="3" fill="#FBCFE8"/><circle cx="44" cy="43" r="3" fill="#FBCFE8"/></svg>`,
+      // 戴眼鏡領結老師貓頭像 (Teacher Cat)
+      teacherCat: `<svg viewBox="0 0 64 64" class="w-full h-full"><polygon points="12,26 16,8 28,18" fill="#FDBA74" stroke="#C2410C" stroke-width="2.5" stroke-linejoin="round"/><polygon points="16,22 18,12 24,18" fill="#FBCFE8"/><polygon points="52,26 48,8 36,18" fill="#FDBA74" stroke="#C2410C" stroke-width="2.5" stroke-linejoin="round"/><polygon points="48,22 46,12 40,18" fill="#FBCFE8"/><ellipse cx="32" cy="35" rx="22" ry="19" fill="#FED7AA" stroke="#C2410C" stroke-width="2.5"/><path d="M29 17 L32 23 L35 17" fill="none" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round"/><circle cx="23" cy="33" r="6.5" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="2.2"/><circle cx="41" cy="33" r="6.5" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="2.2"/><line x1="29.5" y1="33" x2="34.5" y2="33" stroke="#1E3A8A" stroke-width="2.2"/><circle cx="23" cy="33" r="2.3" fill="#1E293B"/><circle cx="41" cy="33" r="2.3" fill="#1E293B"/><polygon points="32,40 29,37.5 35,37.5" fill="#FB7185"/><path d="M28 43 Q32 46 36 43" fill="none" stroke="#7C2D12" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="37" x2="15" y2="38" stroke="#9A3412" stroke-width="1.8" stroke-linecap="round"/><line x1="9" y1="42" x2="16" y2="41" stroke="#9A3412" stroke-width="1.8" stroke-linecap="round"/><line x1="56" y1="37" x2="49" y2="38" stroke="#9A3412" stroke-width="1.8" stroke-linecap="round"/><line x1="55" y1="42" x2="48" y2="41" stroke="#9A3412" stroke-width="1.8" stroke-linecap="round"/><polygon points="22,52 32,56 22,60" fill="#EF4444" stroke="#991B1B" stroke-width="1.5" stroke-linejoin="round"/><polygon points="42,52 32,56 42,60" fill="#EF4444" stroke="#991B1B" stroke-width="1.5" stroke-linejoin="round"/><circle cx="32" cy="56" r="3" fill="#F87171" stroke="#991B1B" stroke-width="1.5"/></svg>`,
+      // 8 種平面幾何圖形
+      circle: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="24" cy="24" r="18" fill="#FB7185" stroke="#E11D48" stroke-width="3"/></svg>`,
+      square: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="8" y="8" width="32" height="32" rx="4" fill="#60A5FA" stroke="#2563EB" stroke-width="3"/></svg>`,
+      rectangle: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="4" y="13" width="40" height="22" rx="4" fill="#34D399" stroke="#059669" stroke-width="3"/></svg>`,
+      triangle: `<svg viewBox="0 0 48 48" class="w-full h-full"><polygon points="24,6 42,40 6,40" fill="#FBBF24" stroke="#D97706" stroke-width="3" stroke-linejoin="round"/></svg>`,
+      star: `<svg viewBox="0 0 48 48" class="w-full h-full"><polygon points="24,5 29.8,17 43,18.8 33.5,28 35.8,41 24,34.8 12.2,41 14.5,28 5,18.8 18.2,17" fill="#FDE047" stroke="#CA8A04" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
+      heart: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M24 41 C24 41 6 29 6 17 C6 11 10.5 7 15.5 7 C19.5 7 22.5 9.5 24 12.5 C25.5 9.5 28.5 7 32.5 7 C37.5 7 42 11 42 17 C42 29 24 41 24 41 Z" fill="#F472B6" stroke="#DB2777" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
+      oval: `<svg viewBox="0 0 48 48" class="w-full h-full"><ellipse cx="24" cy="24" rx="20" ry="13" fill="#A78BFA" stroke="#7C3AED" stroke-width="3"/></svg>`,
+      diamond: `<svg viewBox="0 0 48 48" class="w-full h-full"><polygon points="24,5 41,24 24,43 7,24" fill="#2DD4BF" stroke="#0D9488" stroke-width="3" stroke-linejoin="round"/></svg>`
+    };
+
+    function renderGraphic(key, sizeClass = 'w-10 h-10 text-3xl') {
+      if (SVG_ASSETS[key]) {
+        return `<span class="inline-flex items-center justify-center flex-shrink-0 ${sizeClass}">${SVG_ASSETS[key]}</span>`;
+      }
+      return `<span class="inline-flex items-center justify-center flex-shrink-0 leading-none select-none ${sizeClass}">${key}</span>`;
+    }
+
+    // =========================================================================
+    // 二、嚴格香港私校 K1 程度 1,800 題庫建構器 (9 核心主題 × 200 題)
+    // =========================================================================
+
+    // --- 【中文 Topic 1】基礎認字與田字格 (200 題) ---
+    function buildZhWriting200() {
+      const list = [];
+      // 1) 基本筆畫 10 題
+      const strokes = [
+        ['一','✏️','基本筆畫「橫」','由左至右平穩寫一橫'],
+        ['丨','✏️','基本筆畫「直」','由上而下垂直寫一直'],
+        ['丿','✏️','基本筆畫「撇」','由右上向左下輕輕撇出'],
+        ['丶','✏️','基本筆畫「捺」','由左上向右下輕按捺出'],
+        ['丶','💧','基本筆畫「點」','像小水滴輕輕點一下'],
+        ['㇀','⬆️','基本筆畫「提」','由左下向右上快速提起'],
+        ['亅','🪝','基本筆畫「豎鉤」','先寫直，再向左輕勾'],
+        ['𠃍','📐','基本筆畫「橫折」','先寫橫，轉彎向下寫直'],
+        ['乚','🛶','基本筆畫「豎彎鉤」','向下轉右彎再向上勾'],
+        ['𡿨','✏️','基本筆畫「撇點」','先向左下撇再向右下點']
+      ];
+      strokes.forEach(s => list.push({ char: s[0], icon: s[1], wordHint: s[2], strokeHint: s[3] }));
+
+      // 2) K1 必學簡單象形字與獨體字 60 題
+      const baseChars = [
+        ['日','☀️','太陽的「日」','共4畫：豎、橫折、橫、橫'],
+        ['月','🌙','月亮的「月」','共4畫：撇、橫折鉤、橫、橫'],
+        ['山','⛰️','高山的「山」','共3畫：豎、豎折、豎'],
+        ['水','💧','喝水的「水」','共4畫：豎鉤、橫撇、撇、捺'],
+        ['火','🔥','大火的「火」','共4畫：點、撇、撇、捺'],
+        ['木','🪵','木頭的「木」','共4畫：橫、豎、撇、捺'],
+        ['人','🧑','大人的「人」','共2畫：撇、捺'],
+        ['口','👄','嘴巴的「口」','共3畫：豎、橫折、橫'],
+        ['手','✋','小手的「手」','共4畫：撇、橫、橫、豎鉤'],
+        ['足','🦶','手足的「足」','共7畫：上口下止'],
+        ['大','🐘','大象的「大」','共3畫：橫、撇、捺'],
+        ['小','🐜','小鳥的「小」','共3畫：豎鉤、點、點'],
+        ['上','⬆️','上面的「上」','共3畫：豎、橫、橫'],
+        ['下','⬇️','下面的「下」','共3畫：橫、豎、點'],
+        ['中','🎯','中間的「中」','共4畫：豎、橫折、橫、豎'],
+        ['一','1️⃣','數字「一」','共1畫：橫'],
+        ['二','2️⃣','數字「二」','共2畫：短橫、長橫'],
+        ['三','3️⃣','數字「三」','共3畫：三條橫線'],
+        ['四','4️⃣','數字「四」','共5畫：外框內撇豎彎'],
+        ['五','5️⃣','數字「五」','共4畫：橫、豎、橫折、橫'],
+        ['六','6️⃣','數字「六」','共4畫：點、橫、撇、點'],
+        ['七','7️⃣','數字「七」','共2畫：橫、豎彎鉤'],
+        ['八','8️⃣','數字「八」','共2畫：撇、捺'],
+        ['九','9️⃣','數字「九」','共2畫：撇、橫折彎鉤'],
+        ['十','🔟','數字「十」','共2畫：橫、豎'],
+        ['土','🪴','泥土的「土」','共3畫：短橫、豎、長橫'],
+        ['石','🪨','石頭的「石」','共5畫：橫、撇、口'],
+        ['田','🌾','農田的「田」','共5畫：外框內十字'],
+        ['禾','🌾','禾苗的「禾」','共5畫：木字上加撇'],
+        ['目','👀','耳目的「目」','共5畫：象形眼睛'],
+        ['耳','👂','耳朵的「耳」','共6畫：象形耳朵'],
+        ['牙','🦷','牙齒的「牙」','共4畫：橫、豎折、豎鉤、撇'],
+        ['心','❤️','開心的「心」','共4畫：點、臥鉤、點、點'],
+        ['天','🌤️','天空的「天」','共4畫：二字加撇捺'],
+        ['白','⬜','白色的「白」','共5畫：撇加日'],
+        ['雲','☁️','白雲的「雲」','共12畫：上雨下云'],
+        ['雨','🌧️','下雨的「雨」','共8畫：雨點落下來'],
+        ['花','🌸','花朵的「花」','共7畫：上草字頭下化'],
+        ['草','🌱','小草的「草」','共9畫：上草字頭下早'],
+        ['牛','🐮','小牛的「牛」','共4畫：撇、橫、橫、豎'],
+        ['羊','🐑','綿羊的「羊」','共6畫：點、撇、三橫、豎'],
+        ['馬','🐴','小馬的「馬」','共10畫：象形馬兒'],
+        ['鳥','🐦','小鳥的「鳥」','共11畫：象形小鳥'],
+        ['魚','🐟','小魚的「魚」','共11畫：象形魚兒'],
+        ['蟲','🐛','小蟲的「蟲」','共6畫：中字下加提點'],
+        ['爸','👨','爸爸的「爸」','共8畫：上父下巴'],
+        ['媽','👩','媽媽的「媽」','共13畫：左女右馬'],
+        ['我','🧒','自己的「我」','共7畫：先撇再橫豎鉤'],
+        ['你','👋','你好的「你」','共7畫：左單人旁右爾'],
+        ['好','👍','很好的「好」','共6畫：左女右子'],
+        ['多','🍎','很多的「多」','共6畫：上下兩個夕'],
+        ['少','🍬','很少的「少」','共4畫：小字多一撇'],
+        ['開','🚪','開門的「開」','共12畫：外門內開'],
+        ['關','🔒','關門的「關」','共19畫：把門關好'],
+        ['來','🏃','回來的「來」','共8畫：木字加兩人'],
+        ['去','🚶','出去的「去」','共5畫：上土下厶'],
+        ['門','🚪','大門的「門」','共8畫：左右兩扇門'],
+        ['車','🚗','汽車的「車」','共7畫：象形車輪'],
+        ['果','🍎','水果的「果」','共8畫：上田下木'],
+        ['米','🍚','白米的「米」','共6畫：點撇加木']
+      ];
+      baseChars.forEach(c => list.push({ char: c[0], icon: c[1], wordHint: c[2], strokeHint: c[3] }));
+
+      // 3) K1 常見兩字詞彙中描寫目標簡單單字 (130 題)
+      const wordContext = [
+        ['大','🌳','大樹'],['大','🐘','大象'],['大','🧑','大人'],['大','🌧️','大雨'],['大','🚪','大門'],['大','⛰️','大山'],['大','🔥','大火'],['大','🍎','大果'],
+        ['小','🐶','小狗'],['小','🐱','小貓'],['小','🐦','小鳥'],['小','🐟','小魚'],['小','🌸','小花'],['小','🌱','小草'],['小','✋','小手'],['小','🐮','小牛'],
+        ['上','🏫','上學'],['上','⛰️','上山'],['上','🚌','上車'],['上','⬆️','上面'],['上','👕','上衣'],['上','🌅','早上'],
+        ['下','🌧️','下雨'],['下','⬇️','下面'],['下','🚌','下車'],['下','⛰️','下山'],['下','☀️','下午'],['下','🏫','下課'],
+        ['水','🍎','水果'],['水','🥛','喝水'],['水','💧','水滴'],['水','🍉','西瓜水'],['水','🐟','水裏'],['水','🌧️','雨水'],
+        ['火','🚂','火車'],['火','🔥','火把'],['火','⛰️','火山'],['火','🚒','救火'],
+        ['山','⛰️','山頂'],['山','🐑','山羊'],['山','💧','山水'],['山','🪨','山石'],
+        ['日','☀️','日出'],['日','🎂','生日'],['日','📅','今日'],['日','🌅','落日'],
+        ['月','🌙','月亮'],['月','🥮','月餅'],['月','📅','一月'],['月','🌟','明月'],
+        ['人','👨‍👩‍👧','家人'],['人','⛄','雪人'],['人','🤖','超人'],['人','🧒','好人'],
+        ['口','👄','口水'],['口','🚪','門口'],['口','😷','口罩'],['口','🥤','一口'],
+        ['手','✋','拍手'],['手','🧼','洗手'],['手','⌚','手錶'],['手','🧤','手套'],
+        ['木','🪵','木頭'],['木','🐴','木馬'],['木','🧱','積木'],['木','🌳','樹木'],
+        ['天','🌤️','藍天'],['天','☀️','晴天'],['天','🌧️','雨天'],['天','📅','今天'],
+        ['白','☁️','白雲'],['白','🍚','白飯'],['白','🐰','白兔'],['白','📄','白紙'],
+        ['花','🌸','紅花'],['花','💐','鮮花'],['花','🌻','開花'],['花','🌼','黃花'],
+        ['草','🌱','青草'],['草','🍓','草莓'],['草','🏞️','草地'],['草','🌾','禾草'],
+        ['車','🚗','汽車'],['車','🚌','校車'],['車','🚲','單車'],['車','🚕','的士車'],
+        ['門','🚪','開門'],['門','🔒','關門'],['門','🏠','家門'],['門','🏫','校門'],
+        ['心','😊','開心'],['心','❤️','愛心'],['心','🍰','點心'],['心','🥰','細心'],
+        ['好','👍','好人'],['好','👋','你好'],['好','🤝','好友'],['好','☀️','好天'],
+        ['多','🍎','很多'],['多','🙏','多謝'],['多','🌟','許多'],['多','🎈','好多'],
+        ['少','🍬','很少'],['少','💧','太少'],['少','🔢','多少'],
+        ['一','🍎','一個'],['二','👧','二人'],['三','🐱','三隻'],['四','🚗','四架'],['五','⭐','五粒'],
+        ['六','🌸','六朵'],['七','🌈','七色'],['八','🐙','八腳'],['九','🎈','九個'],['十','✋','十指'],
+        ['牛','🥛','牛奶'],['羊','🐑','小羊'],['馬','🐴','白馬'],['魚','🐟','金魚'],['鳥','🐦','飛鳥'],
+        ['爸','👨','好爸'],['媽','👩','好媽'],['我','🧒','我們'],['你','👋','你們'],['土','🪴','泥土'],
+        ['石','🪨','石頭'],['田','🌾','田地'],['目','👀','目光'],['耳','👂','耳朵'],['牙','🪥','刷牙'],
+        ['足','⚽','足球'],['中','🎯','中心'],['果','🍊','橙果'],['米','🍚','白米'],['雲','☁️','烏雲']
+      ];
+      wordContext.slice(0, 130).forEach(w => {
+        list.push({
+          char: w[0],
+          icon: w[1],
+          wordHint: `寫「${w[0]}」字：${w[2]}`,
+          strokeHint: `在詞語「${w[2]}」中練習書寫「${w[0]}」`
+        });
+      });
+
+      return list.slice(0, 200).map((item, idx) => ({ id: idx + 1, ...item }));
+    }
+
+    // --- 【中文 Topic 2】圖字配對與詞彙分類 (200 題：嚴格由 100 詞主字典生成，100% 準確配對) ---
+    const CH_T2_DICT = [
+      // 水果食物 (25)
+      { word: '蘋果', icon: '🍎', category: 'food' }, { word: '香蕉', icon: '🍌', category: 'food' },
+      { word: '西瓜', icon: '🍉', category: 'food' }, { word: '提子', icon: '🍇', category: 'food' },
+      { word: '士多啤梨', icon: '🍓', category: 'food' }, { word: '橙', icon: '🍊', category: 'food' },
+      { word: '菠蘿', icon: '🍍', category: 'food' }, { word: '車厘子', icon: '🍒', category: 'food' },
+      { word: '梨', icon: '🍐', category: 'food' }, { word: '桃', icon: '🍑', category: 'food' },
+      { word: '麵包', icon: '🍞', category: 'food' }, { word: '蛋糕', icon: '🍰', category: 'food' },
+      { word: '牛奶', icon: '🥛', category: 'food' }, { word: '雞蛋', icon: '🥚', category: 'food' },
+      { word: '白飯', icon: '🍚', category: 'food' }, { word: '麵條', icon: '🍜', category: 'food' },
+      { word: '餅乾', icon: '🍪', category: 'food' }, { word: '雪糕', icon: '🍦', category: 'food' },
+      { word: '紅蘿蔔', icon: '🥕', category: 'food' }, { word: '粟米', icon: '🌽', category: 'food' },
+      { word: '番茄', icon: '🍅', category: 'food' }, { word: '冬菇', icon: '🍄', category: 'food' },
+      { word: '芝士', icon: '🧀', category: 'food' }, { word: '漢堡', icon: '🍔', category: 'food' },
+      { word: '三文治', icon: '🥪', category: 'food' },
+      // 動物昆蟲 (25)
+      { word: '小狗', icon: '🐶', category: 'animal' }, { word: '小貓', icon: '🐱', category: 'animal' },
+      { word: '白兔', icon: '🐰', category: 'animal' }, { word: '小熊', icon: '🐻', category: 'animal' },
+      { word: '熊貓', icon: '🐼', category: 'animal' }, { word: '大象', icon: '🐘', category: 'animal' },
+      { word: '獅子', icon: '🦁', category: 'animal' }, { word: '老虎', icon: '🐯', category: 'animal' },
+      { word: '猴子', icon: '🐵', category: 'animal' }, { word: '青蛙', icon: '🐸', category: 'animal' },
+      { word: '烏龜', icon: '🐢', category: 'animal' }, { word: '小魚', icon: '🐟', category: 'animal' },
+      { word: '鴨子', icon: '🦆', category: 'animal' }, { word: '小鳥', icon: '🐦', category: 'animal' },
+      { word: '蝴蝶', icon: '🦋', category: 'animal' }, { word: '蜜蜂', icon: '🐝', category: 'animal' },
+      { word: '長頸鹿', icon: '🦒', category: 'animal' }, { word: '斑馬', icon: '🦓', category: 'animal' },
+      { word: '豬仔', icon: '🐷', category: 'animal' }, { word: '乳牛', icon: '🐮', category: 'animal' },
+      { word: '綿羊', icon: '🐑', category: 'animal' }, { word: '企鵝', icon: '🐧', category: 'animal' },
+      { word: '海豚', icon: '🐬', category: 'animal' }, { word: '鯨魚', icon: '🐳', category: 'animal' },
+      { word: '蝸牛', icon: '🐌', category: 'animal' },
+      // 交通工具 (15)
+      { word: '私家車', icon: '🚗', category: 'transport' }, { word: '巴士', icon: '🚌', category: 'transport' },
+      { word: '的士', icon: '🚕', category: 'transport' }, { word: '消防車', icon: '🚒', category: 'transport' },
+      { word: '救護車', icon: '🚑', category: 'transport' }, { word: '警車', icon: '🚓', category: 'transport' },
+      { word: '單車', icon: '🚲', category: 'transport' }, { word: '飛機', icon: '✈️', category: 'transport' },
+      { word: '輪船', icon: '🚢', category: 'transport' }, { word: '火車', icon: '🚆', category: 'transport' },
+      { word: '火箭', icon: '🚀', category: 'transport' }, { word: '直升機', icon: '🚁', category: 'transport' },
+      { word: '帆船', icon: '⛵', category: 'transport' }, { word: '電單車', icon: '🛵', category: 'transport' },
+      { word: '貨車', icon: '🚚', category: 'transport' },
+      // 自然天氣 (15)
+      { word: '太陽', icon: '☀️', category: 'nature' }, { word: '月亮', icon: '🌙', category: 'nature' },
+      { word: '星星', icon: '⭐', category: 'nature' }, { word: '白雲', icon: '☁️', category: 'nature' },
+      { word: '下雨', icon: '🌧️', category: 'nature' }, { word: '彩虹', icon: '🌈', category: 'nature' },
+      { word: '雪人', icon: '⛄', category: 'nature' }, { word: '閃電', icon: '⚡', category: 'nature' },
+      { word: '花朵', icon: '🌸', category: 'nature' }, { word: '大樹', icon: '🌳', category: 'nature' },
+      { word: '樹葉', icon: '🍃', category: 'nature' }, { word: '向日葵', icon: '🌻', category: 'nature' },
+      { word: '仙人掌', icon: '🌵', category: 'nature' }, { word: '高山', icon: '⛰️', category: 'nature' },
+      { word: '大海', icon: '🌊', category: 'nature' },
+      // 生活與身體 (20)
+      { word: '眼睛', icon: '👁️', category: 'life' }, { word: '耳朵', icon: '👂', category: 'life' },
+      { word: '鼻子', icon: '👃', category: 'life' }, { word: '嘴巴', icon: '👄', category: 'life' },
+      { word: '手掌', icon: '✋', category: 'life' }, { word: '腳丫', icon: '🦶', category: 'life' },
+      { word: '牙齒', icon: '🦷', category: 'life' }, { word: '牙刷', icon: '🪥', category: 'life' },
+      { word: '湯匙', icon: '🥄', category: 'life' }, { word: '筷子', icon: '🥢', category: 'life' },
+      { word: '書本', icon: '📖', category: 'life' }, { word: '鉛筆', icon: '✏️', category: 'life' },
+      { word: '書包', icon: '🎒', category: 'life' }, { word: '雨傘', icon: '☂️', category: 'life' },
+      { word: '上衣', icon: '👕', category: 'life' }, { word: '波鞋', icon: '👟', category: 'life' },
+      { word: '帽子', icon: '🧢', category: 'life' }, { word: '睡床', icon: '🛏️', category: 'life' },
+      { word: '椅子', icon: '🪑', category: 'life' }, { word: '鬧鐘', icon: '⏰', category: 'life' }
+    ];
+
+    function buildZhMatching200() {
+      const list = [];
+
+      // 從不同類別挑選 2 個完全不混淆、不重複的干擾項
+      function pickDistinctDistractors(targetItem, seedIdx) {
+        const diffCat = CH_T2_DICT.filter(d => d.category !== targetItem.category);
+        const d1 = diffCat[(seedIdx * 7 + 3) % diffCat.length];
+        const diffCat2 = diffCat.filter(d => d.category !== d1.category && d.word !== d1.word);
+        const d2 = diffCat2[(seedIdx * 11 + 5) % diffCat2.length];
+        return [d1, d2];
+      }
+
+      // 1) 題目 #1–#100：看圖圈詞 (pic2word)
+      CH_T2_DICT.forEach((item, idx) => {
+        const [d1, d2] = pickDistinctDistractors(item, idx);
+        const opts = idx % 3 === 0
+          ? [item.word, d1.word, d2.word]
+          : (idx % 3 === 1 ? [d1.word, item.word, d2.word] : [d1.word, d2.word, item.word]);
+        list.push({
+          id: idx + 1,
+          mode: 'pic2word',
+          icon: item.icon,
+          word: item.word,
+          prompt: '看圖圈出正確詞語：',
+          answer: item.word,
+          options: opts
+        });
+      });
+
+      // 2) 題目 #101–#200：看詞選圖 (word2pic)
+      CH_T2_DICT.forEach((item, idx) => {
+        const [d1, d2] = pickDistinctDistractors(item, idx + 100);
+        const opts = idx % 3 === 0
+          ? [item.icon, d1.icon, d2.icon]
+          : (idx % 3 === 1 ? [d1.icon, item.icon, d2.icon] : [d1.icon, d2.icon, item.icon]);
+        list.push({
+          id: idx + 101,
+          mode: 'word2pic',
+          icon: item.icon,
+          word: item.word,
+          prompt: '看詞圈出正確圖案：',
+          answer: item.icon,
+          options: opts
+        });
+      });
+
+      // 自動一致性單元檢核：確保 200 題的圖案、答案與選項 100% 準確無重複
+      const dictByWord = new Map(CH_T2_DICT.map(d => [d.word, d.icon]));
+      list.forEach(q => {
+        const expectedIcon = dictByWord.get(q.word);
+        const uniqueOpts = new Set(q.options);
+        if (
+          expectedIcon !== q.icon ||
+          uniqueOpts.size !== 3 ||
+          !q.options.includes(q.answer)
+        ) {
+          console.error('中文 Topic 2 配對檢核異常：', q);
+        }
+      });
+
+      return list;
+    }
+
+    // --- 【中文 Topic 3】量詞、反義詞與看圖配句 (200 題) ---
+    function buildZhQuant200() {
+      const list = [];
+      // 1) K1 基礎量詞 100 題
+      const quantItems = [
+        ['個','🍎','蘋果'],['個','🍊','橙子'],['個','🍉','西瓜'],['個','🍐','梨子'],['個','🍑','桃子'],
+        ['個','⚽','足球'],['個','🎈','氣球'],['個','🎂','蛋糕'],['個','🎒','書包'],['個','🍞','麵包'],
+        ['個','⏰','時鐘'],['個','🥣','飯碗'],['個','🧸','公仔'],['個','🍋','檸檬'],['個','🥭','芒果'],
+        ['隻','🐶','小狗'],['隻','🐱','小貓'],['隻','🐰','小兔'],['隻','🐦','小鳥'],['隻','🦆','小鴨'],
+        ['隻','🐔','公雞'],['隻','🐻','小熊'],['隻','🐸','青蛙'],['隻','🐢','烏龜'],['隻','🦋','蝴蝶'],
+        ['隻','🐝','蜜蜂'],['隻','🐵','猴子'],['隻','🐘','大象'],['隻','🦁','獅子'],['隻','🐼','熊貓'],
+        ['隻','🐷','小豬'],['隻','🐮','小牛'],['隻','🐑','小羊'],['隻','🐧','企鵝'],['隻','✋','小手'],
+        ['條','🐟','小魚'],['條','🐍','小蛇'],['條','👖','長褲'],['條','🧣','圍巾'],['條','🍌','香蕉'],
+        ['條','🐛','小蟲'],['條','🎀','絲帶'],['條','🛣️','馬路'],['條','🥖','長麵包'],['條','🥕','紅蘿蔔'],
+        ['架','🚗','汽車'],['架','🚌','巴士'],['架','✈️','飛機'],['架','🚲','單車'],['架','🚕','的士'],
+        ['架','🚒','消防車'],['架','🚑','救護車'],['架','🚓','警車'],['架','🚁','直升機'],['架','🚂','火車'],
+        ['本','📖','故事書'],['本','📓','練習簿'],['本','📚','圖書'],['本','📒','筆記本'],['本','📕','課本'],
+        ['朵','🌸','小花'],['朵','☁️','白雲'],['朵','🌹','紅花'],['朵','🌻','太陽花'],['朵','🌼','黃花'],
+        ['棵','🌳','大樹'],['棵','🌲','小樹'],['棵','🌱','小草'],['棵','🌴','椰子樹'],['棵','🌾','禾苗'],
+        ['把','☂️','雨傘'],['把','✂️','剪刀'],['把','🪮','梳子'],['把','🔑','鑰匙'],['把','🧹','掃把'],
+        ['雙','👟','波鞋'],['雙','🧦','襪子'],['雙','🧤','手套'],['雙','🥢','筷子'],['雙','👀','眼睛'],
+        ['杯','🥛','牛奶'],['杯','🧃','果汁'],['杯','💧','開水'],['杯','🍵','熱茶'],['杯','🍦','雪糕杯'],
+        ['塊','🍪','餅乾'],['塊','🍰','蛋糕'],['塊','🧼','肥皂'],['塊','🧀','芝士'],['塊','🍕','薄餅'],
+        ['張','🪑','椅子'],['張','🛏️','睡床'],['張','📄','畫紙'],['張','🖼️','圖畫'],['張','💌','生日卡'],
+        ['粒','🍬','糖果'],['粒','🍇','葡萄'],['粒','⭐','星星'],['粒','🍒','櫻桃'],['粒','🍓','草莓']
+      ];
+      const allQuants = ['個','隻','條','架','本','朵','棵','把','雙','杯','塊','張','粒'];
+      quantItems.forEach((q, idx) => {
+        const ans = q[0];
+        const d1 = allQuants[(idx + 3) % allQuants.length] === ans ? allQuants[(idx + 4) % allQuants.length] : allQuants[(idx + 3) % allQuants.length];
+        const d2 = allQuants[(idx + 7) % allQuants.length] === ans || allQuants[(idx + 7) % allQuants.length] === d1 ? allQuants[(idx + 8) % allQuants.length] : allQuants[(idx + 7) % allQuants.length];
+        const opts = idx % 3 === 0 ? [ans, d1, d2] : (idx % 3 === 1 ? [d1, ans, d2] : [d1, d2, ans]);
+        list.push({ icon: q[1], template: `一 ( __ ) ${q[2]}`, answer: ans, options: opts });
+      });
+
+      // 2) K1 基礎反義詞 50 題
+      const antonyms = [
+        ['🐘','「大」的反義詞是 ( __ )','小','多','高'], ['🐜','「小」的反義詞是 ( __ )','大','少','長'],
+        ['🦒','「高」的反義詞是 ( __ )','矮','短','輕'], ['🐭','「矮」的反義詞是 ( __ )','高','長','大'],
+        ['📏','「長」的反義詞是 ( __ )','短','矮','小'], ['✏️','「短」的反義詞是 ( __ )','長','高','多'],
+        ['🍎','「多」的反義詞是 ( __ )','少','小','短'], ['🍬','「少」的反義詞是 ( __ )','多','大','長'],
+        ['⬆️','「上」的反義詞是 ( __ )','下','左','前'], ['⬇️','「下」的反義詞是 ( __ )','上','右','後'],
+        ['🚪','「開」的反義詞是 ( __ )','關','去','下'], ['🔒','「關」的反義詞是 ( __ )','開','來','上'],
+        ['🔥','「熱」的反義詞是 ( __ )','冷','光','快'], ['🧊','「冷」的反義詞是 ( __ )','熱','暗','慢'],
+        ['🐇','「快」的反義詞是 ( __ )','慢','輕','少'], ['🐢','「慢」的反義詞是 ( __ )','快','重','多'],
+        ['😊','「開心」的反義詞是 ( __ )','傷心','大聲','很長'], ['😢','「傷心」的反義詞是 ( __ )','開心','安靜','很短'],
+        ['☀️','「光」的反義詞是 ( __ )','暗','冷','小'], ['🌙','「暗」的反義詞是 ( __ )','光','熱','大'],
+        ['🎈','「輕」的反義詞是 ( __ )','重','高','快'], ['🐘','「重」的反義詞是 ( __ )','輕','矮','慢'],
+        ['⬅️','「左」的反義詞是 ( __ )','右','上','前'], ['➡️','「右」的反義詞是 ( __ )','左','下','後'],
+        ['⏩','「前」的反義詞是 ( __ )','後','左','上'], ['⏪','「後」的反義詞是 ( __ )','前','右','下'],
+        ['⬜','「白」的反義詞是 ( __ )','黑','紅','藍'], ['⬛','「黑」的反義詞是 ( __ )','白','黃','綠'],
+        ['🥛','「滿」的反義詞是 ( __ )','空','多','大'], ['🥤','「空」的反義詞是 ( __ )','滿','少','小'],
+        ['😊','「笑」的反義詞是 ( __ )','哭','跑','跳'], ['😢','「哭」的反義詞是 ( __ )','笑','走','吃'],
+        ['🏃','「來」的反義詞是 ( __ )','去','開','上'], ['🚶','「去」的反義詞是 ( __ )','來','關','下'],
+        ['🍬','「甜」的反義詞是 ( __ )','苦','冷','輕'], ['☕','「苦」的反義詞是 ( __ )','甜','熱','重'],
+        ['🐘','大象很大，螞蟻很 ( __ ) 。','小','高','長'], ['🦒','長頸鹿很高，小老鼠很 ( __ ) 。','矮','大','多'],
+        ['🚂','火車很長，鉛筆很 ( __ ) 。','短','高','重'], ['🎈','氣球很輕，石頭很 ( __ ) 。','重','快','光'],
+        ['🔥','火很熱，冰塊很 ( __ ) 。','冷','甜','暗'], ['🐇','小兔跑得快，烏龜爬得 ( __ ) 。','慢','高','輕'],
+        ['☀️','白天很光，晚上很 ( __ ) 。','暗','熱','滿'], ['🚪','進門要開門，出門要 ( __ ) 門。','關','上','大'],
+        ['😊','玩遊戲很開心，跌倒很 ( __ ) 。','傷心','很快','很長'], ['🍎','左邊蘋果多，右邊蘋果 ( __ ) 。','少','高','冷'],
+        ['⬆️','小鳥飛在樹上，小狗坐在樹 ( __ ) 。','下','左','開'], ['⬜','白雲是白的，夜晚是 ( __ ) 的。','黑','甜','慢'],
+        ['🥛','這杯水滿滿的，那杯水是 ( __ ) 的。','空','長','熱'], ['🍬','糖果甜甜的，苦瓜是 ( __ ) 的。','苦','光','快']
+      ];
+      antonyms.forEach((a, idx) => {
+        const opts = idx % 3 === 0 ? [a[2], a[3], a[4]] : (idx % 3 === 1 ? [a[3], a[2], a[4]] : [a[3], a[4], a[2]]);
+        list.push({ icon: a[0], template: a[1], answer: a[2], options: opts });
+      });
+
+      // 3) K1 簡單看圖配句／填詞 50 題
+      const sentences = [
+        ['🍎','蘋果是 ( __ ) 色的。','紅','藍','黑'], ['🍌','香蕉是 ( __ ) 色的。','黃','藍','黑'],
+        ['🌳','樹葉是 ( __ ) 色的。','綠','紅','紫'], ['☁️','白雲是 ( __ ) 色的。','白','紅','綠'],
+        ['🌊','大海是 ( __ ) 色的。','藍','黃','紅'], ['🍊','橙子是 ( __ ) 色的。','橙','藍','黑'],
+        ['🍇','葡萄是 ( __ ) 色的。','紫','黃','白'], ['🍓','草莓是 ( __ ) 色的。','紅','藍','黃'],
+        ['🐟','小魚在 ( __ ) 游泳。','水裏','樹上','床上'], ['🐦','小鳥在 ( __ ) 飛翔。','天空','海底','碗裏'],
+        ['🐶','小狗在草地 ( __ ) 。','跑步','飛翔','游泳'], ['🐱','小貓愛吃 ( __ ) 。','小魚','汽車','鉛筆'],
+        ['🐰','小兔在草地 ( __ ) 。','跳跳','游泳','飛翔'], ['🐵','猴子在樹上 ( __ ) 。','爬樹','游泳','開車'],
+        ['👦','哥哥在書房 ( __ ) 。','看書','游泳','洗澡'], ['👧','妹妹在公園玩 ( __ ) 。','滑梯','睡床','黑板'],
+        ['🛏️','晚上我在床上 ( __ ) 。','睡覺','踢球','跑步'], ['🪥','早上我會自己 ( __ ) 。','刷牙','開車','飛翔'],
+        ['🧼','吃飯前要先 ( __ ) 。','洗手','睡覺','穿鞋'], ['🍚','肚子餓了要 ( __ ) 。','吃飯','刷牙','看書'],
+        ['🥛','口渴了要喝 ( __ ) 。','牛奶','麵包','鞋子'], ['🏫','我每天開心地去 ( __ ) 。','上學','海底','太空'],
+        ['🌧️','下雨了要帶 ( __ ) 。','雨傘','足球','雪糕'], ['☀️','早晨 ( __ ) 出來了。','太陽','月亮','星星'],
+        ['🌙','晚上天空有 ( __ ) 。','月亮','太陽','彩虹'], ['🎂','生日快樂！一起吃 ( __ ) 。','蛋糕','書本','雨傘'],
+        ['🚗','爸爸開 ( __ ) 送我上學。','汽車','輪船','飛機'], ['🚌','我們排隊坐 ( __ ) 。','巴士','魚兒','大樹'],
+        ['⚽','弟弟在草地踢 ( __ ) 。','足球','蘋果','書包'], ['🎨','我喜歡用畫筆 ( __ ) 。','畫畫','吃飯','睡覺'],
+        ['🎵','大家一起開心 ( __ ) 。','唱歌','刷牙','睡覺'], ['👩','我最愛我的 ( __ ) 。','媽媽','石頭','雨傘'],
+        ['👨','我和 ( __ ) 去公園玩。','爸爸','黑板','桌子'], ['🤝','在學校要和同學 ( __ ) 。','分享','哭泣','生氣'],
+        ['🌸','春天到了， ( __ ) 開了。','花朵','雪人','月亮'], ['❄️','冬天很冷，會下 ( __ ) 。','白雪','蘋果','花朵'],
+        ['🍉','夏天吃 ( __ ) 真涼快！','西瓜','外套','圍巾'], ['🧣','天氣冷要戴 ( __ ) 。','圍巾','泳衣','短褲'],
+        ['👟','出門前要穿好 ( __ ) 。','鞋子','睡床','飯碗'], ['🎒','背起 ( __ ) 去幼稚園。','書包','汽車','大樹'],
+        ['🍎',' ( __ ) 是紅色的水果。','蘋果','香蕉','白雲'], ['🍌',' ( __ ) 是彎彎黃色的。','香蕉','西瓜','大象'],
+        ['🐘',' ( __ ) 有長長的鼻子。','大象','小鳥','小魚'], ['🦒',' ( __ ) 有長長的脖子。','長頸鹿','小貓','青蛙'],
+        ['🐸',' ( __ ) 會在荷葉上跳。','青蛙','大象','汽車'], ['🐝',' ( __ ) 勤勞地採花蜜。','蜜蜂','小魚','烏龜'],
+        ['🦋',' ( __ ) 有美麗的翅膀。','蝴蝶','小狗','大象'], ['🐢',' ( __ ) 背著硬硬的殼。','烏龜','小兔','小鳥'],
+        ['🐼',' ( __ ) 黑白毛真可愛。','熊貓','獅子','青蛙'], ['🌈','雨後天空出現 ( __ ) 。','彩虹','雪人','巴士']
+      ];
+      sentences.forEach((s, idx) => {
+        const opts = idx % 3 === 0 ? [s[2], s[3], s[4]] : (idx % 3 === 1 ? [s[3], s[2], s[4]] : [s[3], s[4], s[2]]);
+        list.push({ icon: s[0], template: s[1], answer: s[2], options: opts });
+      });
+
+      return list.slice(0, 200).map((item, idx) => ({ id: idx + 1, ...item }));
+    }
+
+    // --- 【英文 Topic 1】大小楷配對與四線格 (200 題) ---
+    function buildEnAlpha200() {
+      const list = [];
+      const alpha = [
+        ['A','a','🍎','🐜',['o','e']], ['B','b','⚽','🐻',['d','p']], ['C','c','🐱','🚗',['e','o']],
+        ['D','d','🐶','🦆',['b','q']], ['E','e','🐘','🥚',['c','a']], ['F','f','🐟','🐸',['t','l']],
+        ['G','g','🍇','🦒',['q','p']], ['H','h','🧢','🐴',['n','b']], ['I','i','🍦','🧊',['l','j']],
+        ['J','j','🧃','🍓',['i','g']], ['K','k','🪁','🔑',['h','x']], ['L','l','🦁','🍋',['i','t']],
+        ['M','m','🌙','🐒',['w','n']], ['N','n','👃','🪺',['m','u']], ['O','o','🍊','🐙',['a','c']],
+        ['P','p','🐼','🐷',['q','b']], ['Q','q','👸','👑',['p','g']], ['R','r','🌈','🐰',['n','v']],
+        ['S','s','☀️','⭐',['c','z']], ['T','t','🌳','🐢',['f','l']], ['U','u','☂️','🦄',['n','v']],
+        ['V','v','🚐','🎻',['w','u']], ['W','w','🍉','🐳',['m','v']], ['X','x','🩻','❌',['k','z']],
+        ['Y','y','🪀','🧶',['v','g']], ['Z','z','🦓','⚡',['s','n']]
+      ];
+
+      // 1) A-Z 大楷配對小楷 (26 題)
+      alpha.forEach((a, idx) => {
+        const opts = idx % 3 === 0 ? [a[1], a[4][0], a[4][1]] : (idx % 3 === 1 ? [a[4][0], a[1], a[4][1]] : [a[4][0], a[4][1], a[1]]);
+        list.push({ mode: 'u2l', prompt: a[0], label: '大配小', answer: a[1], trace: a[1], icon: a[2], options: opts });
+      });
+
+      // 2) a-z 小楷配對大楷 (26 題)
+      alpha.forEach((a, idx) => {
+        const d1 = a[4][0].toUpperCase();
+        const d2 = a[4][1].toUpperCase();
+        const opts = idx % 3 === 0 ? [a[0], d1, d2] : (idx % 3 === 1 ? [d1, a[0], d2] : [d1, d2, a[0]]);
+        list.push({ mode: 'l2u', prompt: a[1], label: '小配大', answer: a[0], trace: a[0], icon: a[3], options: opts });
+      });
+
+      // 3) 四線格大楷認讀與描寫 (26 × 2 = 52 題)
+      alpha.forEach(a => {
+        const d1 = a[4][0].toUpperCase();
+        const d2 = a[4][1].toUpperCase();
+        list.push({ mode: 'trace', prompt: a[0], label: '寫大楷', answer: a[0], trace: a[0], icon: a[2], options: [a[0], d1, d2] });
+        list.push({ mode: 'trace', prompt: a[0], label: '寫大楷', answer: a[0], trace: a[0], icon: a[3], options: [d1, a[0], d2] });
+      });
+
+      // 4) 四線格小楷認讀與描寫 (26 × 2 = 52 題)
+      alpha.forEach(a => {
+        list.push({ mode: 'trace', prompt: a[1], label: '寫小楷', answer: a[1], trace: a[1], icon: a[2], options: [a[1], a[4][0], a[4][1]] });
+        list.push({ mode: 'trace', prompt: a[1], label: '寫小楷', answer: a[1], trace: a[1], icon: a[3], options: [a[4][0], a[1], a[4][1]] });
+      });
+
+      // 5) 易混淆字母辨識 (44 題)
+      const confusing = [
+        ['b','b',['b','d','p'],'⚽'], ['d','d',['b','d','q'],'🐶'], ['p','p',['p','q','b'],'🐷'], ['q','q',['p','q','g'],'👸'],
+        ['m','m',['m','n','w'],'🌙'], ['n','n',['m','n','u'],'👃'], ['u','u',['u','n','v'],'☂️'], ['v','v',['v','w','u'],'🚐'],
+        ['w','w',['w','m','v'],'🍉'], ['M','M',['M','W','N'],'🐒'], ['W','W',['W','M','V'],'🐳'], ['N','N',['N','M','H'],'🪺'],
+        ['B','B',['B','D','P'],'🐻'], ['D','D',['D','B','O'],'🦆'], ['P','P',['P','B','R'],'🐼'], ['Q','Q',['Q','O','G'],'👑'],
+        ['C','C',['C','G','O'],'🐱'], ['G','G',['G','C','Q'],'🍇'], ['O','O',['O','Q','C'],'🍊'], ['E','E',['E','F','L'],'🐘'],
+        ['F','F',['F','E','T'],'🐟'], ['I','I',['I','L','T'],'🍦'], ['L','L',['L','I','T'],'🦁'], ['i','i',['i','l','j'],'🧊'],
+        ['l','l',['l','i','t'],'🍋'], ['j','j',['j','i','g'],'🧃'], ['f','f',['f','t','l'],'🐸'], ['t','t',['t','f','l'],'🌳'],
+        ['c','c',['c','e','o'],'🚗'], ['e','e',['e','c','a'],'🥚'], ['a','a',['a','o','e'],'🍎'], ['o','o',['o','a','c'],'🐙'],
+        ['h','h',['h','n','b'],'🧢'], ['r','r',['r','n','v'],'🌈'], ['s','s',['s','z','c'],'☀️'], ['z','z',['z','s','n'],'🦓'],
+        ['S','S',['S','Z','C'],'⭐'], ['Z','Z',['Z','S','N'],'⚡'], ['K','K',['K','H','X'],'🪁'], ['X','X',['X','K','Y'],'❌'],
+        ['Y','Y',['Y','V','X'],'🪀'], ['V','V',['V','U','W'],'🎻'], ['U','U',['U','V','O'],'🦄'], ['H','H',['H','N','K'],'🐴']
+      ];
+      confusing.forEach((c, idx) => {
+        const opts = idx % 3 === 0 ? [c[2][0], c[2][1], c[2][2]] : (idx % 3 === 1 ? [c[2][1], c[2][0], c[2][2]] : [c[2][1], c[2][2], c[2][0]]);
+        list.push({ mode: 'confuse', prompt: c[0], label: '找相同', answer: c[1], trace: c[1], icon: c[3], options: opts });
+      });
+
+      return list.slice(0, 200).map((item, idx) => ({ id: idx + 1, ...item }));
+    }
+
+    // --- 【英文 Topic 2】Phonics 首音與簡單 CVC (200 題，嚴格 K1) ---
+    function buildEnPhonics200() {
+      const list = [];
+      const begGroups = [
+        ['a',['b','c'],[['Apple','🍎'],['Ant','🐜'],['Alligator','🐊'],['Axe','🪓'],['Astronaut','🧑‍🚀']]],
+        ['b',['d','p'],[['Ball','⚽'],['Bear','🐻'],['Bee','🐝'],['Bus','🚌'],['Banana','🍌']]],
+        ['c',['s','m'],[['Cat','🐱'],['Car','🚗'],['Cake','🎂'],['Cup','🥤'],['Cow','🐮']]],
+        ['d',['b','t'],[['Dog','🐶'],['Duck','🦆'],['Drum','🥁'],['Door','🚪'],['Dolphin','🐬']]],
+        ['e',['a','i'],[['Elephant','🐘'],['Egg','🥚'],['Elbow','💪'],['Envelope','✉️'],['Earth','🌍']]],
+        ['f',['v','h'],[['Fish','🐟'],['Frog','🐸'],['Flower','🌸'],['Fan','🪭'],['Fox','🦊']]],
+        ['g',['c','j'],[['Grapes','🍇'],['Girl','👧'],['Goat','🐐'],['Gift','🎁'],['Guitar','🎸']]],
+        ['h',['n','m'],[['Hat','🧢'],['House','🏠'],['Horse','🐴'],['Hand','✋'],['Heart','❤️']]],
+        ['i',['e','o'],[['Igloo','🧊'],['Insect','🐛'],['Ice cream','🍦'],['Ink','🖋️'],['Island','🏝️']]],
+        ['j',['g','y'],[['Juice','🧃'],['Jam','🍓'],['Jet','✈️'],['Jellyfish','🪼'],['Jacket','🧥']]],
+        ['k',['t','h'],[['Kite','🪁'],['Key','🔑'],['King','🤴'],['Kangaroo','🦘'],['Kiwi','🥝']]],
+        ['l',['r','i'],[['Lion','🦁'],['Lemon','🍋'],['Leaf','🍃'],['Lamp','💡'],['Ladybug','🐞']]],
+        ['m',['n','w'],[['Moon','🌙'],['Monkey','🐒'],['Milk','🥛'],['Mouse','🐭'],['Mango','🥭']]],
+        ['n',['m','u'],[['Nose','👃'],['Nest','🪺'],['Net','🥅'],['Nut','🥜'],['Nine','9️⃣']]],
+        ['o',['a','u'],[['Orange','🍊'],['Octopus','🐙'],['Owl','🦉'],['Onion','🧅'],['Ostrich','🦤']]],
+        ['p',['b','q'],[['Pig','🐷'],['Panda','🐼'],['Pen','🖊️'],['Pizza','🍕'],['Pear','🍐']]],
+        ['q',['p','k'],[['Queen','👸'],['Quilt','🛏️'],['Question','❓'],['Quiet','🤫'],['Quail','🐦']]],
+        ['r',['l','n'],[['Rainbow','🌈'],['Rabbit','🐰'],['Robot','🤖'],['Ring','💍'],['Rocket','🚀']]],
+        ['s',['c','z'],[['Sun','☀️'],['Star','⭐'],['Snake','🐍'],['Sock','🧦'],['Strawberry','🍓']]],
+        ['t',['d','f'],[['Tree','🌳'],['Tiger','🐯'],['Turtle','🐢'],['Train','🚂'],['Tomato','🍅']]],
+        ['u',['a','o'],[['Umbrella','☂️'],['Up','⬆️'],['Unicorn','🦄'],['Under','⬇️'],['Uniform','👕']]],
+        ['v',['w','f'],[['Van','🚐'],['Violin','🎻'],['Vase','🏺'],['Vest','🦺'],['Volcano','🌋']]],
+        ['w',['m','v'],[['Watermelon','🍉'],['Whale','🐳'],['Watch','⌚'],['Window','🪟'],['Worm','🪱']]],
+        ['x',['s','z'],[['X-ray','🩻'],['Xylophone','🎵'],['X-mark','❌'],['Fox (end x)','🦊'],['Box (end x)','📦']]],
+        ['y',['j','v'],[['Yo-yo','🪀'],['Yellow','🟡'],['Yarn','🧶'],['Yogurt','🥛'],['Yacht','⛵']]],
+        ['z',['s','c'],[['Zebra','🦓'],['Zipper','🤐'],['Zero','0️⃣'],['Zoo','🦁'],['Zigzag','⚡']]]
+      ];
+      begGroups.forEach((g, gIdx) => {
+        const ans = g[0], d1 = g[1][0], d2 = g[1][1];
+        g[2].forEach((w, wIdx) => {
+          const opts = (gIdx + wIdx) % 3 === 0 ? [ans, d1, d2] : ((gIdx + wIdx) % 3 === 1 ? [d1, ans, d2] : [d1, d2, ans]);
+          list.push({ mode: 'beg', word: w[0], icon: w[1], answer: ans, options: opts });
+        });
+      });
+
+      const cvcWords = [
+        ['cat','🐱','hat','bat'], ['hat','🎩','cat','mat'], ['bat','🦇','bag','bed'], ['mat','🧘','man','map'],
+        ['rat','🐭','cat','red'], ['bag','👜','bug','big'], ['fan','🪭','fun','fin'], ['van','🚐','fan','man'],
+        ['pan','🍳','pen','pin'], ['man','👨','map','mat'], ['can','🥫','cat','cap'], ['cap','🧢','cup','cat'],
+        ['map','🗺️','man','mat'], ['tap','🚰','top','tub'], ['jam','🍓','jar','jet'], ['ham','🍖','hat','hen'],
+        ['dog','🐶','log','dig'], ['log','🪵','dog','leg'], ['box','📦','fox','boy'], ['fox','🦊','box','fix'],
+        ['pot','🍲','pat','pet'], ['hot','🔥','hat','hit'], ['top','🪀','tap','tub'], ['mop','🧹','map','mat'],
+        ['hop','🐰','hot','hat'], ['pop','🍿','pot','pup'], ['cot','🛏️','cat','cut'], ['dot','🔴','dog','dig'],
+        ['pig','🐷','big','pin'], ['big','🐘','pig','bag'], ['dig','⛏️','dog','pig'], ['bin','🗑️','pin','bun'],
+        ['pin','📌','pen','pan'], ['fin','🦈','fan','fun'], ['lip','👄','lid','log'], ['zip','🤐','zap','zoo'],
+        ['six','6️⃣','sit','sun'], ['sit','🪑','six','set'], ['kid','🧒','kit','cat'], ['lid','🍲','lip','log'],
+        ['sun','☀️','run','fun'], ['run','🏃','sun','rug'], ['bun','🍔','bug','bus'], ['bus','🚌','bug','bun'],
+        ['cup','🥤','cap','cut'], ['pup','🐶','cup','pop'], ['bug','🐞','bag','big'], ['mug','☕','bug','rug'],
+        ['rug','🧶','run','bug'], ['hug','🤗','hut','hot'], ['nut','🥜','net','not'], ['hut','🏠','hat','hot'],
+        ['cut','✂️','cat','cup'], ['tub','🛁','tap','top'], ['mud','🟤','mug','mad'], ['gum','🍬','gun','gem'],
+        ['bed','🛏️','bad','red'], ['red','🔴','bed','rod'], ['web','🕸️','wet','win'], ['net','🥅','nut','pet'],
+        ['pet','🐶','pen','pot'], ['jet','✈️','jam','wet'], ['wet','💧','web','win'], ['hen','🐔','pen','ten'],
+        ['pen','🖊️','pan','pet'], ['ten','🔟','hen','men'], ['men','👨‍👨','man','map'], ['leg','🦵','log','lip'],
+        ['peg','📌','pig','pen'], ['egg','🥚','end','elf']
+      ];
+      cvcWords.forEach((c, idx) => {
+        const opts = idx % 3 === 0 ? [c[0], c[2], c[3]] : (idx % 3 === 1 ? [c[2], c[0], c[3]] : [c[2], c[3], c[0]]);
+        list.push({ mode: 'cvc', word: c[0], icon: c[1], answer: c[0], options: opts });
+      });
+
+      return list.slice(0, 200).map((item, idx) => ({ id: idx + 1, ...item }));
+    }
+
+    // --- 【英文 Topic 3】Sight Words 與 K1 基礎句型 (200 題) ---
+    function buildEnSight200() {
+      const list = [];
+      const sightItems = [
+        ['🍎','This is a ____ .','apple','ball','car'], ['⚽','This is a ____ .','ball','cat','dog'],
+        ['🐱','This is a ____ .','cat','fish','book'], ['🐶','This is a ____ .','dog','bird','sun'],
+        ['📖','This is a ____ .','book','cake','hat'], ['🚗','This is a ____ .','car','tree','cup'],
+        ['🚌','This is a ____ .','bus','bed','pen'], ['🧢','This is a ____ .','hat','pig','box'],
+        ['🌳','This is a ____ .','tree','star','moon'], ['🌸','This is a ____ .','flower','banana','duck'],
+        ['🍎','It is a ____ apple.','red','blue','green'], ['🍌','It is a ____ banana.','yellow','blue','red'],
+        ['🐸','It is a ____ frog.','green','red','yellow'], ['🐳','It is a ____ whale.','blue','red','yellow'],
+        ['🍊','It is an ____ orange.','orange','blue','green'], ['🍇','They are ____ grapes.','purple','yellow','red'],
+        ['🍓','It is a ____ strawberry.','red','blue','green'], ['☀️','It is a ____ sun.','yellow','blue','green'],
+        ['🌳','It is a ____ tree.','green','red','blue'], ['☁️','It is a ____ cloud.','white','black','red'],
+        ['🍦','I ____ ice cream.','like','see','big'], ['🎂','I ____ cake.','like','red','the'],
+        ['🍎','I ____ apples.','like','big','my'], ['🥛','I ____ milk.','like','can','in'],
+        ['🍕','I ____ pizza.','like','on','up'], ['🐱','I ____ cats.','like','the','go'],
+        ['🐶','I ____ dogs.','like','my','big'], ['⚽','I ____ football.','like','in','red'],
+        ['🐟','I can ____ a fish.','see','big','red'], ['🐦','I can ____ a bird.','see','my','the'],
+        ['🌈','I can ____ a rainbow.','see','like','in'], ['🌙','I can ____ the moon.','see','big','on'],
+        ['⭐','I can ____ a star.','see','red','up'], ['🐼','I can ____ a panda.','see','my','go'],
+        ['🐘','I can ____ an elephant.','see','red','in'], ['🦋','I can ____ a butterfly.','see','big','on'],
+        ['🐘','The elephant is ____ .','big','small','red'], ['🐜','The ant is ____ .','small','big','blue'],
+        ['🐳','The whale is ____ .','big','small','green'], ['🐭','The mouse is ____ .','small','big','yellow'],
+        ['🚌','The bus is ____ .','big','small','red'], ['🐝','The bee is ____ .','small','big','blue'],
+        ['🐻','The bear is ____ .','big','small','green'], ['🐞','The ladybug is ____ .','small','big','blue'],
+        ['☀️','Look at ____ sun.','the','my','go'], ['🌙','Look at ____ moon.','the','can','up'],
+        ['🌈','Look at ____ rainbow.','the','big','in'], ['🐶','Look at ____ dog.','the','red','see'],
+        ['🎒','This is ____ bag.','my','see','go'], ['🧢','This is ____ hat.','my','big','can'],
+        ['📖','This is ____ book.','my','red','in'], ['🧸','This is ____ bear.','my','see','up'],
+        ['🐸','I ____ jump.','can','the','my'], ['🐦','I ____ sing.','can','big','red'],
+        ['🏃','I ____ run.','can','my','the'], ['🐟','I ____ swim.','can','red','in'],
+        ['🎨','I ____ draw.','can','the','big'], ['📖','I ____ read.','can','my','on'],
+        ['🐶','____ can see a dog.','I','The','Big'], ['🐱','____ like cute cats.','I','Red','Can'],
+        ['🍦','____ like ice cream.','I','See','The'], ['⭐','____ can see stars.','I','Big','My'],
+        ['🚗','____ is a red car.','It','Can','See'], ['🌸','____ is a pink flower.','It','My','Like'],
+        ['🍌','____ is a yellow banana.','It','Can','See'], ['🎂','____ is a big cake.','It','Like','My'],
+        ['🏫','We ____ to school.','go','red','big'], ['🏞️','Let us ____ to the park.','go','my','the'],
+        ['⚽','We ____ together.','play','red','big'], ['🛝','I ____ on the slide.','play','the','my'],
+        ['🎈','Look ____ the balloon!','at','go','big'], ['🦋','Look ____ the butterfly!','at','my','red'],
+        ['⬆️','Look ____ at the sky.','up','big','red'], ['⬇️','Sit ____, please.','down','red','big'],
+        ['👋','Come ____, please!','here','red','big'], ['🙏','Thank ____ !','you','big','red'],
+        ['😊','I love ____ mom.','my','can','see'], ['👨','I love ____ dad.','my','big','the'],
+        ['🍎','Give ____ an apple.','me','big','red'], ['🥛','Give ____ some milk.','me','the','can']
+      ];
+      sightItems.forEach((s, idx) => {
+        const opts = idx % 3 === 0 ? [s[2], s[3], s[4]] : (idx % 3 === 1 ? [s[3], s[2], s[4]] : [s[3], s[4], s[2]]);
+        list.push({ icon: s[0], sentence: s[1], answer: s[2], options: opts });
+      });
+
+      const preps = [
+        // 格式：[容器/參照物圖示, 目標物件圖示, 英文例句與中文提示, 正確方位詞]
+        ['📦','🐱','The cat is ____ the box. (在盒子裡)','in'], ['📦','🐶','The dog is ____ the box. (在盒子裡)','in'],
+        ['🎒','📖','The book is ____ the bag. (在書包裡)','in'], ['🎒','✏️','The pencil is ____ the bag. (在書包裡)','in'],
+        ['🌊','🐟','The fish is ____ the water. (在水裡)','in'], ['🥣','🍎','The apple is ____ the bowl. (在碗裡)','in'],
+        ['🥤','🥛','The milk is ____ the cup. (在杯裡)','in'], ['🏠','🐻','The bear is ____ the house. (在屋裡)','in'],
+        ['🚗','👦','The boy is ____ the car. (在車裡)','in'], ['🛁','🦆','The duck is ____ the tub. (在浴缸裡)','in'],
+        ['🛏️','👧','The girl is ____ the bed. (在床上)','on'], ['🪑','🐱','The cat is ____ the chair. (在椅子上)','on'],
+        ['🪑','🐶','The dog is ____ the chair. (在椅子上)','on'], ['🌳','🐦','The bird is ____ the tree. (在樹上)','on'],
+        ['🍃','🐸','The frog is ____ the leaf. (在葉上)','on'], ['🌸','🐝','The bee is ____ the flower. (在花上)','on'],
+        ['📦','⚽','The ball is ____ the box. (在盒子上)','on'], ['📖','🍎','The apple is ____ the book. (在書上)','on'],
+        ['👦','🧢','The hat is ____ his head. (在頭上)','on'], ['🎂','🕯️','The candle is ____ the cake. (在蛋糕上)','on'],
+        ['🪑','⚽','The ball is ____ the chair. (在椅子下)','under'], ['🛏️','👟','The shoes are ____ the bed. (在床下)','under'],
+        ['🌳','🐶','The dog is ____ the tree. (在樹下)','under'], ['☂️','👧','The girl is ____ the umbrella. (在傘下)','under'],
+        ['🪑','🐱','The cat is ____ the chair. (在椅子下)','under'], ['🛏️','🧸','The bear is ____ the bed. (在床下)','under'],
+        ['🌳','🐮','The cow is ____ the tree. (在樹下)','under'], ['☂️','👦','The boy is ____ the umbrella. (在傘下)','under'],
+        ['🪑','🎒','The bag is ____ the chair. (在椅子下)','under'], ['🌳','🐰','The rabbit is ____ the tree. (在樹下)','under'],
+        ['📦','🧸','The teddy is ____ the box. (在盒子裡)','in'], ['🎒','🍎','The apple is ____ the bag. (在書包裡)','in'],
+        ['🌊','🐢','The turtle is ____ the water. (在水裡)','in'], ['🥣','🍌','The banana is ____ the bowl. (在碗裡)','in'],
+        ['🪑','🧸','The teddy is ____ the chair. (在椅子上)','on'], ['🌳','🐒','The monkey is ____ the tree. (在樹上)','on'],
+        ['📦','📖','The book is ____ the box. (在盒子上)','on'], ['🪑','🍎','The apple is ____ the chair. (在椅子上)','on'],
+        ['🛏️','🐱','The cat is ____ the bed. (在床下)','under'], ['🌳','🐑','The sheep is ____ the tree. (在樹下)','under']
+      ];
+      preps.forEach((p, idx) => {
+        const opts = idx % 3 === 0 ? ['in','on','under'] : (idx % 3 === 1 ? ['on','under','in'] : ['under','in','on']);
+        list.push({ mode: 'prep', containerIcon: p[0], itemIcon: p[1], icon: p[0] + p[1], sentence: p[2], answer: p[3], options: opts });
+      });
+
+      const plurals = [
+        ['🍎','one ____','apple','apples'], ['🍎🍎','two ____','apples','apple'],
+        ['🍌','one ____','banana','bananas'], ['🍌🍌🍌','three ____','bananas','banana'],
+        ['🐱','one ____','cat','cats'], ['🐱🐱','two ____','cats','cat'],
+        ['🐶','one ____','dog','dogs'], ['🐶🐶🐶','three ____','dogs','dog'],
+        ['🚗','one ____','car','cars'], ['🚗🚗','two ____','cars','car'],
+        ['📖','one ____','book','books'], ['📖📖📖','three ____','books','book'],
+        ['⭐','one ____','star','stars'], ['⭐⭐⭐⭐','four ____','stars','star'],
+        ['🎈','one ____','balloon','balloons'], ['🎈🎈','two ____','balloons','balloon'],
+        ['🌸','one ____','flower','flowers'], ['🌸🌸🌸','three ____','flowers','flower'],
+        ['🐦','one ____','bird','birds'], ['🐦🐦','two ____','birds','bird'],
+        ['🦆','one ____','duck','ducks'], ['🦆🦆🦆','three ____','ducks','duck'],
+        ['🐷','one ____','pig','pigs'], ['🐷🐷','two ____','pigs','pig'],
+        ['⚽','one ____','ball','balls'], ['⚽⚽⚽','three ____','balls','ball'],
+        ['🧢','one ____','hat','hats'], ['🧢🧢','two ____','hats','hat'],
+        ['✏️','one ____','pencil','pencils'], ['✏️✏️✏️','three ____','pencils','pencil'],
+        ['🌳','one ____','tree','trees'], ['🌳🌳','two ____','trees','tree'],
+        ['🎂','one ____','cake','cakes'], ['🎂🎂','two ____','cakes','cake'],
+        ['🍪','one ____','cookie','cookies'], ['🍪🍪🍪','three ____','cookies','cookie'],
+        ['👟','one ____','shoe','shoes'], ['👟👟','two ____','shoes','shoe'],
+        ['🍐','one ____','pear','pears'], ['🍐🍐','two ____','pears','pear']
+      ];
+      plurals.forEach((p, idx) => {
+        const opts = idx % 2 === 0 ? [p[2], p[3]] : [p[3], p[2]];
+        list.push({ icon: p[0], sentence: `Count: ${p[1]}`, answer: p[2], options: opts });
+      });
+
+      const k1VocabEn = [
+        ['😊','I feel ____ !','happy','sad','angry'], ['😢','I feel ____ .','sad','happy','tired'],
+        ['😠','He is ____ .','angry','happy','sad'], ['😴','I am ____ .','tired','happy','angry'],
+        ['😱','She is ____ .','scared','happy','tired'], ['👀','These are my ____ .','eyes','ears','nose'],
+        ['👂','These are my ____ .','ears','eyes','mouth'], ['👃','This is my ____ .','nose','hand','foot'],
+        ['👄','This is my ____ .','mouth','ear','eye'], ['✋','This is my ____ .','hand','foot','nose'],
+        ['🦶','This is my ____ .','foot','hand','mouth'], ['🦷','These are my ____ .','teeth','eyes','ears'],
+        ['🔴','What color? ____','red','blue','green'], ['🔵','What color? ____','blue','red','yellow'],
+        ['🟡','What color? ____','yellow','green','blue'], ['🟢','What color? ____','green','red','yellow'],
+        ['🟠','What color? ____','orange','purple','blue'], ['🟣','What color? ____','purple','orange','green'],
+        ['🩷','What color? ____','pink','black','white'], ['⚫','What color? ____','black','white','pink'],
+        ['⚪','What color? ____','white','black','red'], ['🟤','What color? ____','brown','blue','pink'],
+        ['☀️','The weather is ____ .','sunny','rainy','snowy'], ['🌧️','The weather is ____ .','rainy','sunny','windy'],
+        ['☁️','The weather is ____ .','cloudy','sunny','snowy'], ['❄️','The weather is ____ .','snowy','sunny','rainy'],
+        ['🌬️','The weather is ____ .','windy','sunny','snowy'], ['🔥','The fire is ____ .','hot','cold','sad'],
+        ['🧊','The ice is ____ .','cold','hot','happy'], ['👨','This is my ____ .','dad','mom','sister'],
+        ['👩','This is my ____ .','mom','dad','brother'], ['👦','This is my ____ .','brother','sister','mom'],
+        ['👧','This is my ____ .','sister','brother','dad'], ['👶','This is a ____ .','baby','dad','mom'],
+        ['👕','I wear a ____ .','shirt','shoe','hat'], ['👟','I wear ____ .','shoes','hats','coats'],
+        ['🧢','I wear a ____ .','hat','shoe','sock'], ['🧦','I wear ____ .','socks','hats','bags'],
+        ['🍞','I eat ____ .','bread','milk','water'], ['🥛','I drink ____ .','milk','bread','cake']
+      ];
+      k1VocabEn.forEach((v, idx) => {
+        const opts = idx % 3 === 0 ? [v[2], v[3], v[4]] : (idx % 3 === 1 ? [v[3], v[2], v[4]] : [v[3], v[4], v[2]]);
+        list.push({ icon: v[0], sentence: v[1], answer: v[2], options: opts });
+      });
+
+      return list.slice(0, 200).map((item, idx) => ({ id: idx + 1, ...item }));
+    }
+
+    // --- 【數學 Topic 1】1–20 點數、數感與比較 (200 題) ---
+    function buildMathCount200() {
+      const list = [];
+      const icons10 = ['🍎','⭐','🐟','🌸','🚗','🐶','🍌','⚽','🍦','🍓'];
+      const icons20 = ['🎈','🦋','🍪','🍬','🍊','🐤','🍇','🐢','❤️','🍉'];
+
+      // 1) 1–10 點數 (50 題)
+      for (let round = 0; round < 5; round++) {
+        for (let n = 1; n <= 10; n++) {
+          const icon = icons10[(n + round * 2) % icons10.length];
+          const opts = n === 1 ? [1, 2, 3] : (n === 10 ? [8, 9, 10] : [n - 1, n, n + 1]);
+          list.push({ mode: 'count', icon, count: n, options: opts });
+        }
+      }
+
+      // 2) 11–20 點數 (30 題)
+      for (let round = 0; round < 3; round++) {
+        for (let n = 11; n <= 20; n++) {
+          const icon = icons20[(n + round * 3) % icons20.length];
+          const opts = n === 20 ? [18, 19, 20] : [n - 1, n, n + 1];
+          list.push({ mode: 'count', icon, count: n, options: opts });
+        }
+      }
+
+      // 3) 比多、比少、一樣多 (50 題)
+      const cmpPairs = [
+        [5,3],[2,6],[4,7],[8,4],[6,4],[3,5],[3,6],[7,5],[9,6],[5,8],
+        [4,7],[6,3],[8,5],[2,5],[7,9],[9,6],[5,2],[4,8],[3,6],[8,5],
+        [1,4],[6,2],[3,8],[7,4],[9,5],[2,7],[5,9],[8,3],[4,6],[6,9],
+        [3,4],[5,6],[7,8],[9,10],[4,2],[7,3],[8,6],[9,7],[10,6],[5,1],
+        [3,3],[4,4],[5,5],[6,6],[7,7],[2,2],[8,8],[5,4],[6,7],[4,4]
+      ];
+      cmpPairs.forEach((p, idx) => {
+        const iconA = icons10[idx % icons10.length];
+        const iconB = icons20[idx % icons20.length];
+        if (p[0] === p[1]) {
+          list.push({ mode: 'same', iconA, countA: p[0], iconB, countB: p[1], answer: '一樣多', options: ['一樣多', '左邊多', '右邊多'] });
+        } else {
+          const ask = idx % 2 === 0 ? 'more' : 'less';
+          const answer = ask === 'more' ? (p[0] > p[1] ? 'A' : 'B') : (p[0] < p[1] ? 'A' : 'B');
+          list.push({ mode: 'compare', ask, iconA, countA: p[0], iconB, countB: p[1], answer });
+        }
+      });
+
+      // 4) 5 以內與 10 以內補數 (40 題)
+      const comps = [
+        [5,1],[5,2],[5,3],[5,4],[5,1],[5,2],[5,3],[5,4],[5,2],[5,3],
+        [10,9],[10,8],[10,7],[10,6],[10,5],[10,4],[10,3],[10,2],[10,1],[10,8],
+        [10,7],[10,6],[10,5],[10,4],[10,3],[10,2],[10,9],[10,5],[10,6],[10,7],
+        [6,2],[6,3],[6,4],[7,3],[7,4],[7,5],[8,3],[8,5],[9,4],[9,6]
+      ];
+      comps.forEach((c, idx) => {
+        const target = c[0], have = c[1], ans = target - have;
+        const opts = ans === 1 ? [1, 2, 3] : [ans - 1, ans, ans + 1];
+        list.push({ mode: 'comp', icon: icons10[idx % icons10.length], target, have, answer: ans, options: opts });
+      });
+
+      // 5) 1–10 順數與倒數填 1 個空缺數字 (30 題)
+      const seqs = [
+        ['順數：',[1,2,'?',4],3], ['順數：',[2,3,'?',5],4], ['順數：',[3,4,5,'?'],6], ['順數：',[4,'?',6,7],5],
+        ['順數：',[5,6,'?',8],7], ['順數：',[6,7,8,'?'],9], ['順數：',[7,8,9,'?'],10], ['順數：',['?',2,3,4],1],
+        ['順數：',[1,'?',3,4],2], ['順數：',[3,'?',5,6],4], ['順數：',[6,'?',8,9],7], ['順數：',[7,'?',9,10],8],
+        ['順數：',[2,3,4,'?'],5], ['順數：',[4,5,6,'?'],7], ['順數：',[5,6,7,'?'],8],
+        ['倒數：',[5,4,'?',2],3], ['倒數：',[6,5,4,'?'],3], ['倒數：',[7,'?',5,4],6], ['倒數：',[8,7,'?',5],6],
+        ['倒數：',[9,8,7,'?'],6], ['倒數：',[10,'?',8,7],9], ['倒數：',[10,9,'?',7],8], ['倒數：',[4,3,'?',1],2],
+        ['倒數：',[8,'?',6,5],7], ['倒數：',[9,'?',7,6],8], ['倒數：',[5,'?',3,2],4], ['倒數：',[6,'?',4,3],5],
+        ['倒數：',[7,6,'?',4],5], ['倒數：',[9,8,'?',6],7], ['倒數：',[10,9,8,'?'],7]
+      ];
+      seqs.forEach(s => {
+        const ans = s[2];
+        const opts = ans === 1 ? [1, 2, 3] : (ans === 10 ? [8, 9, 10] : [ans - 1, ans, ans + 1]);
+        list.push({ mode: 'numseq', label: s[0], seq: s[1], answer: ans, options: opts });
+      });
+
+      return list.slice(0, 200).map((item, idx) => ({ id: idx + 1, ...item }));
+    }
+
+    // --- 【數學 Topic 2】10 以內看圖加減與分合 (200 題) ---
+    function buildMathOps200() {
+      const list = [];
+      const icons = ['🍎','⭐','🐟','🌸','🍓','🚗','🍌','⚽','🎈','🐶','🍦','🍪','🦋','🍊','🍬','🐤','🍉','❤️'];
+
+      // 1) 10 以內看圖加法 (70 題)
+      const addPairs = [];
+      for (let sum = 2; sum <= 10; sum++) {
+        for (let a = 1; a < sum; a++) addPairs.push([a, sum - a]);
+      }
+      for (let i = 0; i < 70; i++) {
+        const pair = addPairs[i % addPairs.length];
+        const ans = pair[0] + pair[1];
+        const opts = ans === 2 ? [1, 2, 3] : (ans === 10 ? [8, 9, 10] : [ans - 1, ans, ans + 1]);
+        list.push({ mode: 'add', icon: icons[i % icons.length], a: pair[0], b: pair[1], answer: ans, options: opts });
+      }
+
+      // 2) 10 以內看圖減法 (70 題)
+      const subPairs = [];
+      for (let total = 2; total <= 10; total++) {
+        for (let minus = 1; minus < total; minus++) subPairs.push([total, minus]);
+      }
+      for (let i = 0; i < 70; i++) {
+        const pair = subPairs[i % subPairs.length];
+        const ans = pair[0] - pair[1];
+        const opts = ans === 1 ? [1, 2, 3] : [ans - 1, ans, ans + 1];
+        list.push({ mode: 'sub', icon: icons[(i + 5) % icons.length], total: pair[0], minus: pair[1], answer: ans, options: opts });
+      }
+
+      // 3) 5 以內與 10 以內數的分合 Number Bonds (60 題)
+      const bondPairs = [];
+      for (let whole = 3; whole <= 10; whole++) {
+        for (let partA = 1; partA < whole; partA++) bondPairs.push([whole, partA]);
+      }
+      for (let i = 0; i < 60; i++) {
+        const pair = bondPairs[i % bondPairs.length];
+        const ans = pair[0] - pair[1];
+        const opts = ans === 1 ? [1, 2, 3] : [ans - 1, ans, ans + 1];
+        list.push({ mode: 'bond', whole: pair[0], partA: pair[1], answer: ans, options: opts });
+      }
+
+      return list.slice(0, 200).map((item, idx) => ({ id: idx + 1, ...item }));
+    }
+
+    // --- 【數學 Topic 3】規律、形狀與空間邏輯 (200 題) ---
+    function buildMathLogic200() {
+      const list = [];
+      const shapeKeys = ['circle','square','rectangle','triangle','star','heart','oval','diamond'];
+      const emojiPool = ['🍎','🍌','⭐','🌙','🐶','🐱','🌸','🌳','🚗','⚽','🐟','🍦','🍓','🍊','🦋','🐝','🎈','🎁','🐢','🐰','🍪','🎂'];
+
+      // 1) 規律排序 (70 題)
+      for (let i = 0; i < 20; i++) {
+        const A = i < 8 ? shapeKeys[i % 8] : emojiPool[(i * 2) % emojiPool.length];
+        const B = i < 8 ? shapeKeys[(i + 1) % 8] : emojiPool[(i * 2 + 1) % emojiPool.length];
+        const C = i < 8 ? shapeKeys[(i + 2) % 8] : emojiPool[(i * 2 + 2) % emojiPool.length];
+        list.push({ mode: 'pattern', seq: [A, B, A, B], answer: A, options: [A, B, C] });
+      }
+      for (let i = 0; i < 18; i++) {
+        const A = i < 8 ? shapeKeys[(i + 2) % 8] : emojiPool[(i * 2 + 3) % emojiPool.length];
+        const B = i < 8 ? shapeKeys[(i + 4) % 8] : emojiPool[(i * 2 + 4) % emojiPool.length];
+        const C = i < 8 ? shapeKeys[(i + 6) % 8] : emojiPool[(i * 2 + 5) % emojiPool.length];
+        list.push({ mode: 'pattern', seq: [A, A, B, A, A], answer: B, options: [A, B, C] });
+      }
+      for (let i = 0; i < 16; i++) {
+        const A = i < 8 ? shapeKeys[i % 8] : emojiPool[(i * 3) % emojiPool.length];
+        const B = i < 8 ? shapeKeys[(i + 1) % 8] : emojiPool[(i * 3 + 1) % emojiPool.length];
+        const C = i < 8 ? shapeKeys[(i + 2) % 8] : emojiPool[(i * 3 + 2) % emojiPool.length];
+        list.push({ mode: 'pattern', seq: [A, B, C, A, B], answer: C, options: [A, B, C] });
+      }
+      for (let i = 0; i < 16; i++) {
+        const A = i < 8 ? shapeKeys[(i + 1) % 8] : emojiPool[(i * 2 + 1) % emojiPool.length];
+        const B = i < 8 ? shapeKeys[(i + 3) % 8] : emojiPool[(i * 2 + 2) % emojiPool.length];
+        const C = i < 8 ? shapeKeys[(i + 5) % 8] : emojiPool[(i * 2 + 3) % emojiPool.length];
+        list.push({ mode: 'pattern', seq: [A, A, B, B, A], answer: A, options: [A, B, C] });
+      }
+
+      // 2) 8 種平面幾何圖形辨識與生活物件配對 (50 題)
+      const shapeData = [
+        ['circle','圓形','Circle',['正方形','三角形'],['Square','Star']],
+        ['square','正方形','Square',['長方形','圓形'],['Circle','Heart']],
+        ['rectangle','長方形','Rectangle',['正方形','橢圓形'],['Square','Circle']],
+        ['triangle','三角形','Triangle',['菱形','星形'],['Oval','Star']],
+        ['star','星形','Star',['心形','圓形'],['Heart','Circle']],
+        ['heart','心形','Heart',['菱形','三角形'],['Diamond','Oval']],
+        ['oval','橢圓形','Oval',['圓形','長方形'],['Star','Heart']],
+        ['diamond','菱形','Diamond',['正方形','三角形'],['Triangle','Circle']]
+      ];
+      shapeData.forEach(s => {
+        list.push({ mode: 'shape', shape: s[0], prompt: '這是什麼形狀？', answer: s[1], options: [s[1], s[3][0], s[3][1]] });
+        list.push({ mode: 'shape', shape: s[0], prompt: '請圈出正確形狀名稱：', answer: s[1], options: [s[3][0], s[1], s[3][1]] });
+        list.push({ mode: 'shape', shape: s[0], prompt: 'What shape is this?', answer: s[2], options: [s[2], s[4][0], s[4][1]] });
+        list.push({ mode: 'shape', shape: s[0], prompt: 'Circle the shape name:', answer: s[2], options: [s[4][0], s[2], s[4][1]] });
+      });
+      const lifeObjects = [
+        ['circle','時鐘','書本','門'], ['circle','車輪','黑板','三文治'], ['circle','硬幣','尺子','書本'],
+        ['square','手帕','香蕉','鉛筆'], ['square','方塊積木','雞蛋','車輪'], ['square','方餅乾','薄餅角','星星'],
+        ['rectangle','黑板','足球','車輪'], ['rectangle','書本','硬幣','雞蛋'], ['rectangle','大門','太陽','星星'],
+        ['triangle','薄餅角','橙子','硬幣'], ['triangle','三文治','車輪','書本'], ['triangle','小帳篷','太陽','雞蛋'],
+        ['star','星星','書本','蘋果'], ['star','海星','黑板','車輪'],
+        ['heart','心形氣球','黑板','尺子'], ['oval','雞蛋','方包','薄餅角'], ['oval','西瓜','方塊','尺子'],
+        ['diamond','風箏','車輪','太陽']
+      ];
+      lifeObjects.forEach((lo, idx) => {
+        const opts = idx % 3 === 0 ? [lo[1], lo[2], lo[3]] : (idx % 3 === 1 ? [lo[2], lo[1], lo[3]] : [lo[2], lo[3], lo[1]]);
+        list.push({ mode: 'shape', shape: lo[0], prompt: '哪種物件像這個形狀？', answer: lo[1], options: opts });
+      });
+
+      // 3) Odd One Out 找不同類 (40 題)
+      const odds = [
+        ['🍎','🍌','🚗','🍉','🚗'], ['🐶','🐱','🐰','✏️','✏️'], ['🚗','🚌','✈️','🍦','🍦'], ['👕','👖','👟','🐟','🐟'],
+        ['✏️','📖','🎒','🐸','🐸'], ['🌸','🌳','🌱','⚽','⚽'], ['☀️','🌙','⭐','🪑','🪑'], ['🎂','🍞','🍪','☂️','☂️'],
+        ['🥕','🌽','🥦','🚂','🚂'], ['🐟','🐬','🐙','🐦','🐦'], ['🥛','🧃','💧','👟','👟'], ['🎹','🥁','🎸','🍎','🍎'],
+        ['👀','👂','👃','🎩','🎩'], ['🌧️','❄️','⚡','🛏️','🛏️'], ['⚽','🏀','🎾','🍌','🍌'], ['🍓','🍊','🍇','🚌','🚌'],
+        ['🐻','🐘','🦁','📖','📖'], ['🚢','⛵','🚁','🍰','🍰'], ['🧢','🧦','🧤','🐶','🐶'], ['🪑','🛏️','🚪','🍎','🍎'],
+        ['🐝','🦋','🐞','🚗','🚗'], ['🐮','🐑','🐷','✏️','✏️'], ['🍞','🍕','🍜','✈️','✈️'], ['🍐','🍑','🍒','⚽','⚽'],
+        ['✋','🦶','👄','🎒','🎒'], ['🌳','🌸','🍁','🚌','🚌'], ['⏰','📺','📞','🍌','🍌'], ['🪥','🧼','🛁','🚗','🚗'],
+        ['🐒','🐼','🐨','🍎','🍎'], ['🚕','🚒','🚑','🍦','🍦'], ['👗','👕','👖','🐦','🐦'], ['🍬','🍫','🍪','👟','👟'],
+        ['🦆','🐔','🐦','🐟','🐟'], ['🖍️','✏️','✂️','🍔','🍔'], ['🌈','☁️','☀️','🪑','🪑'], ['🧸','🧱','🎈','🥕','🥕'],
+        ['🐴','🦓','🦒','📖','📖'], ['🥛','🍵','🧃','🎩','🎩'], ['🐢','🐸','🐊','✈️','✈️'], ['🍎','🍐','🍊','🐶','🐶']
+      ];
+      odds.forEach(o => {
+        list.push({ mode: 'odd', prompt: '圈出不同類的物件：', items: [o[0], o[1], o[2], o[3]], answer: o[4] });
+      });
+
+      // 4) 大小／高矮／長短／輕重／滿空比較與方位 (40 題)
+      const compsPos = [
+        ['圈出「最大」的動物：',['🐜','🐶','🐘'],'🐘'], ['圈出「最小」的物件：',['🚌','🚗','🐜'],'🐜'],
+        ['圈出「最高」的動物：',['🐭','🐱','🦒'],'🦒'], ['圈出「最矮」的動物：',['🦒','🐘','🐭'],'🐭'],
+        ['圈出「最長」的交通工具：',['🚲','🚗','🚂'],'🚂'], ['圈出「最短」的物件：',['🚂','🚌','✏️'],'✏️'],
+        ['圈出「最重」的物件：',['🎈','🍎','🐘'],'🐘'], ['圈出「最輕」的物件：',['🎈','🚗','🐘'],'🎈'],
+        ['圈出「最快」的交通工具：',['🚲','🚗','✈️'],'✈️'], ['圈出「最慢」的動物：',['🐢','🐰','🦁'],'🐢'],
+        ['圈出「最熱」的物件：',['🧊','❄️','🔥'],'🔥'], ['圈出「最冷」的物件：',['☀️','🔥','🧊'],'🧊'],
+        ['圈出「比較大」的水果：',['🍒','🍎','🍉'],'🍉'], ['圈出「比較小」的水果：',['🍉','🍍','🍒'],'🍒'],
+        ['圈出「比較高」的植物：',['🌱','🌸','🌳'],'🌳'], ['圈出「比較矮」的植物：',['🌳','🌲','🌱'],'🌱'],
+        ['圈出「比較重」的物件：',['🪶','📄','🪨'],'🪨'], ['圈出「比較輕」的物件：',['🪨','🚗','🪶'],'🪶'],
+        ['圈出「滿滿」的杯子：',['🥛','🥤','🫗'],'🥛'], ['圈出「空空」的狀態：',['🧺','🗑️','📦'],'🗑️'],
+        ['圈出指向「上面」的箭咀：',['⬆️','⬇️','⬅️'],'⬆️'], ['圈出指向「下面」的箭咀：',['⬆️','⬇️','➡️'],'⬇️'],
+        ['圈出在「天上」的物件：',['☀️','🐟','🚗'],'☀️'], ['圈出在「水裡」的動物：',['🐟','🐦','🐶'],'🐟'],
+        ['圈出在「樹上」的動物：',['🐦','🐟','🐢'],'🐦'], ['圈出在「地上」行的車：',['🚗','✈️','🚢'],'🚗'],
+        ['圈出「外面」下雨用的：',['☂️','🛏️','🪥'],'☂️'], ['圈出「屋裡」睡覺用的：',['🛏️','🚌','🌳'],'🛏️'],
+        ['圈出「冬天」穿戴的：',['🧣','🩳','🩴'],'🧣'], ['圈出「夏天」吃的：',['🍦','🧣','🧤'],'🍦'],
+        ['圈出用來「刷牙」的：',['🪥','✏️','🥄'],'🪥'], ['圈出用來「畫畫」的：',['🎨','⚽','🍞'],'🎨'],
+        ['圈出用來「寫字」的：',['✏️','🍎','👟'],'✏️'], ['圈出用來「喝水」的：',['🥛','📖','⚽'],'🥛'],
+        ['圈出「白天」出現的：',['☀️','🌙','⭐'],'☀️'], ['圈出「晚上」出現的：',['🌙','☀️','🌈'],'🌙'],
+        ['圈出「海裡」游的：',['🐬','🐶','🐦'],'🐬'], ['圈出「天上」飛的：',['✈️','🚗','🐟'],'✈️'],
+        ['圈出「比較大」的球：',['⚽','🔴','🏀'],'🏀'], ['圈出「比較長」的動物：',['🐍','🐞','🐜'],'🐍']
+      ];
+      compsPos.forEach(c => {
+        list.push({ mode: 'odd', prompt: c[0], items: c[1], answer: c[2] });
+      });
+
+      return list.slice(0, 200).map((item, idx) => ({ id: idx + 1, ...item }));
+    }
+
+    // 建構 9 大核心主題各 200 題 (共 1,800 題)
+    const ZH_WRITING_200 = buildZhWriting200();
+    const ZH_MATCHING_200 = buildZhMatching200();
+    const ZH_QUANT_200 = buildZhQuant200();
+    const EN_ALPHA_200 = buildEnAlpha200();
+    const EN_PHONICS_200 = buildEnPhonics200();
+    const EN_SIGHT_200 = buildEnSight200();
+    const MATH_COUNT_200 = buildMathCount200();
+    const MATH_OPS_200 = buildMathOps200();
+    const MATH_LOGIC_200 = buildMathLogic200();
+
+    const CURRICULUM = {
+      zh: {
+        name: '中文',
+        badgeColor: 'bg-rose-500',
+        bannerClass: 'bg-gradient-to-r from-rose-100 via-pink-50 to-amber-100 border-rose-300',
+        numBadgeClass: 'bg-rose-500',
+        cardBorder: 'border-rose-200 bg-rose-50/30',
+        topics: [
+          { id: 'zh_writing', shortTag: '田字格', title: '基礎認字與田字格', instruction: '✏️ 請讀一讀左邊的筆畫或中文字，跟著提示在綠色田字格內描紅和書寫。', type: 'zh_writing', questions: ZH_WRITING_200 },
+          { id: 'zh_matching', shortTag: '圖字配對', title: '圖字配對與詞彙分類', instruction: '⭕ 請看左邊的彩色卡通圖畫或詞語，把正確配對的答案圈起來。', type: 'zh_matching', questions: ZH_MATCHING_200 },
+          { id: 'zh_quantifiers', shortTag: '量詞句型', title: '量詞、反義詞與看圖配句', instruction: '⭕ 請看圖讀一讀題目，圈出括號內最合適的詞語。', type: 'zh_quantifiers', questions: ZH_QUANT_200 },
+          { id: 'zh_mixed', shortTag: '綜合', title: '🌟 中文綜合練習（混合題型 1–3）', instruction: '🌟 綜合挑戰！本練習紙混合了田字格、圖字配對及量詞句型題，請細心完成每一題。', type: 'mixed', questions: [] }
+        ]
+      },
+      en: {
+        name: '英文',
+        badgeColor: 'bg-sky-500',
+        bannerClass: 'bg-gradient-to-r from-sky-100 via-blue-50 to-indigo-100 border-sky-300',
+        numBadgeClass: 'bg-sky-500',
+        cardBorder: 'border-sky-200 bg-sky-50/30',
+        topics: [
+          { id: 'en_alphabet', shortTag: '大小楷', title: '大小楷配對與四線格', instruction: '⭕ Circle the correct letter, then trace it on the four lines. (圈出正確字母並在四線格描寫)', type: 'en_alphabet', questions: EN_ALPHA_200 },
+          { id: 'en_phonics', shortTag: 'Phonics', title: 'Phonics 首音與簡單 CVC', instruction: '🔊 Look at the picture and circle the correct beginning sound or CVC word. (圈出正確首音或 CVC 單字)', type: 'en_phonics', questions: EN_PHONICS_200 },
+          { id: 'en_sightwords', shortTag: 'Sight Words', title: 'Sight Words 與 K1 基礎句型', instruction: '⭕ Look at the picture, read the sentence and circle the correct word. (看圖讀句子並圈出正確詞語)', type: 'en_sightwords', questions: EN_SIGHT_200 },
+          { id: 'en_mixed', shortTag: 'Mixed', title: '🌟 英文綜合練習（混合題型 1–3）', instruction: '🌟 Mixed Practice! Complete the Alphabet, Phonics and Sight Words questions. (綜合挑戰：完成大小楷、拼音及句型題)', type: 'mixed', questions: [] }
+        ]
+      },
+      math: {
+        name: '數學',
+        badgeColor: 'bg-emerald-500',
+        bannerClass: 'bg-gradient-to-r from-emerald-100 via-teal-50 to-lime-100 border-emerald-300',
+        numBadgeClass: 'bg-emerald-500',
+        cardBorder: 'border-emerald-200 bg-emerald-50/30',
+        topics: [
+          { id: 'math_counting', shortTag: '點數比較', title: '1–20 點數、數感與比較', instruction: '🔢 請仔細數一數、填數序、補一補或比一比，圈出正確答案。', type: 'math_counting', questions: MATH_COUNT_200 },
+          { id: 'math_bonds', shortTag: '加減分合', title: '10 以內看圖加減與分合', instruction: '➕ 請看圖計算 10 以內加減或完成數的分合（Number Bonds），圈出正確答案。', type: 'math_bonds', questions: MATH_OPS_200 },
+          { id: 'math_patterns', shortTag: '規律邏輯', title: '規律、形狀與空間邏輯', instruction: '🧩 觀察規律、辨識平面圖形或找出不同類／比較大小與方位，圈出正確答案。', type: 'math_patterns', questions: MATH_LOGIC_200 },
+          { id: 'math_mixed', shortTag: '綜合', title: '🌟 數學綜合練習（混合題型 1–3）', instruction: '🌟 數學大挑戰！本練習紙混合了點數比較、10 以內加減分合及規律邏輯題，加油！', type: 'mixed', questions: [] }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 三、狀態管理與不重複批次發牌演算法 (Fisher-Yates Shuffle)
+    // =========================================================================
+    let state = {
+      subject: 'zh',
+      topicIndex: 0,
+      sheetCount: 1,
+      showAnswers: false,
+      showTips: true,
+      sheets: []
+    };
+
+    function shuffleArray(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function buildSheets(subjectKey, topicIndex, sheetCount) {
+      const subjectData = CURRICULUM[subjectKey];
+      const topicData = subjectData.topics[topicIndex];
+      const sheets = [];
+
+      if (topicData.type !== 'mixed') {
+        const pool = shuffleArray(topicData.questions);
+        for (let s = 0; s < sheetCount; s++) {
+          const chunk = pool.slice(s * 5, s * 5 + 5).map(q => ({
+            q,
+            type: topicData.type,
+            tag: topicData.shortTag
+          }));
+          sheets.push(chunk);
+        }
+      } else {
+        const baseTopics = subjectData.topics.slice(0, 3);
+        const pools = baseTopics.map(t =>
+          shuffleArray(t.questions).map(q => ({ q, type: t.type, tag: t.shortTag }))
+        );
+
+        const reserved = Array.from({ length: sheetCount }, (_, s) => [
+          pools[0][s],
+          pools[1][s],
+          pools[2][s]
+        ]);
+
+        const leftovers = shuffleArray([
+          ...pools[0].slice(sheetCount),
+          ...pools[1].slice(sheetCount),
+          ...pools[2].slice(sheetCount)
+        ]);
+
+        for (let s = 0; s < sheetCount; s++) {
+          const sheetItems = [
+            ...reserved[s],
+            leftovers[s * 2],
+            leftovers[s * 2 + 1]
+          ];
+          sheets.push(shuffleArray(sheetItems));
+        }
+      }
+      return sheets;
+    }
+
+    // =========================================================================
+    // 四、Teacher Cat Tips 動態教學貼士生成器 & 完整 9 大題型渲染邏輯
+    // =========================================================================
+    function getTeacherCatTip(item) {
+      const { q, type } = item;
+
+      // 1. 中文：基礎認字與田字格
+      if (type === 'zh_writing') {
+        if (q.wordHint.includes('基本筆畫')) {
+          return `先帶小朋友做「書空練習」，用食指在空中或桌面跟著「${q.strokeHint}」畫三次，再提醒三指正確握筆姿勢，保持手腕放鬆慢慢描寫。`;
+        }
+        return `先用象形／生活聯想法聊聊「${q.wordHint}」，帶小朋友用手指在空中「書空」跟隨由上而下、由左而右的筆順寫一次，再落筆並留意三指握筆姿勢。`;
+      }
+
+      // 2. 中文：圖字配對與詞彙分類
+      if (type === 'zh_matching') {
+        if (q.mode === 'word2pic') {
+          return `採用「先指讀詞語、再找對應圖案」的方法：請小朋友用手指指著左邊的「${q.word}」大聲唸出來，再逐一觀察右邊三個圖案並說出它們的名稱，確認正確後圈起來。`;
+        }
+        return `採用「先看圖說詞、再指讀選項」的方法：先請小朋友大聲說出圖畫名稱，再逐個字指讀三個泡泡找出「${q.answer}」，順便聊聊生活中哪裡見過它。`;
+      }
+
+      // 3. 中文：量詞、反義詞與看圖配句
+      if (type === 'zh_quantifiers') {
+        if (q.template.startsWith('一 ( __ )')) {
+          return `量詞要靠語感！建議順手拿出家中真實物件（如一枝筆、一本書、一隻杯）讓小朋友邊摸邊說，再套入句中朗讀兩遍聽聽順不順口。`;
+        }
+        if (q.template.includes('反義詞') || q.template.includes('，')) {
+          return `和小朋友一起用身體動作或誇張表情演繹對比（例如張開雙手示範大、縮起身體示範小），玩完動作遊戲再圈出相反的詞語！`;
+        }
+        return `用「誰＋在哪裡＋做什麼」三步提問法引導小朋友觀察圖畫，先完整說出一句話，再把選項放進句子裡大聲唸一次作檢查。`;
+      }
+
+      // 4. 英文：大小楷字母配對與四線格
+      if (type === 'en_alphabet') {
+        const lower = String(q.prompt).toLowerCase();
+        if (['b', 'd', 'p', 'q'].includes(lower)) {
+          return `遇到易混淆字母「${q.prompt}」，可用雙手拇指比劃法（雙手握拳豎起大拇指，左手像 b、右手像 d）幫助分辨；四線格書寫前先用手指沿天線與草地線描一次。`;
+        }
+        if (q.mode === 'u2l' || q.mode === 'l2u') {
+          return `用「大楷是媽媽、小楷是寶寶」的故事記憶法幫字母找家人！圈出後先用手指沿四線格的天線與草地線描字，再拿筆慢慢寫。`;
+        }
+        return `先請小朋友大聲讀出字母「${q.prompt}」並說說左邊的卡通圖案，書寫前用食指沿著四線格的天線與草地線空描一次，掌握上下位置。`;
+      }
+
+      // 5. 英文：Phonics 首音與簡單 CVC
+      if (type === 'en_phonics') {
+        if (q.mode === 'cvc') {
+          return `教小朋友玩「手臂拍讀／滑梯拼讀法」：把 3 個字母音分別拍在肩、肘、腕上逐音讀出，再從肩膀一口氣滑到手腕連讀出完整單字！`;
+        }
+        return `記得示範 Letter Sound 發音（讀 /${q.answer}/ 音而非字母名），請小朋友看著家長的口型誇張拉長首音，聽出單字開頭的聲音。`;
+      }
+
+      // 6. 英文：Sight Words 與 K1 核心句型
+      if (type === 'en_sightwords') {
+        if (q.mode === 'prep' || ['in', 'on', 'under'].includes(q.answer)) {
+          return `先請小朋友仔細看左邊的「空間位置圖卡」，指出紅圈圈住的物件在上面、下面還是容器裡面；再拿一個小玩具和杯子／盒子親手擺放示範 in（裡面）、on（上面）、under（下面），邊做動作邊大聲唸英文句子！`;
+        }
+        return `用「相機拍照記憶法」請小朋友眨眼像相機一樣把高頻詞記在腦海（不用硬拼），完成後指著家中真實物品套用這句型口頭造句。`;
+      }
+
+      // 7. 數學：1–20 點數、補數與數感
+      if (type === 'math_counting') {
+        if (q.mode === 'count') {
+          return `訓練「手口一致（一對一對應）」：教小朋友每數一個就在圖上輕劃一條小斜線避免漏數或重複，亦可拿家中積木或扣子擺出來實物點數。`;
+        }
+        if (q.mode === 'comp') {
+          return `用實物或手指玩「接著數（Counting on）」：先記住已有 ${q.have} 個，再邊伸手指邊接著往上數（${q.have + 1}、${q.have + 2}...），看看伸了幾隻才到 ${q.target}。`;
+        }
+        if (q.mode === 'compare' || q.mode === 'same') {
+          return `引導小朋友用「一對一連線配對法」或分別數出左右兩邊數量並寫在旁邊，看看哪一邊多出來或剛好配完一樣多。`;
+        }
+        return `先請小朋友大聲順數或倒數一次數列，可用爬樓梯（順數上樓、倒數下樓）的比喻幫助理解相鄰數字的關係。`;
+      }
+
+      // 8. 數學：10 以內看圖加減與分合
+      if (type === 'math_bonds') {
+        if (q.mode === 'add') {
+          return `用「合起來變多」的生活情境（例如原本有 ${q.a} 個，媽媽再給 ${q.b} 個）配合積木或手指合併點數，建立加法概念。`;
+        }
+        if (q.mode === 'sub') {
+          return `紅斜線代表「吃掉了／飛走了」，請小朋友只點數「沒有被劃掉」的物件，亦可用實物拿走 ${q.minus} 個來親自操作驗證。`;
+        }
+        return `拿 ${q.whole} 粒積木或糖果分到兩個小碟子裡，先放 ${q.partA} 粒在左碟，讓小朋友數一數剩下的右碟有幾粒，具體感受數的分與合！`;
+      }
+
+      // 9. 數學：規律、形狀與空間邏輯
+      if (type === 'math_patterns') {
+        if (q.mode === 'pattern') {
+          return `用「拍手節奏唸讀法」帶小朋友指著圖案大聲唸出規律（如「紅、藍、紅、藍…」），唸到問號時自然就能接出下一個！`;
+        }
+        if (q.mode === 'shape') {
+          return `請小朋友用手指沿著圖形邊緣描一圈，感受是「圓滑無角」還是「有尖尖的角」，並在家中一起找找同形狀的物品。`;
+        }
+        return `鼓勵小朋友大聲說出「為什麼選它？」（例如其他都是水果，只有它是車子），訓練私校面試最看重的口語邏輯表達能力。`;
+      }
+
+      return `陪伴小朋友細心讀題，多給予正向鼓勵，每天保持 10–15 分鐘輕鬆愉快的學習節奏！`;
+    }
+
+    function renderPrepVisual(prep, containerIcon, itemIcon) {
+      // 1. in：物件被包圍在敞口容器框內，容器圖示以小徽章標示於右上角
+      if (prep === 'in') {
+        return `
+          <div class="w-16 h-14 bg-indigo-50/90 border-2 border-indigo-200 rounded-2xl shadow-sm flex items-center justify-center relative flex-shrink-0" title="空間位置：in (在裡面)">
+            <div class="w-11 h-10 border-x-[3px] border-b-[3px] border-t-2 border-t-dashed border-indigo-400 rounded-b-xl rounded-t-sm bg-white/95 flex items-center justify-center relative mt-1">
+              <span class="w-7 h-7 rounded-full ring-2 ring-rose-300 bg-rose-50/60 flex items-center justify-center text-lg leading-none">${itemIcon}</span>
+              <span class="absolute -top-2.5 -right-2.5 w-6 h-6 rounded-full bg-indigo-100 border border-indigo-300 flex items-center justify-center text-sm leading-none shadow-sm">${containerIcon}</span>
+            </div>
+          </div>
+        `;
+      }
+      // 2. on：目標物件（紅圈標示）清楚站在橫線與參照物正上方
+      if (prep === 'on') {
+        return `
+          <div class="w-16 h-14 bg-sky-50/90 border-2 border-sky-200 rounded-2xl shadow-sm flex flex-col items-center justify-center relative flex-shrink-0 py-0.5" title="空間位置：on (在上面)">
+            <span class="w-6 h-6 rounded-full ring-2 ring-rose-300 bg-white flex items-center justify-center text-base leading-none z-10">${itemIcon}</span>
+            <div class="w-11 border-b-2 border-sky-400 my-0.5"></div>
+            <span class="text-lg leading-none">${containerIcon}</span>
+          </div>
+        `;
+      }
+      // 3. under：參照物在橫線上方，目標物件（紅圈標示）藏於橫線正下方
+      return `
+        <div class="w-16 h-14 bg-amber-50/90 border-2 border-amber-200 rounded-2xl shadow-sm flex flex-col items-center justify-center relative flex-shrink-0 py-0.5" title="空間位置：under (在下面)">
+          <span class="text-lg leading-none">${containerIcon}</span>
+          <div class="w-11 border-b-2 border-amber-400 my-0.5"></div>
+          <span class="w-6 h-6 rounded-full ring-2 ring-rose-300 bg-white flex items-center justify-center text-base leading-none z-10">${itemIcon}</span>
+        </div>
+      `;
+    }
+
+    function renderQuestionCard(item, index, subjectData, isMixed) {
+      const { q, type: topicType, tag } = item;
+      const num = index + 1;
+      const tipText = getTeacherCatTip(item);
+      const tagHtml = isMixed
+        ? `<span class="text-[9px] font-black px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 mt-0.5 whitespace-nowrap">${tag}</span>
+           <span class="text-[9px] font-bold text-slate-400">#${q.id}/200</span>`
+        : `<span class="text-[10px] font-bold text-slate-400 mt-0.5">#${q.id}/200</span>`;
+
+      const badge = `
+        <div class="flex flex-col items-center flex-shrink-0 w-12">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full ${subjectData.numBadgeClass} text-white font-black text-base flex items-center justify-center shadow-sm">${num}</div>
+          ${tagHtml}
+        </div>
+      `;
+
+      let contentHtml = '';
+
+      // 1. 中文：基礎認字與田字格
+      if (topicType === 'zh_writing') {
+        contentHtml = `
+          <div class="flex items-center justify-between gap-2 w-full flex-wrap sm:flex-nowrap">
+            <div class="flex items-center gap-2.5">
+              <div class="bg-white p-1.5 rounded-2xl border-2 border-rose-200 shadow-sm">${renderGraphic(q.icon, 'w-12 h-12 text-3xl')}</div>
+              <div>
+                <div class="flex items-baseline gap-2">
+                  <span class="text-3xl font-black text-slate-800">${q.char}</span>
+                  <span class="text-xs font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">${q.wordHint}</span>
+                </div>
+                <div class="text-xs text-slate-500 font-medium mt-0.5">${q.strokeHint}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <div class="tianzige"><span class="tianzige-char text-slate-800">${q.char}</span></div>
+              <div class="tianzige"><span class="tianzige-char tianzige-trace">${q.char}</span></div>
+              <div class="tianzige"></div>
+              <div class="tianzige"></div>
+            </div>
+          </div>
+        `;
+      }
+
+      // 2. 中文：圖字配對與詞彙分類
+      else if (topicType === 'zh_matching') {
+        if (q.mode === 'word2pic') {
+          const optsHtml = q.options.map(opt => `
+            <div class="option-bubble ${opt === q.answer && state.showAnswers ? 'answer-highlight' : ''} w-14 h-14 flex items-center justify-center">${renderGraphic(opt, 'w-10 h-10 text-3xl')}</div>
+          `).join('');
+          contentHtml = `
+            <div class="flex items-center justify-between gap-3 w-full flex-wrap sm:flex-nowrap">
+              <div class="flex items-center gap-2.5">
+                <span class="text-xs sm:text-sm font-bold text-slate-500">${q.prompt}</span>
+                <div class="bg-white px-4 py-1.5 rounded-2xl border-2 border-rose-200 shadow-sm text-xl sm:text-2xl font-black text-rose-700 tracking-wider">${q.word}</div>
+              </div>
+              <div class="flex items-center gap-2.5 sm:gap-3">${optsHtml}</div>
+            </div>
+          `;
+        } else {
+          const optsHtml = q.options.map(opt => `
+            <div class="option-bubble ${opt === q.answer && state.showAnswers ? 'answer-highlight' : ''} px-3.5 py-1.5 text-base sm:text-lg font-black text-slate-700 min-w-[74px] text-center">${opt}</div>
+          `).join('');
+          contentHtml = `
+            <div class="flex items-center justify-between gap-3 w-full flex-wrap sm:flex-nowrap">
+              <div class="flex items-center gap-2.5">
+                <div class="bg-white p-1.5 rounded-2xl border-2 border-rose-200 shadow-sm">${renderGraphic(q.icon, 'w-12 h-12 text-3xl')}</div>
+                <span class="text-xs sm:text-sm font-black text-slate-700">${q.prompt}</span>
+              </div>
+              <div class="flex items-center gap-2 sm:gap-2.5">${optsHtml}</div>
+            </div>
+          `;
+        }
+      }
+
+      // 3. 中文：量詞、反義詞與看圖配句
+      else if (topicType === 'zh_quantifiers') {
+        const displaySentence = q.template.replace('__', `<span class="inline-block min-w-[34px] text-center border-b-2 border-rose-400 text-rose-600 ans-text-fill">${state.showAnswers ? q.answer : '&nbsp;&nbsp;'}</span>`);
+        const optsHtml = q.options.map(opt => `
+          <div class="option-bubble ${opt === q.answer && state.showAnswers ? 'answer-highlight' : ''} px-3.5 py-1.5 text-base sm:text-lg font-black text-slate-700 min-w-[54px] text-center">${opt}</div>
+        `).join('');
+        contentHtml = `
+          <div class="flex items-center justify-between gap-2 w-full flex-wrap sm:flex-nowrap">
+            <div class="flex items-center gap-2.5">
+              <div class="bg-white p-1.5 rounded-2xl border-2 border-rose-200 shadow-sm">${renderGraphic(q.icon, 'w-11 h-11 text-3xl')}</div>
+              <div class="text-base sm:text-lg font-black text-slate-800">${displaySentence}</div>
+            </div>
+            <div class="flex items-center gap-2">${optsHtml}</div>
+          </div>
+        `;
+      }
+
+      // 4. 英文：大小楷配對與四線格
+      else if (topicType === 'en_alphabet') {
+        const optsHtml = q.options.map(opt => `
+          <div class="option-bubble font-en ${opt === q.answer && state.showAnswers ? 'answer-highlight' : ''} w-11 h-11 flex items-center justify-center text-xl font-bold text-slate-700">${opt}</div>
+        `).join('');
+        contentHtml = `
+          <div class="flex items-center justify-between gap-2 w-full flex-wrap sm:flex-nowrap">
+            <div class="flex items-center gap-2">
+              <div class="bg-white p-1 rounded-2xl border-2 border-sky-200 shadow-sm">${renderGraphic(q.icon, 'w-10 h-10 text-2xl')}</div>
+              <div class="flex flex-col items-center bg-sky-100 border-2 border-sky-300 rounded-2xl px-3 py-1">
+                <span class="text-[10px] font-black text-sky-600">${q.label}</span>
+                <span class="font-en text-2xl font-bold text-sky-900 leading-none">${q.prompt}</span>
+              </div>
+              <div class="flex items-center gap-1.5 ml-1">${optsHtml}</div>
+            </div>
+            <div class="en-four-line">
+              <div class="line-1"></div><div class="line-2"></div><div class="line-3"></div><div class="line-4"></div>
+              <span class="en-trace-letter">${q.trace}</span>
+              <span class="en-trace-letter">${q.trace}</span>
+              <span class="en-trace-letter opacity-0">${q.trace}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // 5. 英文：Phonics 首音與簡單 CVC
+      else if (topicType === 'en_phonics') {
+        const optsHtml = q.options.map(opt => `
+          <div class="option-bubble font-en ${opt === q.answer && state.showAnswers ? 'answer-highlight' : ''} ${q.mode === 'cvc' ? 'px-3.5 py-1.5 text-lg' : 'w-11 h-11 text-xl'} flex items-center justify-center font-bold text-slate-700">${opt}</div>
+        `).join('');
+        const hintLabel = q.mode === 'cvc' ? 'Circle the CVC word:' : `___ ${q.word.slice(1)}`;
+        contentHtml = `
+          <div class="flex items-center justify-between gap-3 w-full flex-wrap sm:flex-nowrap">
+            <div class="flex items-center gap-2.5">
+              <div class="bg-white p-1.5 rounded-2xl border-2 border-sky-200 shadow-sm">${renderGraphic(q.icon, 'w-12 h-12 text-3xl')}</div>
+              <div>
+                <div class="text-xs font-bold text-sky-600">${q.mode === 'cvc' ? 'CVC 拼讀' : '首音 Beginning Sound'}</div>
+                <div class="font-en text-lg sm:text-xl font-bold text-slate-800">${hintLabel}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">${optsHtml}</div>
+          </div>
+        `;
+      }
+
+      // 6. 英文：Sight Words 與 K1 基礎句型
+      else if (topicType === 'en_sightwords') {
+        const displaySentence = q.sentence.replace('____', `<span class="inline-block min-w-[44px] text-center border-b-2 border-sky-400 text-sky-600 ans-text-fill">${state.showAnswers ? q.answer : '&nbsp;&nbsp;&nbsp;'}</span>`);
+        const optsHtml = q.options.map(opt => `
+          <div class="option-bubble font-en ${opt === q.answer && state.showAnswers ? 'answer-highlight' : ''} px-3.5 py-1.5 text-base sm:text-lg font-bold text-slate-700">${opt}</div>
+        `).join('');
+        const visualHtml = q.mode === 'prep'
+          ? renderPrepVisual(q.answer, q.containerIcon, q.itemIcon)
+          : `<div class="bg-white px-2 py-1 rounded-2xl border-2 border-sky-200 shadow-sm text-2xl leading-none flex-shrink-0">${q.icon}</div>`;
+        contentHtml = `
+          <div class="flex items-center justify-between gap-2 w-full flex-wrap sm:flex-nowrap">
+            <div class="flex items-center gap-2.5">
+              ${visualHtml}
+              <div class="font-en text-base sm:text-lg font-bold text-slate-800">${displaySentence}</div>
+            </div>
+            <div class="flex items-center gap-2">${optsHtml}</div>
+          </div>
+        `;
+      }
+
+      // 7. 數學：1–20 點數、數感與比較
+      else if (topicType === 'math_counting') {
+        if (q.mode === 'count') {
+          const itemSize = q.count > 10 ? 'w-6 h-6 text-lg' : 'w-8 h-8 text-2xl';
+          const itemsHtml = Array.from({ length: q.count }).map(() => renderGraphic(q.icon, itemSize)).join('');
+          const optsHtml = q.options.map(opt => `
+            <div class="option-bubble font-en ${opt === q.count && state.showAnswers ? 'answer-highlight' : ''} w-11 h-11 flex items-center justify-center text-lg font-bold text-slate-700">${opt}</div>
+          `).join('');
+          contentHtml = `
+            <div class="flex items-center justify-between gap-2 w-full flex-wrap sm:flex-nowrap">
+              <div class="flex items-center gap-1 flex-wrap bg-white border-2 border-emerald-200 rounded-2xl px-2.5 py-1.5 max-w-[68%]">${itemsHtml}</div>
+              <div class="flex items-center gap-1.5">${optsHtml}</div>
+            </div>
+          `;
+        } else if (q.mode === 'compare') {
+          const gA = Array.from({ length: q.countA }).map(() => renderGraphic(q.iconA, 'w-6 h-6 text-lg')).join('');
+          const gB = Array.from({ length: q.countB }).map(() => renderGraphic(q.iconB, 'w-6 h-6 text-lg')).join('');
+          const askText = q.ask === 'more' ? '哪一邊比較「多」？' : '哪一邊比較「少」？';
+          contentHtml = `
+            <div class="flex items-center justify-between gap-2 w-full flex-wrap sm:flex-nowrap">
+              <span class="text-xs sm:text-sm font-black text-emerald-700 whitespace-nowrap">${askText}</span>
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <div class="option-bubble ${q.answer === 'A' && state.showAnswers ? 'answer-highlight' : ''} rounded-2xl px-2.5 py-1 flex items-center gap-0.5">${gA}</div>
+                <span class="text-xs font-black text-slate-400">VS</span>
+                <div class="option-bubble ${q.answer === 'B' && state.showAnswers ? 'answer-highlight' : ''} rounded-2xl px-2.5 py-1 flex items-center gap-0.5">${gB}</div>
+              </div>
+            </div>
+          `;
+        } else if (q.mode === 'same') {
+          const gA = Array.from({ length: q.countA }).map(() => renderGraphic(q.iconA, 'w-6 h-6 text-lg')).join('');
+          const gB = Array.from({ length: q.countB }).map(() => renderGraphic(q.iconB, 'w-6 h-6 text-lg')).join('');
+          const optsHtml = q.options.map(opt => `
+            <div class="option-bubble ${opt === q.answer && state.showAnswers ? 'answer-highlight' : ''} px-3 py-1 text-xs sm:text-sm font-black text-slate-700">${opt}</div>
+          `).join('');
+          contentHtml = `
+            <div class="flex items-center justify-between gap-2 w-full flex-wrap sm:flex-nowrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <div class="bg-white border-2 border-emerald-200 rounded-xl px-2 py-1 flex items-center gap-0.5">${gA}</div>
+                <span class="text-xs font-black text-slate-400">和</span>
+                <div class="bg-white border-2 border-emerald-200 rounded-xl px-2 py-1 flex items-center gap-0.5">${gB}</div>
+              </div>
+              <div class="flex items-center gap-1.5">${optsHtml}</div>
+            </div>
+          `;
+        } else if (q.mode === 'comp') {
+          const itemsHtml = Array.from({ length: q.have }).map(() => renderGraphic(q.icon, 'w-7 h-7 text-xl')).join('');
+          const optsHtml = q.options.map(opt => `
+            <div class="option-bubble font-en ${opt === q.answer && state.showAnswers ? 'answer-highlight' : ''} w-10 h-10 flex items-center justify-center text-lg font-bold text-slate-700">${opt}</div>
+          `).join('');
+          contentHtml = `
+            <div class="flex items-center justify-between gap-2 w-full flex-wrap sm:flex-nowrap">
+              <div class="flex items-center gap-2 flex-wrap">
+                <div class="bg-white border-2 border-emerald-200 rounded-xl px-2 py-1 flex items-center gap-0.5">${itemsHtml}</div>
+                <span class="text-xs sm:text-sm font-black text-slate-700">要補多幾個才夠 <span class="font-en text-base text-emerald-700">${q.target}</span> 個？</span>
+              </div>
+              <div class="flex items-center gap-1.5">${optsHtml}</div>
+            </div>
+          `;
+        } else {
+          // 順數／倒數填數序
+          const boxesHtml = q.seq.map(val => {
+            if (val === '?') {
+              return `<div class="w-10 h-10 rounded-xl border-2 border-dashed border-amber-400 bg-amber-50 flex items-center justify-center font-en text-lg font-black text-rose-500"><span class="ans-text-fill">${state.showAnswers ? q.answer : '?'}</span></div>`;
+            }
+            return `<div class="w-10 h-10 rounded-xl border-2 border-emerald-300 bg-white flex items-center justify-center font-en text-lg font-black text-slate-700">${val}</div>`;
+          }).join('<span class="text-emerald-400 font-black">→</span>');
+          const optsHtml = q.options.map(opt => `
+            <div class="option-bubble font-en ${opt === q.answer && state.showAnswers ? 'answer-highlight' : ''} w-10 h-10 flex items-center justify-center text-lg font-bold text-slate-700">${opt}</div>
+          `).join('');
+          contentHtml = `
+            <div class="flex items-center justify-between gap-2 w-full flex-wrap sm:flex-nowrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs sm:text-sm font-black text-emerald-700">${q.label}</span>
+                ${boxesHtml}
+              </div>
+              <div class="flex items-center gap-1.5">${optsHtml}</div>
+            </div>
+          `;
+        }
+      }
+
+      // 8. 數學：10 以內看圖加減與分合
+      else if (topicType === 'math_bonds') {
+        const optsHtml = q.options.map(opt => `
+          <div class="option-bubble font-en ${opt === q.answer && state.showAnswers ? 'answer-highlight' : ''} w-10 h-10 flex items-center justify-center text-lg font-bold text-slate-700">${opt}</div>
+        `).join('');
+
+        if (q.mode === 'add') {
+          const gA = Array.from({ length: q.a }).map(() => renderGraphic(q.icon, 'w-7 h-7 text-xl')).join('');
+          const gB = Array.from({ length: q.b }).map(() => renderGraphic(q.icon, 'w-7 h-7 text-xl')).join('');
+          contentHtml = `
+            <div class="flex items-center justify-between gap-2 w-full flex-wrap sm:flex-nowrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <div class="bg-white border-2 border-emerald-200 rounded-xl px-2 py-1 flex items-center gap-0.5">${gA}</div>
+                <span class="font-en text-xl font-black text-emerald-600">+</span>
+                <div class="bg-white border-2 border-emerald-200 rounded-xl px-2 py-1 flex items-center gap-0.5">${gB}</div>
+                <span class="font-en text-xl font-black text-emerald-600">=</span>
+                <div class="w-10 h-10 border-2 border-emerald-500 bg-white rounded-xl flex items-center justify-center font-en text-xl font-bold text-rose-500"><span class="ans-text-fill">${state.showAnswers ? q.answer : '?'}</span></div>
+              </div>
+              <div class="flex items-center gap-1.5">${optsHtml}</div>
+            </div>
+          `;
+        } else if (q.mode === 'sub') {
+          const remain = q.total - q.minus;
+          const itemsHtml = Array.from({ length: q.total }).map((_, idx) => {
+            const isCrossed = idx >= remain;
+            return `<span class="${isCrossed ? 'crossed-item' : ''}">${renderGraphic(q.icon, 'w-7 h-7 text-xl')}</span>`;
+          }).join('');
+          contentHtml = `
+            <div class="flex items-center justify-between gap-2 w-full flex-wrap sm:flex-nowrap">
+              <div class="flex items-center gap-2 flex-wrap">
+                <div class="bg-white border-2 border-emerald-200 rounded-xl px-2.5 py-1 flex items-center gap-1">${itemsHtml}</div>
+                <span class="font-en text-lg font-black text-slate-700">${q.total} - ${q.minus} = <span class="text-rose-500 ans-text-fill">${state.showAnswers ? q.answer : '?'}</span></span>
+              </div>
+              <div class="flex items-center gap-1.5">${optsHtml}</div>
+            </div>
+          `;
+        } else {
+          contentHtml = `
+            <div class="flex items-center justify-between gap-2 w-full flex-wrap sm:flex-nowrap">
+              <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 bg-white border-2 border-emerald-200 rounded-2xl px-3 py-1">
+                  <div class="w-10 h-10 rounded-full bg-amber-100 border-2 border-amber-400 flex items-center justify-center font-en text-xl font-black text-amber-800">${q.whole}</div>
+                  <svg class="w-6 h-10 text-emerald-400" viewBox="0 0 24 40" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="2" y1="20" x2="22" y2="8"/><line x1="2" y1="20" x2="22" y2="32"/></svg>
+                  <div class="flex flex-col gap-1">
+                    <div class="w-8 h-8 rounded-full bg-sky-100 border-2 border-sky-400 flex items-center justify-center font-en text-base font-black text-sky-800">${q.partA}</div>
+                    <div class="w-8 h-8 rounded-full bg-rose-50 border-2 border-dashed border-rose-400 flex items-center justify-center font-en text-base font-black text-rose-500"><span class="ans-text-fill">${state.showAnswers ? q.answer : '?'}</span></div>
+                  </div>
+                </div>
+                <div class="text-xs sm:text-sm font-bold text-slate-600">${q.whole} 可以分成 ${q.partA} 和 (　)</div>
+              </div>
+              <div class="flex items-center gap-1.5">${optsHtml}</div>
+            </div>
+          `;
+        }
+      }
+
+      // 9. 數學：規律、形狀與空間邏輯
+      else if (topicType === 'math_patterns') {
+        if (q.mode === 'pattern') {
+          const seqHtml = q.seq.map(item => renderGraphic(item, 'w-9 h-9 text-2xl')).join('');
+          const optsHtml = q.options.map(opt => `
+            <div class="option-bubble ${opt === q.answer && state.showAnswers ? 'answer-highlight' : ''} p-1 flex items-center justify-center">${renderGraphic(opt, 'w-9 h-9 text-2xl')}</div>
+          `).join('');
+          contentHtml = `
+            <div class="flex items-center justify-between gap-2 w-full flex-wrap sm:flex-nowrap">
+              <div class="flex items-center gap-1 bg-white border-2 border-emerald-200 rounded-2xl px-2.5 py-1">
+                ${seqHtml}
+                <div class="w-9 h-9 rounded-xl border-2 border-dashed border-amber-400 bg-amber-50 flex items-center justify-center font-en text-lg font-black text-amber-500">?</div>
+              </div>
+              <div class="flex items-center gap-2">${optsHtml}</div>
+            </div>
+          `;
+        } else if (q.mode === 'shape') {
+          const optsHtml = q.options.map(opt => `
+            <div class="option-bubble ${opt === q.answer && state.showAnswers ? 'answer-highlight' : ''} px-3.5 py-1.5 text-base sm:text-lg font-black text-slate-700">${opt}</div>
+          `).join('');
+          contentHtml = `
+            <div class="flex items-center justify-between gap-3 w-full flex-wrap sm:flex-nowrap">
+              <div class="flex items-center gap-3">
+                <div class="bg-white p-1.5 rounded-2xl border-2 border-emerald-200 shadow-sm">${renderGraphic(q.shape, 'w-12 h-12')}</div>
+                <span class="text-sm font-bold text-slate-600">${q.prompt}</span>
+              </div>
+              <div class="flex items-center gap-2">${optsHtml}</div>
+            </div>
+          `;
+        } else {
+          const itemsHtml = q.items.map(item => `
+            <div class="option-bubble ${item === q.answer && state.showAnswers ? 'answer-highlight' : ''} w-12 h-12 flex items-center justify-center">${renderGraphic(item, 'w-9 h-9 text-2xl')}</div>
+          `).join('');
+          contentHtml = `
+            <div class="flex items-center justify-between gap-3 w-full flex-wrap sm:flex-nowrap">
+              <div class="text-sm sm:text-base font-black text-emerald-700">${q.prompt}</div>
+              <div class="flex items-center gap-2.5">${itemsHtml}</div>
+            </div>
+          `;
+        }
+      }
+
+      return `
+        <article class="question-card rounded-2xl border-2 ${subjectData.cardBorder} px-3 py-2 flex flex-col">
+          <div class="flex items-center gap-2.5 w-full">
+            ${badge}
+            <div class="flex-1">${contentHtml}</div>
+          </div>
+          <div class="teacher-cat-tip">
+            <div class="w-6 h-6 flex-shrink-0 mt-0.5">${SVG_ASSETS.teacherCat}</div>
+            <div class="flex-1"><span class="font-black text-amber-800">Teacher Cat Tips：</span>${tipText}</div>
+          </div>
+        </article>
+      `;
+    }
+
+    // =========================================================================
+    // 五、更新介面與事件監聽
+    // =========================================================================
+    function renderControls() {
+      document.querySelectorAll('.subject-tab').forEach(btn => {
+        const subj = btn.dataset.subject;
+        const active = subj === state.subject;
+        btn.className = 'subject-tab btn-bouncy flex-1 sm:flex-none px-5 py-2 rounded-2xl font-black text-base border-2 transition-all ';
+        if (subj === 'zh') {
+          btn.className += active ? 'bg-rose-500 text-white border-rose-600 shadow-md' : 'bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100';
+        } else if (subj === 'en') {
+          btn.className += active ? 'bg-sky-500 text-white border-sky-600 shadow-md' : 'bg-sky-50 text-sky-600 border-sky-200 hover:bg-sky-100';
+        } else {
+          btn.className += active ? 'bg-emerald-500 text-white border-emerald-600 shadow-md' : 'bg-emerald-50 text-emerald-600 border-emerald-200 hover:bg-emerald-100';
+        }
+      });
+
+      const topicContainer = document.getElementById('topic-container');
+      const topics = CURRICULUM[state.subject].topics;
+      topicContainer.innerHTML = topics.map((t, idx) => {
+        const isActive = idx === state.topicIndex;
+        const countLabel = t.type === 'mixed' ? '混合 600 題' : `題庫 ${t.questions.length} 題`;
+        return `
+          <button data-topic-idx="${idx}" class="topic-btn btn-bouncy text-left px-3.5 py-1.5 rounded-xl border-2 text-xs sm:text-sm font-bold transition-all ${
+            isActive
+              ? 'bg-amber-400 text-slate-900 border-amber-500 shadow-sm'
+              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-amber-50'
+          }">
+            <span>${idx + 1}. ${t.title}</span>
+            <span class="ml-1.5 text-[11px] px-1.5 py-0.5 rounded-full ${isActive ? 'bg-white/80 text-amber-900' : 'bg-slate-200/70 text-slate-500'}">${countLabel}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.topic-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.topicIndex = parseInt(btn.dataset.topicIdx, 10);
+          generateNewQuestions();
+        });
+      });
+
+      document.querySelectorAll('.sheet-count-btn').forEach(btn => {
+        const cnt = parseInt(btn.dataset.count, 10);
+        const active = cnt === state.sheetCount;
+        btn.className = `sheet-count-btn btn-bouncy px-2.5 py-1 rounded-xl text-xs font-black transition-all ${
+          active
+            ? 'bg-emerald-500 text-white shadow-sm'
+            : 'bg-white text-emerald-700 hover:bg-emerald-100'
+        }`;
+      });
+
+      document.getElementById('print-btn-text').textContent = `列印練習紙 (共 ${state.sheetCount} 張)`;
+      const currentTopic = topics[state.topicIndex];
+      document.getElementById('bank-count-badge').textContent = currentTopic.type === 'mixed'
+        ? '綜合題庫：600 題（混合主題一至三）'
+        : '本主題題庫：200 題（總題庫 1,800 題）';
+    }
+
+    function renderWorksheets() {
+      const subjectData = CURRICULUM[state.subject];
+      const topicData = subjectData.topics[state.topicIndex];
+      const isMixed = topicData.type === 'mixed';
+      const container = document.getElementById('worksheets-container');
+
+      container.classList.toggle('show-answers', state.showAnswers);
+      container.classList.toggle('hide-tips', !state.showTips);
+
+      const starSvg = `<svg class="w-6 h-6 sm:w-7 sm:h-7 text-amber-400" viewBox="0 0 40 40" fill="#FFFFFF" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><polygon points="20,4 24.9,14 36,15.6 28,23.4 29.9,34.4 20,29.2 10.1,34.4 12,23.4 4,15.6 15.1,14"/></svg>`;
+
+      container.innerHTML = state.sheets.map((sheetItems, sIdx) => {
+        const questionsHtml = sheetItems
+          .map((item, idx) => renderQuestionCard(item, idx, subjectData, isMixed))
+          .join('');
+
+        return `
+          <section class="a4-sheet">
+            <!-- 1. 頂部彩色卡通橫幅與學生資料欄 -->
+            <div>
+              <div class="rounded-2xl px-4 py-2.5 mb-2 border-2 flex items-center justify-between gap-2 relative overflow-hidden ${subjectData.bannerClass}">
+                <div class="flex items-center gap-2.5 z-10">
+                  <div class="w-12 h-12 sm:w-14 sm:h-14 flex-shrink-0">${SVG_ASSETS.sun}</div>
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <h2 class="text-xl sm:text-2xl font-black tracking-wider text-slate-800">K1 中英數練習（私校程度）</h2>
+                      <span class="text-xs sm:text-sm font-black px-3 py-0.5 rounded-full text-white shadow-sm ${subjectData.badgeColor}">${subjectData.name}</span>
+                      <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-white/90 text-slate-600 border border-slate-300">第 ${sIdx + 1} 張 / 共 ${state.sheets.length} 張</span>
+                    </div>
+                    <p class="text-sm sm:text-base font-bold text-slate-700 mt-0.5">主題：${topicData.title}</p>
+                  </div>
+                </div>
+                <div class="w-16 h-12 sm:w-20 sm:h-14 flex-shrink-0 z-10">${SVG_ASSETS.rainbow}</div>
+              </div>
+
+              <!-- 學生資料欄 -->
+              <div class="bg-amber-50/80 border-2 border-dashed border-amber-300 rounded-xl px-4 py-1.5 mb-2 flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold text-slate-700">
+                <div>姓名：<span class="inline-block w-28 sm:w-36 border-b-2 border-slate-400"></span></div>
+                <div>班別：K1 ( <span class="inline-block w-8 border-b-2 border-slate-400"></span> )</div>
+                <div>日期：<span class="inline-block w-8 border-b-2 border-slate-400"></span> 月 <span class="inline-block w-8 border-b-2 border-slate-400"></span> 日</div>
+              </div>
+
+              <!-- 作答指引 -->
+              <div class="text-sm sm:text-base font-bold text-slate-700 mb-2 px-2 flex items-center gap-2">${topicData.instruction}</div>
+            </div>
+
+            <!-- 2. 中間 5 題題目區塊 -->
+            <div class="flex-1 flex flex-col justify-between gap-2 my-1">
+              ${questionsHtml}
+            </div>
+
+            <!-- 3. 底部表現獎勵區與老師/家長蓋章框 -->
+            <footer class="mt-2 pt-2 border-t-2 border-dashed border-amber-300 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 rounded-2xl px-4 py-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-11 h-11 flex-shrink-0">${SVG_ASSETS.bear}</div>
+                <div>
+                  <div class="text-sm sm:text-base font-black text-orange-600">🌟 完成獎勵</div>
+                  <div class="text-xs font-bold text-slate-600">完成練習後，請塗滿 5 顆可愛星星：</div>
+                  <div class="flex items-center gap-1 mt-1" aria-label="五顆獎勵星星">
+                    ${starSvg}${starSvg}${starSvg}${starSvg}${starSvg}
+                  </div>
+                </div>
+              </div>
+
+              <div class="border-2 border-dashed border-rose-300 bg-white/90 rounded-2xl px-3.5 py-1.5 text-center min-w-[116px]">
+                <div class="text-[11px] font-bold text-rose-400">老師 / 家長蓋章</div>
+                <div class="text-sm font-black text-rose-500 mt-0.5 tracking-widest">👍 你好棒！</div>
+              </div>
+            </footer>
+          </section>
+        `;
+      }).join('');
+    }
+
+    function generateNewQuestions() {
+      state.sheets = buildSheets(state.subject, state.topicIndex, state.sheetCount);
+      renderControls();
+      renderWorksheets();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('header-mascot').innerHTML = SVG_ASSETS.bunny;
+
+      document.querySelectorAll('.subject-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.subject = btn.dataset.subject;
+          state.topicIndex = 0;
+          generateNewQuestions();
+        });
+      });
+
+      document.querySelectorAll('.sheet-count-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.sheetCount = parseInt(btn.dataset.count, 10);
+          generateNewQuestions();
+        });
+      });
+
+      document.getElementById('btn-shuffle').addEventListener('click', generateNewQuestions);
+
+      document.getElementById('btn-toggle-answer').addEventListener('click', () => {
+        state.showAnswers = !state.showAnswers;
+        document.getElementById('answer-btn-text').textContent = state.showAnswers ? '隱藏參考答案' : '顯示參考答案';
+        document.getElementById('answer-eye-icon').textContent = state.showAnswers ? '🙈' : '👁️';
+        renderWorksheets();
+      });
+
+      document.getElementById('btn-toggle-tips').addEventListener('click', () => {
+        state.showTips = !state.showTips;
+        const btn = document.getElementById('btn-toggle-tips');
+        const label = document.getElementById('tips-btn-text');
+        if (state.showTips) {
+          btn.className = 'btn-bouncy flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-3.5 py-2 rounded-2xl shadow-sm border-2 border-amber-400 text-sm';
+          label.textContent = '顯示 Teacher Cat Tips（含列印）';
+        } else {
+          btn.className = 'btn-bouncy flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-500 font-bold px-3.5 py-2 rounded-2xl shadow-sm border-2 border-slate-300 text-sm';
+          label.textContent = '已隱藏 Teacher Cat Tips';
+        }
+        renderWorksheets();
+      });
+
+      document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+      generateNewQuestions();
+    });
+  </script>
+</body>
+</html>
